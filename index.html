@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0e5a43">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Élu'minati">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Élu'minati</title>
+<meta name="claude:search" content="Élu'minati, prototype d'appli mobile installable pour des élus municipaux : une grille de tuiles ouvre les flyers, les agendas, la messagerie, les documents partagés, une FAQ et un générateur de signature mail. En-tête vert et bleu, gros boutons pour téléphone. Sorte de portail intranet ou d'appli d'accueil.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#f3f4ef;--surface:#fff;--ink:#1d2b24;--muted:#5e6b63;--line:#d9ddd3;
+  --accent:#1f6b4a;--accent2:#0f5f8a;--warn:#b4541a;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:16px;--padx:max(16px,env(safe-area-inset-left,0px));
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141a17;--surface:#1c2420;--ink:#e6ebe6;--muted:#9aa69f;--line:#2f3a34;
+  --accent:#4fbf8b;--accent2:#5fb2e0;--warn:#e58a4f;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;letter-spacing:.01em;text-wrap:balance}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{max-width:760px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+
+/* En-tête */
+header.top{position:sticky;top:0;z-index:5;color:#fff;
+  background:linear-gradient(135deg,#0e5a43 0%,#16795a 45%,#0f5f8a 100%);
+  padding:calc(12px + env(safe-area-inset-top,0px)) var(--padx) 14px;
+  border-radius:0 0 24px 24px;box-shadow:0 8px 24px rgba(14,90,67,.25);
+  display:flex;align-items:center;gap:12px}
+header.top img{width:34px;height:auto;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
+header.top .t{flex:1;min-width:0}
+header.top h1{font-size:1.45rem;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top small{display:block;opacity:.85;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;padding:0}
+.iconbtn svg{width:22px;height:22px}
+
+main{flex:1;padding:16px var(--padx) calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+.view{display:flex;flex-direction:column;gap:14px}
+.hello{font-size:1.05rem}
+.hello b{font-family:var(--display);font-size:1.35rem;display:block;line-height:1.1}
+
+/* Tuiles */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;min-height:118px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04);text-decoration:none;color:var(--ink)}
+.tile:active{transform:scale(.98)}
+.tile .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--c,var(--accent))}
+.tile .ic svg{width:24px;height:24px}
+.tile b{font-family:var(--display);font-size:1.15rem;line-height:1.1}
+.tile span{font-size:.82rem;color:var(--muted);line-height:1.3}
+.tile .ext{position:absolute;top:12px;right:12px;width:16px;height:16px;color:var(--muted)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px}
+.note{color:var(--muted);font-size:.88rem}
+.warn{border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:color-mix(in srgb,var(--warn) 7%,var(--surface))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:600;text-decoration:none;color:var(--ink)}
+.btn.primary{border:0;color:#fff;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,var(--accent2)))}
+@media (prefers-color-scheme:dark){.btn.primary{color:#0d1a13}}
+.btn.block{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>.btn{flex:1 1 140px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+input[type=text],input[type=tel],input[type=email],input[type=url],input[type=search],textarea,select{
+  width:100%;min-width:0;font-size:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-transform:none;letter-spacing:0;color:var(--ink)}
+textarea{resize:vertical;min-height:80px}
+ol.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
+
+/* Segments (agendas) */
+.seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.seg button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:600;min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.seg button[aria-pressed="true"]{color:#0d1a13}}
+.cal{width:100%;height:min(70dvh,640px);border:1px solid var(--line);border-radius:var(--r);background:#fff}
+
+/* FAQ */
+details.q{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+details.q summary{list-style:none;padding:12px 14px;font-weight:600;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary::before{content:"+";font-family:var(--display);font-size:1.3rem;line-height:1;color:var(--accent);width:14px;flex:none}
+details.q[open] summary::before{content:"–"}
+details.q .a{padding:0 14px 14px 38px;white-space:pre-line}
+.tag{display:inline-block;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-left:auto;flex:none}
+
+/* Signature */
+.sigprev{background:#fff;color:#222;border:1px dashed var(--line);border-radius:12px;padding:14px;overflow-x:auto}
+
+/* Réglages */
+.setrow{display:grid;grid-template-columns:1fr;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.setrow:first-of-type{border-top:0;padding-top:0}
+.inline{display:flex;gap:8px;align-items:center}
+.inline input{flex:1}
+.mini{min-height:38px;padding:6px 10px;font-size:.88rem}
+.mb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.mb b{overflow-wrap:anywhere}.mb .note{grid-column:1/-1;overflow-wrap:anywhere;margin-top:-4px}
+.mb label.chk{display:flex;gap:6px;align-items:center;font-size:.88rem}
+.mb input[type=text]{grid-column:1/-1}
+.mb .codebox{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-radius:12px;padding:12px}
+.mb .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.6rem;font-weight:700;letter-spacing:.12em;text-align:center}
+body.live .demo{display:none}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1d2b24;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:20;max-width:calc(100% - 32px);text-align:center}
+.install{display:flex;gap:10px;align-items:center}
+.install p{margin:0;flex:1}
+.login{display:flex;flex-direction:column;gap:14px;padding-top:8px}
+.login .big{font-size:22px;letter-spacing:.4em;text-align:center;font-weight:600}
+.demo{font-size:.8rem;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="iconbtn" id="back" type="button" aria-label="Retour" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <img src="logo.png" alt="" id="hlogo">
+    <div class="t"><small id="hsub">Les élus de Cépet</small><h1 id="htitle">Élu'minati</h1></div>
+    <button class="iconbtn" id="gear" type="button" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+
+  <main>
+    <!-- CONNEXION -->
+    <section class="view login" id="v-login" hidden>
+      <div class="card">
+        <h2>Connexion</h2>
+        <p class="note" id="lgHelp">Tapez le code personnel que la mairie vous a donné (8 caractères, par exemple K7P3-M9QX). Une seule fois : le téléphone reste ensuite connecté.</p>
+        <form id="lgForm" class="view" style="gap:10px">
+          <label class="f">Mon code personnel<input type="text" id="lgCode" class="big" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" required placeholder="XXXX-XXXX"></label>
+          <button class="btn primary block" type="submit">Entrer</button>
+        </form>
+        <p class="note">Pas de code ou code perdu ? Demandez-le à un administrateur de l'appli.</p>
+      </div>
+      <p class="demo">Démo : n'importe quel code de 8 caractères est accepté.</p>
+    </section>
+
+    <!-- ACCUEIL -->
+    <section class="view" id="v-home">
+      <div class="hello">Bonjour<b id="hname"></b></div>
+      <div class="card install" id="installCard" hidden>
+        <p id="installTxt"></p>
+        <button class="btn primary mini" id="installBtn" type="button" hidden>Installer</button>
+        <button class="btn mini" id="installNo" type="button" aria-label="Masquer">✕</button>
+      </div>
+      <div class="grid" id="tiles"></div>
+      <p class="demo">Prototype : les données sont enregistrées sur ce téléphone seulement.</p>
+    </section>
+
+    <!-- FLYERS -->
+    <section class="view" id="v-flyers" hidden>
+      <div class="card">
+        <h2 id="flyCamp">Campagne en cours</h2>
+        <p class="note" id="flyTxt">Votre tournée : cochez les rues faites, l'avancement est partagé en direct avec les autres groupes.</p>
+        <a class="btn primary block" id="flyGo" href="#">Ouvrir ma tournée</a>
+        <a class="btn block" id="flyAdmin" href="flyers/" hidden>Gérer les campagnes (administrateur)</a>
+      </div>
+      <div class="card warn" id="flyNone" hidden><b>Pas de campagne en cours.</b><span class="note">Quand une distribution est lancée, elle apparaît ici automatiquement.</span></div>
+    </section>
+
+    <!-- MAILS -->
+    <section class="view" id="v-mail" hidden>
+      <div class="card">
+        <h2>Ma messagerie</h2>
+        <p class="note">Le webmail OVH s'ouvre à part : pour votre sécurité, une boîte mail ne peut pas s'afficher à l'intérieur d'une autre appli.</p>
+        <a class="btn primary block" id="mailGo" target="_blank" rel="noopener">Ouvrir le webmail</a>
+      </div>
+      <div class="card">
+        <h3>Recommandé : la boîte dans l'appli Mail du téléphone</h3>
+        <p class="note">Vous recevez les notifications et n'avez plus à vous reconnecter.</p>
+        <details class="q"><summary>iPhone (Mail)</summary><div class="a"><ol class="steps">
+          <li>Réglages, puis Apps, puis Mail, puis Comptes, puis Ajouter un compte.</li>
+          <li>Choisissez « Autre », puis « Ajouter un compte Mail ».</li>
+          <li>Saisissez votre adresse en @cepet et votre mot de passe.</li>
+          <li id="iosSrv"></li></ol></div></details>
+        <details class="q"><summary>Android (Gmail ou Thunderbird)</summary><div class="a"><ol class="steps">
+          <li>Ouvrez l'appli, puis Ajouter un compte, puis « Autre ».</li>
+          <li>Saisissez votre adresse et votre mot de passe.</li>
+          <li id="andSrv"></li></ol></div></details>
+      </div>
+    </section>
+
+    <!-- NEXTCLOUD -->
+    <section class="view" id="v-cloud" hidden>
+      <div class="card">
+        <h2>Nextcloud de la mairie</h2>
+        <p class="note">Documents partagés, agendas et contacts. Il s'ouvre à part : Nextcloud refuse de s'afficher dans une autre appli.</p>
+        <a class="btn primary block" id="cloudGo" target="_blank" rel="noopener">Ouvrir Nextcloud</a>
+      </div>
+      <div class="card">
+        <h3>L'appli Nextcloud</h3>
+        <p class="note">Gratuite et libre. À la première ouverture, saisissez l'adresse du serveur : <b id="cloudHost"></b></p>
+        <div class="row">
+          <a class="btn" href="https://apps.apple.com/app/nextcloud/id1125420102" target="_blank" rel="noopener">App Store</a>
+          <a class="btn" href="https://f-droid.org/packages/com.nextcloud.client/" target="_blank" rel="noopener">F-Droid</a>
+          <a class="btn" href="https://play.google.com/store/apps/details?id=com.nextcloud.client" target="_blank" rel="noopener">Google Play</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- AGENDAS -->
+    <section class="view" id="v-agenda" hidden>
+      <div class="seg" id="calSeg" role="group" aria-label="Agendas"></div>
+      <iframe class="cal" id="calFrame" title="Agenda" hidden referrerpolicy="no-referrer"></iframe>
+      <div class="card warn" id="calEmpty" hidden>
+        <b>Agenda pas encore relié</b>
+        <span class="note">Dans Nextcloud : Agenda, puis les trois points de l'agenda, puis « Partager le lien », puis « Copier le code d'intégration ». Collez ce code dans les Réglages du portail.</span>
+      </div>
+      <a class="btn" id="calOpen" target="_blank" rel="noopener" hidden>Ouvrir en plein écran</a>
+    </section>
+
+    <!-- FAQ -->
+    <section class="view" id="v-faq" hidden>
+      <input type="search" id="faqQ" placeholder="Rechercher une question" aria-label="Rechercher dans la FAQ">
+      <div id="faqList" class="view" style="gap:8px"></div>
+      <p class="note" id="faqNone" hidden>Aucune question ne correspond. Demandez à la mairie, on l'ajoutera.</p>
+    </section>
+
+    <!-- SIGNATURE -->
+    <section class="view" id="v-sig" hidden>
+      <div class="card">
+        <label class="f">Prénom et nom<input type="text" id="sgName" autocomplete="name"></label>
+        <label class="f">Fonction<input type="text" id="sgRole" placeholder="ex. Adjointe à la communication"></label>
+        <label class="f">Téléphone<input type="tel" id="sgTel" autocomplete="tel"></label>
+        <label class="f">Adresse mail<input type="email" id="sgMail" autocomplete="email"></label>
+      </div>
+      <div class="sigprev" id="sgPrev"></div>
+      <div class="row">
+        <button class="btn primary" id="sgCopy" type="button">Copier la signature</button>
+        <button class="btn" id="sgCopyHtml" type="button">Copier le code HTML</button>
+      </div>
+      <div class="card"><h3>Où la coller ?</h3>
+        <ol class="steps"><li><b>Webmail OVH</b> : Paramètres, puis Signatures, puis collez.</li>
+        <li><b>Thunderbird</b> : Paramètres des comptes, cochez « Utiliser HTML », collez le code HTML.</li>
+        <li><b>iPhone</b> : Réglages, Mail, Signature, puis collez (le blason n'y apparaît pas toujours).</li></ol></div>
+    </section>
+
+    <!-- LIEN PERSONNALISÉ -->
+    <section class="view" id="v-link" hidden>
+      <div class="card"><p class="note" id="linkTxt"></p><a class="btn primary block" id="linkGo" target="_blank" rel="noopener">Ouvrir</a></div>
+    </section>
+
+    <!-- RÉGLAGES -->
+    <section class="view" id="v-set" hidden>
+      <div class="card" id="stProfile">
+        <h3>Mon profil</h3>
+        <label class="f">Prénom et nom<input type="text" id="stName"></label>
+        <label class="f">Fonction<input type="text" id="stRole"></label>
+        <p class="note">Dans la version en ligne, le profil vient de la liste des élus.</p>
+      </div>
+      <div class="card adminOnly">
+        <h3>Liens (administrateur)</h3>
+        <div class="setrow"><label class="f">Lien de la campagne flyers en cours<input type="url" id="stFly" placeholder="https://…/flyers/#c=…&amp;k=…"></label>
+          <label class="f">Nom de la campagne<input type="text" id="stFlyName"></label></div>
+        <div class="setrow"><label class="f">Webmail<input type="url" id="stMail"></label>
+          <label class="f">Serveur mail (pour le pas-à-pas)<input type="text" id="stMailSrv"></label></div>
+        <div class="setrow"><label class="f">Nextcloud<input type="url" id="stCloud"></label></div>
+      </div>
+      <div class="card adminOnly">
+        <h3>Agendas (administrateur)</h3>
+        <p class="note">Collez le code d'intégration ou le lien public de l'agenda Nextcloud.</p>
+        <div id="stCals" class="view" style="gap:10px"></div>
+        <button class="btn mini" id="stCalAdd" type="button">+ Ajouter un agenda</button>
+      </div>
+      <div class="card adminOnly">
+        <h3>FAQ (administrateur)</h3>
+        <div id="stFaq" class="view" style="gap:10px"></div>
+        <button class="btn mini" id="stFaqAdd" type="button">+ Ajouter une question</button>
+      </div>
+      <div class="card adminOnly">
+        <h3>Tuiles en plus (administrateur)</h3>
+        <p class="note">Pour le « etc. » : site de la mairie, annuaire, comptes rendus de conseil…</p>
+        <div id="stLinks" class="view" style="gap:10px"></div>
+        <button class="btn mini" id="stLinkAdd" type="button">+ Ajouter une tuile</button>
+      </div>
+      <div class="row adminOnly"><button class="btn primary" id="stSave" type="button">Enregistrer les réglages</button><button class="btn" id="stReset" type="button">Revenir aux exemples</button></div>
+      <div class="card adminOnly" id="stMembers" hidden>
+        <h3>Élus autorisés (administrateur)</h3>
+        <p class="note">Chaque élu entre avec son code personnel. « Nouveau code » coupe l'ancien ; « Retirer » coupe l'accès. Les changements sont enregistrés tout de suite.</p>
+        <input type="search" id="mbQ" placeholder="Rechercher un élu" aria-label="Rechercher un élu">
+        <div id="mbList" class="view" style="gap:10px"></div>
+        <form id="mbAdd" class="setrow">
+          <h3>Ajouter un élu</h3>
+          <label class="f">Adresse mail<input type="email" id="mbMail" required></label>
+          <label class="f">Prénom et NOM<input type="text" id="mbNom"></label>
+          <label class="f">Fonction<input type="text" id="mbFct"></label>
+          <button class="btn mini" type="submit">Ajouter</button>
+        </form>
+      </div>
+      <div class="card"><span class="note" id="stWho"></span><button class="btn" id="stOut" type="button">Se déconnecter</button></div>
+    </section>
+  </main>
+</div>
+
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mk=(tag,props,parent)=>{const e=document.createElement(tag);if(props)for(const k in props){if(k==="text")e.textContent=props[k];else if(k==="html")e.innerHTML=props[k];else if(k==="class")e.className=props[k];else if(k.startsWith("on"))e[k]=props[k];else e.setAttribute(k,props[k])}if(parent)parent.appendChild(e);return e};
+function toast(t){const d=mk("div",{class:"toast",text:t,role:"status"},document.body);setTimeout(()=>d.remove(),2400)}
+
+/* ---------- Données (prototype : localStorage ; version finale : Supabase) ---------- */
+const KEY="portail-elus.v1";
+const DEFAULTS={
+  profile:{name:"Prénom Nom",role:"Conseiller municipal",tel:"",mail:""},
+  flyers:{url:"",name:"Marché de Noël, décembre 2026"},
+  mail:{url:"https://www.ovhcloud.com/fr/mail/",server:"pro1.mail.ovh.net"},
+  cloud:{url:"https://espace-frontonnais.atd31.fr"},
+  cals:[{name:"Congés des agents",url:""},{name:"Salle des fêtes",url:""}],
+  faq:[
+    {q:"Qui contacter pour une question urgente le week-end ?",a:"L'élu d'astreinte de la semaine. Le planning des astreintes est dans Nextcloud, dossier « 01 Élus ».",tag:"Mairie"},
+    {q:"Comment réserver la salle des fêtes pour une association ?",a:"La demande se fait à l'accueil de la mairie ou par mail. L'agenda « Salle des fêtes » de ce portail montre les dates déjà prises.",tag:"Salles"},
+    {q:"J'ai oublié le mot de passe de ma boîte mail",a:"Prévenez la mairie : le mot de passe est réinitialisé depuis l'espace OVH. Pensez ensuite à le changer sur votre téléphone.",tag:"Mails"},
+    {q:"Le portail ne s'ouvre plus",a:"Votre lien personnel a peut-être été changé. Demandez-en un nouveau à la mairie.",tag:"Portail"}
+  ],
+  links:[{name:"Site de la mairie",desc:"Actualités de la commune",url:""}]
+};
+/* Mode en ligne (Supabase) si config.js est rempli, sinon mode démo (tout reste sur le téléphone) */
+const CFG=window.PORTAIL_CONFIG||window.FLYERS_CONFIG||{};
+const LIVE=!!(window.supabase&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(CFG.supabaseUrl||"")&&CFG.supabaseAnonKey&&!/COLLER/.test(CFG.supabaseAnonKey));
+const sb=LIVE?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}):null;
+if(LIVE){document.body.classList.add("live");Object.assign(DEFAULTS,{faq:[],links:[]});DEFAULTS.profile={name:"",role:"",tel:"",mail:""}}
+const LS={get:k=>{try{return JSON.parse(localStorage.getItem(KEY+k)||"null")}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(KEY+k):localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
+let D,ME=null;
+const SHARED=["flyers","mail","cloud","cals","faq","links"];
+function load(){try{D=Object.assign(structuredClone(DEFAULTS),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){D=structuredClone(DEFAULTS)}}
+function save(){
+  if(!LIVE){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}return}
+  LS.set(".sig",{tel:D.profile.tel||"",mail:D.profile.mail||""});
+}
+function applyLive(me,conf){
+  ME=me;const sig=LS.get(".sig")||{};
+  D=Object.assign(structuredClone(DEFAULTS),conf||{});
+  D.profile={name:me.nom||me.email,role:me.fonction||"",tel:sig.tel||"",mail:sig.mail||me.email};
+}
+const CODE=()=>LS.get(".code");
+async function rpc(fn,args){const r=await sb.rpc(fn,Object.assign({p_code:CODE()},args||{}));if(r.error)throw r.error;
+  if(r.data==="CODE_INCONNU"||(r.data&&r.data.erreur==="CODE_INCONNU")){const e=new Error("CODE_INCONNU");e.code="CODE_INCONNU";throw e}return r.data}
+const errTxt=e=>(e&&e.message||"").replace(/^.*?:\s*/,"")||"erreur";
+async function loadLive(fromLogin){
+  if(!CODE()){ME=null;return}
+  try{
+    const r=await rpc("portail_etat");
+    applyLive(r.moi,r.config);LS.set(".cache",{me:r.moi,conf:r.config});
+  }catch(e){
+    if(e.code==="CODE_INCONNU"){LS.set(".code",null);LS.set(".cache",null);ME=null;toast(fromLogin?"Code inconnu : vérifiez-le ou demandez-le à un administrateur":"Ce code ne marche plus : demandez-en un nouveau");return}
+    if(/Trop d/.test(e.message||"")){ME=null;toast("Trop d'essais : réessayez dans 10 minutes");return}
+    const k=LS.get(".cache");if(k&&k.me){applyLive(k.me,k.conf);toast("Hors connexion : dernières infos connues")}else{ME=null;toast("Serveur injoignable, réessayez")}
+  }
+}
+const isAdmin=()=>!LIVE||!!(ME&&ME.admin);
+load();
+
+/* ---------- Agenda : accepte le code <iframe>, un lien /p/ ou /embed/ ---------- */
+function calEmbedUrl(raw){
+  let s=String(raw||"").trim();if(!s)return "";
+  const m=s.match(/src=["']([^"']+)["']/i);if(m)s=m[1];
+  try{const u=new URL(s);if(u.protocol!=="https:")return "";u.pathname=u.pathname.replace("/apps/calendar/p/","/apps/calendar/embed/");return u.href}catch(e){return ""}
+}
+
+/* ---------- Icônes ---------- */
+const I={
+ flyers:'<path d="M3 11l18-8-8 18-2-8-8-2z"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+ cloud:'<path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 18z"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ hall:'<path d="M3 21V10l9-6 9 6v11"/><path d="M9 21v-6h6v6"/>',
+ faq:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>',
+ sig:'<path d="M3 17c3-4 5-9 7-9s-1 9 2 9 3-4 5-4 2 2 4 2"/><path d="M3 21h18"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
+};
+const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+const EXT='<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+
+/* ---------- Accueil ---------- */
+function tiles(){
+  const t=[
+    {id:"flyers",title:"Flyers",desc:D.flyers.url?D.flyers.name:"Pas de campagne en cours",ic:I.flyers,c:"#16795a"},
+    {id:"agenda/0",title:"Congés agents",desc:"Qui est absent",ic:I.cal,c:"#0f5f8a"},
+    {id:"agenda/1",title:"Salle des fêtes",desc:"Réservations",ic:I.hall,c:"#7a4fb5"},
+    {id:"mail",title:"Mes mails",desc:"Webmail OVH",ic:I.mail,c:"#c0532b",ext:1},
+    {id:"cloud",title:"Nextcloud",desc:"Documents partagés",ic:I.cloud,c:"#1b6fae",ext:1},
+    {id:"faq",title:"FAQ",desc:"Questions fréquentes",ic:I.faq,c:"#a07a12"},
+    {id:"sig",title:"Signature",desc:"Pour vos mails",ic:I.sig,c:"#4b6358"}
+  ];
+  D.cals.slice(2).forEach((c,i)=>t.splice(3+i,0,{id:"agenda/"+(i+2),title:c.name||"Agenda",desc:"Agenda",ic:I.cal,c:"#0f7a8a"}));
+  D.links.forEach((l,i)=>{if(l.url)t.push({id:"link/"+i,title:l.name||"Lien",desc:l.desc||"",ic:I.link,c:"#5e6b63",ext:1})});
+  const g=$("tiles");g.textContent="";
+  t.forEach(x=>{const a=mk("a",{class:"tile",href:"#/"+x.id},g);a.style.setProperty("--c",x.c);
+    a.innerHTML='<div class="ic">'+svg(x.ic)+'</div><b>'+esc(x.title)+'</b><span>'+esc(x.desc)+'</span>'+(x.ext?EXT:"")});
+}
+
+/* ---------- Vues ---------- */
+const VIEWS=["login","home","flyers","mail","cloud","agenda","faq","sig","link","set"];
+function show(v,title){VIEWS.forEach(n=>$("v-"+n).hidden=n!==v);$("back").hidden=v==="home";$("hlogo").hidden=v!=="home";$("gear").hidden=v==="set";
+  $("htitle").textContent=title||"Élu'minati";$("hsub").textContent="Les élus de Cépet";window.scrollTo(0,0)}
+
+function route(){
+  const p=(location.hash.replace(/^#\/?/,"")||"home").split("/");
+  const v=p[0];
+  if(!session()){show("login","Élu'minati");$("gear").hidden=true;$("back").hidden=true;$("hlogo").hidden=false;return}
+  if(v==="flyers"){show("flyers","Flyers");$("flyAdmin").hidden=!(LIVE&&isAdmin());const ok=!!D.flyers.url;$("flyGo").hidden=!ok;$("flyGo").parentElement.hidden=!ok&&!(LIVE&&isAdmin());$("flyNone").hidden=ok;
+    if(ok){$("flyCamp").textContent=D.flyers.name||"Campagne en cours";$("flyGo").href=D.flyers.url}}
+  else if(v==="mail"){show("mail","Mes mails");$("mailGo").href=D.mail.url;const s="Si on vous le demande : serveur entrant et sortant "+D.mail.server+", IMAP port 993 (SSL), SMTP port 587 (STARTTLS), identifiant = votre adresse complète.";$("iosSrv").textContent=s;$("andSrv").textContent=s}
+  else if(v==="cloud"){show("cloud","Nextcloud");$("cloudGo").href=D.cloud.url;$("cloudHost").textContent=D.cloud.url.replace(/^https?:\/\//,"")}
+  else if(v==="agenda"){const i=Math.min(+p[1]||0,D.cals.length-1);show("agenda",D.cals[i]?.name||"Agendas");renderCal(i)}
+  else if(v==="faq"){show("faq","FAQ");renderFaq()}
+  else if(v==="sig"){show("sig","Signature mail");sigInit()}
+  else if(v==="link"){const l=D.links[+p[1]];if(!l){location.hash="#/";return}show("link",l.name);$("linkTxt").textContent=l.desc||l.url;$("linkGo").href=l.url}
+  else if(v==="set"){show("set","Réglages");setInit()}
+  else{show("home");$("hname").textContent=D.profile.name;tiles()}
+}
+window.addEventListener("hashchange",route);
+$("back").onclick=()=>{location.hash="#/"};
+$("gear").onclick=()=>{location.hash="#/set"};
+
+/* Agendas */
+function renderCal(i){
+  const seg=$("calSeg");seg.textContent="";
+  D.cals.forEach((c,j)=>{const b=mk("button",{type:"button",text:c.name||"Agenda","aria-pressed":String(j===i)},seg);b.onclick=()=>{location.hash="#/agenda/"+j}});
+  const u=calEmbedUrl(D.cals[i]?.url);const f=$("calFrame");
+  $("calEmpty").hidden=!!u;f.hidden=!u;$("calOpen").hidden=!u;
+  if(u){if(f.src!==u)f.src=u;$("calOpen").href=u}else f.removeAttribute("src");
+}
+
+/* FAQ */
+function renderFaq(){
+  const q=$("faqQ").value.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
+  const L=$("faqList");L.textContent="";let n=0;
+  D.faq.forEach(f=>{const hay=(f.q+" "+f.a+" "+(f.tag||"")).toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");if(q&&!hay.includes(q))return;n++;
+    const d=mk("details",{class:"q"},L);const s=mk("summary",{},d);mk("span",{text:f.q},s);if(f.tag)mk("span",{class:"tag",text:f.tag},s);mk("div",{class:"a",text:f.a},d)});
+  $("faqNone").hidden=n>0;
+}
+$("faqQ").oninput=renderFaq;
+
+/* Signature */
+const LOGO_URL=()=>new URL("logo.png",location.href).href;
+function sigHtml(){
+  const n=esc($("sgName").value||"Prénom Nom"),r=esc($("sgRole").value),t=esc($("sgTel").value),m=esc($("sgMail").value);
+  return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#222;line-height:1.4">'+
+   '<tr><td style="padding-right:14px;border-right:3px solid #16795a;vertical-align:top"><img src="'+esc(LOGO_URL())+'" width="48" alt="Blason de Cépet" style="display:block;border:0"></td>'+
+   '<td style="padding-left:14px;vertical-align:top"><div style="font-size:15px;font-weight:bold;color:#0e5a43">'+n+'</div>'+
+   (r?'<div>'+r+'</div>':'')+'<div style="color:#555">Mairie de Cépet</div>'+
+   (t?'<div style="margin-top:4px">Tél. '+t+'</div>':'')+(m?'<div><a href="mailto:'+m+'" style="color:#0f5f8a;text-decoration:none">'+m+'</a></div>':'')+
+   '</td></tr></table>';
+}
+let sigReady=false;
+function sigInit(){
+  if(!sigReady){sigReady=true;$("sgName").value=D.profile.name;$("sgRole").value=D.profile.role;$("sgTel").value=D.profile.tel||"";$("sgMail").value=D.profile.mail||"";
+    ["sgName","sgRole","sgTel","sgMail"].forEach(id=>$(id).addEventListener("input",()=>{sigPrev();D.profile.tel=$("sgTel").value;D.profile.mail=$("sgMail").value;save()}))}
+  sigPrev();
+}
+function sigPrev(){$("sgPrev").innerHTML=sigHtml()}
+async function copyRich(html){
+  try{if(window.ClipboardItem&&navigator.clipboard?.write){await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([$("sgPrev").innerText],{type:"text/plain"})})]);return true}}catch(e){}
+  try{const r=document.createRange();r.selectNodeContents($("sgPrev"));const s=getSelection();s.removeAllRanges();s.addRange(r);const ok=document.execCommand("copy");s.removeAllRanges();return ok}catch(e){return false}
+}
+$("sgCopy").onclick=async()=>toast(await copyRich(sigHtml())?"Signature copiée":"Copie impossible : sélectionnez-la à la main");
+$("sgCopyHtml").onclick=async()=>{try{await navigator.clipboard.writeText(sigHtml());toast("Code HTML copié")}catch(e){toast("Copie impossible")}};
+
+/* Réglages */
+function listEditor(box,arr,fields){
+  box.textContent="";
+  arr.forEach((it,i)=>{const w=mk("div",{class:"setrow"},box);
+    fields.forEach(([k,label,type])=>{const l=mk("label",{class:"f",text:label},w);const inp=mk(type==="area"?"textarea":"input",type==="area"?{}:{type:type||"text"},l);inp.value=it[k]||"";inp.oninput=()=>{it[k]=inp.value}});
+    const b=mk("button",{class:"btn mini",type:"button",text:"Supprimer"},w);b.onclick=()=>{arr.splice(i,1);listEditor(box,arr,fields)}});
+}
+let draft;
+function setInit(){
+  draft=structuredClone(D);
+  document.querySelectorAll(".adminOnly").forEach(el=>el.hidden=!isAdmin());
+  $("stProfile").hidden=LIVE;$("stReset").hidden=LIVE;$("stMembers").hidden=!(LIVE&&isAdmin());
+  $("stWho").textContent=LIVE&&ME?"Connecté : "+(ME.nom||ME.email)+(ME.admin?" (administrateur)":""):"Mode démo";
+  if(LIVE&&isAdmin())loadMembers();
+  $("stName").value=draft.profile.name;$("stRole").value=draft.profile.role;
+  $("stFly").value=draft.flyers.url;$("stFlyName").value=draft.flyers.name;
+  $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;
+  listEditor($("stCals"),draft.cals,[["name","Nom"],["url","Code d'intégration ou lien public","area"]]);
+  listEditor($("stFaq"),draft.faq,[["q","Question"],["a","Réponse","area"],["tag","Thème"]]);
+  listEditor($("stLinks"),draft.links,[["name","Nom"],["desc","Sous-titre"],["url","Adresse","url"]]);
+}
+$("stCalAdd").onclick=()=>{draft.cals.push({name:"",url:""});listEditor($("stCals"),draft.cals,[["name","Nom"],["url","Code d'intégration ou lien public","area"]])};
+$("stFaqAdd").onclick=()=>{draft.faq.push({q:"",a:"",tag:""});listEditor($("stFaq"),draft.faq,[["q","Question"],["a","Réponse","area"],["tag","Thème"]])};
+$("stLinkAdd").onclick=()=>{draft.links.push({name:"",desc:"",url:""});listEditor($("stLinks"),draft.links,[["name","Nom"],["desc","Sous-titre"],["url","Adresse","url"]])};
+$("stSave").onclick=async()=>{
+  draft.profile.name=$("stName").value.trim()||"Prénom Nom";draft.profile.role=$("stRole").value.trim();
+  draft.flyers={url:$("stFly").value.trim(),name:$("stFlyName").value.trim()};
+  draft.mail={url:$("stMail").value.trim()||DEFAULTS.mail.url,server:$("stMailSrv").value.trim()};
+  draft.cloud={url:$("stCloud").value.trim()||DEFAULTS.cloud.url};
+  draft.cals=draft.cals.filter(c=>c.name||c.url);draft.faq=draft.faq.filter(f=>f.q);draft.links=draft.links.filter(l=>l.url);
+  const bad=draft.cals.find(c=>c.url&&!calEmbedUrl(c.url));if(bad){toast("Lien d'agenda non reconnu : "+(bad.name||"?"));return}
+  if(LIVE){const data={};SHARED.forEach(k=>data[k]=draft[k]);
+    try{await rpc("portail_config_maj",{p_data:data})}catch(e){toast("Enregistrement refusé : "+errTxt(e));return}
+    draft.profile=D.profile;D=draft;LS.set(".cache",{me:ME,conf:data})}
+  else{D=draft;save()}
+  sigReady=false;toast("Enregistré");location.hash="#/";
+};
+
+/* Élus autorisés (admin, en ligne) */
+let MB=[];
+async function loadMembers(){try{MB=await rpc("portail_membres_liste")}catch(e){toast("Liste des élus illisible");return}renderMembers()}
+const fmtD=d=>d?new Date(d).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}):"";
+function renderMembers(){
+  const q=$("mbQ").value.trim().toLowerCase(),L=$("mbList");L.textContent="";
+  MB.filter(m=>!q||(m.nom+" "+m.email+" "+m.fonction).toLowerCase().includes(q)).forEach(m=>{
+    const w=mk("div",{class:"mb"},L);mk("b",{text:m.nom||m.email},w);
+    const del=mk("button",{class:"btn mini",type:"button",text:"Retirer"},w);
+    mk("span",{class:"note",text:m.email+" · "+(m.a_code?(m.vu_le?"connecté le "+fmtD(m.vu_le):"code donné"+(m.code_le?" le "+fmtD(m.code_le):"")+", pas encore utilisé"):"pas encore de code")},w);
+    const f=mk("input",{type:"text","aria-label":"Fonction de "+(m.nom||m.email),placeholder:"Fonction"},w);f.value=m.fonction||"";
+    const l=mk("label",{class:"chk"},w);const cb=mk("input",{type:"checkbox"},l);cb.checked=!!m.admin;l.append(" Administrateur");
+    const gen=mk("button",{class:"btn mini",type:"button",text:m.a_code?"Nouveau code":"Générer un code"},w);
+    const out=mk("div",{class:"codebox"},w);out.hidden=true;
+    const isMe=ME&&m.email.toLowerCase()===ME.email.toLowerCase();if(isMe){cb.disabled=true;del.disabled=true}
+    f.onchange=()=>upd(m,{p_nom:null,p_fonction:f.value.trim(),p_admin:null});
+    cb.onchange=()=>upd(m,{p_nom:null,p_fonction:null,p_admin:cb.checked});
+    gen.onclick=async()=>{
+      if(m.a_code&&gen.dataset.sure!=="1"){gen.dataset.sure="1";gen.textContent=isMe?"Votre code actuel ne marchera plus : confirmer ?":"L'ancien code ne marchera plus : confirmer ?";setTimeout(()=>{gen.dataset.sure="";gen.textContent="Nouveau code"},5000);return}
+      let c;try{c=await rpc("portail_code_generer",{p_email:m.email})}catch(e){toast("Refusé : "+errTxt(e));return}
+      if(isMe){LS.set(".code",normCode(c))}
+      m.a_code=true;m.code_le=new Date().toISOString();m.vu_le=null;gen.dataset.sure="";gen.textContent="Nouveau code";
+      const url=new URL("./",location.href).href,prenom=(m.nom||"").split(" ")[0];
+      const msg="Bonjour"+(prenom?" "+prenom:"")+" ! Voici ton code personnel pour Élu'minati, l'appli des élus : "+c+"\nOuvre "+url+" sur ton téléphone, ajoute-la à l'écran d'accueil, puis tape ce code. Il est personnel, ne le partage pas.";
+      out.hidden=false;out.textContent="";mk("div",{class:"code",text:c},out);mk("div",{class:"note",text:"Affiché une seule fois : envoyez-le maintenant."},out);
+      const cp=mk("button",{class:"btn mini primary",type:"button",text:"Copier le message à envoyer"},out);
+      cp.onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast("Message copié : collez-le dans un SMS ou WhatsApp")}catch(e){toast("Copie impossible : recopiez le code")}};
+      const sms=mk("a",{class:"btn mini",href:"sms:?&body="+encodeURIComponent(msg),text:"Ouvrir un SMS"},out);
+    };
+    del.onclick=async()=>{if(del.dataset.sure!=="1"){del.dataset.sure="1";del.textContent="Confirmer ?";setTimeout(()=>{del.dataset.sure="";del.textContent="Retirer"},4000);return}
+      try{await rpc("portail_membre_retirer",{p_email:m.email})}catch(e){toast("Refusé : "+errTxt(e));return}toast("Accès retiré");loadMembers()};
+  });
+}
+async function upd(m,args){try{await rpc("portail_membre_maj",Object.assign({p_email:m.email},args))}catch(e){toast("Refusé : "+errTxt(e));loadMembers();return}
+  if(args.p_fonction!=null)m.fonction=args.p_fonction;if(args.p_admin!=null)m.admin=args.p_admin;toast("Enregistré")}
+$("mbQ").oninput=renderMembers;
+$("mbAdd").onsubmit=async e=>{e.preventDefault();const email=$("mbMail").value.trim().toLowerCase();
+  if(MB.some(m=>m.email.toLowerCase()===email)){toast("Cette adresse est déjà dans la liste");return}
+  try{await rpc("portail_membre_maj",{p_email:email,p_nom:$("mbNom").value.trim(),p_fonction:$("mbFct").value.trim(),p_admin:false})}catch(e){toast("Refusé : "+errTxt(e));return}
+  $("mbAdd").reset();toast("Ajouté : générez-lui un code");loadMembers()};
+$("stReset").onclick=()=>{D=structuredClone(DEFAULTS);save();sigReady=false;setInit();toast("Exemples remis")};
+
+/* ---------- Connexion par code personnel (donné par un administrateur) ---------- */
+const session=()=>LIVE?ME:LS.get(".session");
+const normCode=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,"");
+$("lgCode").addEventListener("input",()=>{const n=normCode($("lgCode").value).slice(0,8);$("lgCode").value=n.length>4?n.slice(0,4)+"-"+n.slice(4):n});
+$("lgForm").onsubmit=async e=>{e.preventDefault();const c=normCode($("lgCode").value);if(c.length!==8){toast("Le code fait 8 caractères");return}
+  const b=$("lgForm").querySelector("button");b.disabled=true;
+  if(LIVE){LS.set(".code",c);await loadLive(true);b.disabled=false;if(!ME)return}
+  else{b.disabled=false;LS.set(".session",{at:Date.now()})}
+  $("lgCode").value="";toast("Bienvenue !");location.hash="#/";route()};
+$("stOut").onclick=()=>{LS.set(".code",null);LS.set(".cache",null);LS.set(".session",null);ME=null;location.hash="#/";route()};
+
+/* ---------- Installation (Android : bouton ; iPhone : explication) ---------- */
+let deferred=null;
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+function installCard(){
+  if(standalone||localStorage.getItem(KEY+".noinstall"))return;
+  if(deferred){$("installTxt").textContent="Installez le portail sur votre écran d'accueil.";$("installBtn").hidden=false;$("installCard").hidden=false}
+  else if(isIOS){$("installTxt").innerHTML="Pour l'installer : touchez <b>Partager</b>, puis <b>Sur l'écran d'accueil</b>.";$("installCard").hidden=false}
+}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;installCard()});
+$("installBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("installCard").hidden=true};
+$("installNo").onclick=()=>{try{localStorage.setItem(KEY+".noinstall","1")}catch(e){}$("installCard").hidden=true};
+installCard();
+
+if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+(async()=>{if(LIVE)await loadLive();route()})();
+</script>
+</body>
+</html>

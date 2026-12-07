@@ -1,0 +1,59 @@
+ÉLU'MINATI — l'appli des élus de Cépet — version à mettre en ligne (7 décembre 2026)
+Appli web installable sur téléphone (« Ajouter à l'écran d'accueil »), sans store.
+Hébergement : GitHub Pages (gratuit). Données : Supabase (le même projet que l'appli flyers).
+
+CONTENU DU DOSSIER (c'est le dépôt GitHub entier)
+- index.html, manifest.webmanifest, sw.js, icônes ....... le portail
+- config.js ............................................... adresse + clé publique Supabase (portail ET flyers)
+- supabase.js ............................................. bibliothèque Supabase
+- flyers/ ................................................. l'appli flyers (ouverte depuis la tuile Flyers)
+- supabase-portail.sql .................................... structure de la base du portail (sans données personnelles)
+- .github/workflows/reveil-supabase.yml ................... réveil nocturne de la base gratuite
+La liste des élus est À PART (donnees-elus-NE-PAS-PUBLIER.sql) : elle ne doit jamais aller sur GitHub.
+
+1) SUPABASE : LA BASE
+  a. SQL Editor > New query : coller supabase.sql de l'appli flyers (dossier appli-flyers/version-web), Run, si pas déjà fait.
+  b. Nouvelle requête : coller supabase-portail.sql, Run.
+  c. Nouvelle requête : coller donnees-elus-NE-PAS-PUBLIER.sql, Run.
+     → 15 élus (maire, adjoints, conseillère déléguée, majorité). Administrateur : Micha (seul pour l'instant).
+     → Le résultat affiche votre code personnel d'administrateur.
+  Rien d'autre à régler dans Supabase : pas de mail, pas de mot de passe, pas de SMTP.
+
+2) CONFIG.JS
+  Supabase > Project Settings > API : copier « Project URL » et la clé « anon public » dans config.js.
+  Jamais la clé « service_role ».
+
+3) GITHUB PAGES
+  Nouveau dépôt, Add file > Upload files : tout le contenu de ce dossier (y compris le dossier .github,
+  parfois masqué sur l'ordinateur). Settings > Pages > Source : Deploy from a branch, main, / (root).
+  L'adresse s'affiche après 1 à 2 minutes.
+
+4) PREMIÈRE CONNEXION (Micha)
+  Ouvrir l'adresse sur le téléphone, taper votre code personnel.
+  iPhone : Safari > Partager > Sur l'écran d'accueil, PUIS ouvrir l'appli depuis l'icône et taper le code
+  (sur iPhone, l'appli installée ne voit pas ce qui a été tapé dans Safari).
+  Android : bouton « Installer » ou menu > Installer l'appli.
+  Roue dentée : coller le lien de la campagne flyers, les agendas Nextcloud, la FAQ.
+
+5) DONNER LEUR CODE AUX ÉLUS (roue dentée > Élus autorisés)
+  « Générer un code » à côté de l'élu → le code s'affiche UNE SEULE FOIS → « Copier le message à envoyer »
+  (ou « Ouvrir un SMS ») et l'envoyer par SMS / WhatsApp, ou le donner en main propre.
+  La liste indique ensuite « pas encore utilisé » ou « connecté le … ».
+  Code perdu : « Nouveau code » (l'ancien ne marche plus). Départ d'un élu : « Retirer » (accès coupé tout de suite).
+  Ajouter un élu : en bas de la liste. Cocher « Administrateur » pour donner les droits.
+  Sécurité : seul un hash des codes est stocké ; 20 codes faux en 10 minutes bloquent l'appareil 10 minutes.
+
+FLYERS
+- La tuile Flyers ouvre la campagne collée dans les réglages. Le bouton « Gérer les campagnes » (admins) ouvre
+  l'appli flyers, qui garde sa propre connexion administrateur (adresse + mot de passe Supabase, voir son mode d'emploi).
+
+AGENDAS NEXTCLOUD
+- Nextcloud > Agenda > « … » de l'agenda > Partager le lien > Copier le code d'intégration, à coller dans les réglages.
+- Vérifié le 07/12/2026 : la page d'intégration du Nextcloud ATD31 accepte d'être affichée dans le portail.
+- Conseil RGPD : agenda des congés = « Prénom N. – absent », sans motif.
+
+TESTÉ
+- Base : sur PostgreSQL 16 avec une imitation de Supabase (code faux refusé, élu sans droits d'admin, admin qui gère
+  la liste et les codes, ancien code coupé, blocage après 20 essais). Pas encore sur un vrai projet Supabase.
+- Appli : en mode en ligne avec un faux Supabase, sur écran de 360 px.
+- Sans config.js rempli, l'appli tourne en mode démo (tout reste sur le téléphone).
