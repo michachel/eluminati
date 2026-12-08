@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+1.3.0 — 8 décembre 2026
+- Flyers : petite annonce orange (et vibration) quand un autre élu valide une rue, uniquement quand la page Flyers est ouverte.
+
 1.2.0 — 8 décembre 2026
 - Pied de page avec le numéro de version.
 - Apparence : automatique, clair ou sombre (Réglages), aussi appliquée aux flyers.

@@ -183,6 +183,9 @@ body[data-mode=elu] nav.tabs .in,body[data-mode=membre] nav.tabs .in{grid-templa
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) nav.tabs button[aria-current="page"],:root:not([data-theme="light"]) button.primary{color:#0b1a12}}
 :root[data-theme="dark"] nav.tabs button[aria-current="page"],:root[data-theme="dark"] button.primary{color:#0b1a12}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px));border-radius:12px}
+.toast.news{background:#e8590c;color:#fff;font-weight:700;font-size:1rem;padding:10px 16px;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:pop .3s ease-out}
+@keyframes pop{from{transform:translateX(-50%) scale(.9);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.toast.news{animation:none}}
 .sheet{border-radius:22px 22px 0 0;border:0;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .login{background:linear-gradient(160deg,#0e5a43 0%,#16795a 50%,#0f5f8a 100%)}
 .login .card{border-radius:24px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
@@ -337,7 +340,7 @@ body[data-mode=elu] nav.tabs .in,body[data-mode=membre] nav.tabs .in{grid-templa
 const $ = id => document.getElementById(id);
 const PALETTE = ["#d1495b","#2e86ab","#e09f3e","#7b5ea7","#3a9d5d","#c4568f","#5c7c8a","#b07d2b","#1b998b","#8a4f7d","#4d6cfa","#9c6644"];
 const S = {
-  db:null, user:null, uid:null, canWrite:true,
+  db:null, user:null, uid:null, canWrite:true, mine:new Set(),
   streets:[], zones:{groups:[],assign:{},order:{}}, boxes:[],
   campaigns:[], done:new Map(), members:new Map(),
   campId:null, group:null, view:"tour", sub:"streets", filter:"todo",
@@ -348,7 +351,7 @@ const ls = {get(k){try{return localStorage.getItem("fly:"+k)}catch(e){return nul
 /* ---------- utilitaires ---------- */
 function slug(t){return t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"rue"}
 const uidGen=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
+function toast(t){const el=$("toast");el.classList.remove("news");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
 function status(t){const el=$("status");if(!t){el.hidden=true;return}el.textContent=t;el.hidden=false}
 const groupOf=sid=>S.zones.assign[sid]||null;
 const gById=id=>S.zones.groups.find(g=>g.id===id)||null;
@@ -604,7 +607,7 @@ const bxSave=makeSaver("config/boxes",()=>({list:S.boxes}));
 const writing=new Set();
 async function toggleDone(sid){if(campDone()){toast("Campagne terminée : consultation seulement");return}
   if(!S.db||!S.campId){toast("Créez d'abord une campagne dans Réglages");return}
-  if(writing.has(sid))return;writing.add(sid);
+  if(writing.has(sid))return;writing.add(sid);S.mine.add(sid);setTimeout(()=>S.mine.delete(sid),20000);
   const ref=S.db.doc("campaigns/"+S.campId+"/done/"+sid);
   try{
     if(S.done.has(sid)){S.done.delete(sid);render();await ref.delete()}
@@ -807,10 +810,20 @@ $("addCamp").onclick=async()=>{const name=$("newCamp").value.trim();if(!name){to
   const id=uidGen("c");try{await S.db.doc("campaigns/"+id).set({name:name.slice(0,100),createdAt:new Date().toISOString(),createdBy:S.uid||"",archived:false,code:newCode()});$("newCamp").value="";S.campId=id;ls.set("camp",id);subDone();toast("Campagne créée")}catch(e){toast("Création impossible")}};
 
 /* ---------- données partagées ---------- */
+/* Annonce discrète quand un autre élu valide une rue (seulement quand on est sur les flyers) */
+function annonce(ids,m){
+  const nm=id=>{const s=stById(id);return s?s.n:"une rue"};const g=id=>{const x=gById((m.get(id)||{}).byGroup);return x?" ("+x.name+")":""};
+  const t=ids.length===1?"🎉 "+nm(ids[0])+" vient d'être faite"+g(ids[0]):"🎉 "+ids.length+" rues viennent d'être faites : "+ids.slice(0,3).map(nm).join(", ")+(ids.length>3?"…":"");
+  const el=$("toast");el.textContent=t;el.hidden=false;el.classList.add("news");clearTimeout(toast.t);toast.t=setTimeout(()=>{el.hidden=true;el.classList.remove("news")},5000);
+  try{if(navigator.vibrate)navigator.vibrate(80)}catch(e){}
+}
 function subDone(){
   if(S.unsubDone){S.unsubDone();S.unsubDone=null}S.done=new Map();
   if(!S.db||!S.campId){render();return}
-  S.unsubDone=S.db.collection("campaigns/"+S.campId+"/done").onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>{if(d.exists)m.set(d.id,d.data())});S.done=m;render()},()=>toast("Suivi interrompu, rechargez la page"));
+  const camp=S.campId;let seen=null;// rues déjà connues : seules les nouvelles, cochées par quelqu'un d'autre, sont annoncées
+  S.unsubDone=S.db.collection("campaigns/"+S.campId+"/done").onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>{if(d.exists)m.set(d.id,d.data())});
+    if(seen&&S.campId===camp){const news=[...m.keys()].filter(k=>!seen.has(k)&&!S.mine.has(k));if(news.length)annonce(news,m)}
+    seen=new Set(m.keys());S.done=m;render()},()=>toast("Suivi interrompu, rechargez la page"));
   render();
 }
 async function start(){
