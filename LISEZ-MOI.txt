@@ -52,10 +52,10 @@ La liste des élus est À PART (donnees-elus-NE-PAS-PUBLIER.sql) : elle ne doit 
   Sécurité : seul un hash des codes est stocké ; 20 codes faux en 10 minutes bloquent l'appareil 10 minutes.
 
 FLYERS (reliés à Élu'minati, rien à configurer)
-- Élu : la tuile Flyers ouvre directement la campagne en cours (la plus récente non archivée), sans lien ni numéro.
-  Pas de campagne en cours : la tuile est grisée « Pas de campagne en cours ».
-- Administrateur d'Élu'minati : la tuile ouvre l'appli flyers en mode gestion (campagnes, rues, groupes), sans mot de passe.
-- Bouton « ← Élu'minati » pour revenir. Les liens de campagne (#c=…&k=…) marchent toujours pour qui n'a pas l'appli.
+- Plus de lien ni de numéro : tous les élus ouvrent les flyers depuis la tuile, avec leur code Élu'minati.
+- Élu : tournée et avancement, choix de la campagne (les anciennes, « terminées », en consultation seulement).
+- Administrateur : en plus, l'onglet Réglages (rues, groupes, campagnes : créer, renommer, archiver).
+- Tuile grisée seulement s'il n'y a encore jamais eu de campagne. Bouton « ← Élu'minati » pour revenir.
 
 VERSIONS ET MISES À JOUR
 - La version (X.Y.Z) est dans version.js et s'affiche en bas de l'accueil et dans les Réglages.

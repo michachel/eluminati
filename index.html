@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Élu'minati">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
+<script>try{var t=JSON.parse(localStorage.getItem("portail-elus.v1.theme")||"null");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Élu'minati</title>
@@ -24,9 +25,13 @@
   --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
   --r:16px;--padx:max(16px,env(safe-area-inset-left,0px));
 }
-@media (prefers-color-scheme:dark){:root{
+/* Thème : automatique (réglage du téléphone), ou forcé clair / sombre dans Réglages > Apparence */
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   --bg:#141a17;--surface:#1c2420;--ink:#e6ebe6;--muted:#9aa69f;--line:#2f3a34;
   --accent:#4fbf8b;--accent2:#5fb2e0;--warn:#e58a4f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#141a17;--surface:#1c2420;--ink:#e6ebe6;--muted:#9aa69f;--line:#2f3a34;
+  --accent:#4fbf8b;--accent2:#5fb2e0;--warn:#e58a4f;color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
@@ -61,6 +66,14 @@ main{flex:1;padding:16px var(--padx) calc(24px + env(safe-area-inset-bottom,0px)
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;min-height:118px;
   box-shadow:0 1px 2px rgba(0,0,0,.04);text-decoration:none;color:var(--ink)}
 .tile:active{transform:scale(.98)}
+/* Tuile « en cours » : liseré coloré qui respire + pastille, pour attirer l'œil */
+.tile.live{grid-column:1/-1;border:2px solid #e8590c;background:linear-gradient(135deg,color-mix(in srgb,#e8590c 10%,var(--surface)),var(--surface) 60%);animation:respire 2.4s ease-in-out infinite;min-height:0}
+.tile.live span{color:var(--ink);font-weight:600;font-size:.92rem}
+.tile .badge{position:absolute;top:12px;right:12px;display:inline-flex;align-items:center;gap:6px;background:#e8590c;color:#fff;font-style:normal;font-weight:700;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:999px}
+.tile .badge i{width:8px;height:8px;border-radius:50%;background:#fff;animation:pouls 1.2s ease-in-out infinite}
+@keyframes respire{0%,100%{box-shadow:0 0 0 0 rgba(232,89,12,.35)}50%{box-shadow:0 0 0 7px rgba(232,89,12,0)}}
+@keyframes pouls{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+@media (prefers-reduced-motion:reduce){.tile.live,.tile .badge i{animation:none}}
 .tile.off{opacity:.55;filter:grayscale(1);cursor:default}.tile.off:active{transform:none}
 .tile .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--c,var(--accent))}
 .tile .ic svg{width:24px;height:24px}
@@ -73,7 +86,8 @@ main{flex:1;padding:16px var(--padx) calc(24px + env(safe-area-inset-bottom,0px)
 .warn{border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:color-mix(in srgb,var(--warn) 7%,var(--surface))}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:600;text-decoration:none;color:var(--ink)}
 .btn.primary{border:0;color:#fff;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,var(--accent2)))}
-@media (prefers-color-scheme:dark){.btn.primary{color:#0d1a13}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.primary{color:#0d1a13}}
+:root[data-theme=dark] .btn.primary{color:#0d1a13}
 .btn.block{width:100%}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .row>.btn{flex:1 1 140px}
@@ -87,7 +101,8 @@ ol.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
 .seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .seg button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:600;min-height:40px}
 .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
-@media (prefers-color-scheme:dark){.seg button[aria-pressed="true"]{color:#0d1a13}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed="true"]{color:#0d1a13}}
+:root[data-theme=dark] .seg button[aria-pressed="true"]{color:#0d1a13}
 .cal{width:100%;height:min(70dvh,640px);border:1px solid var(--line);border-radius:var(--r);background:#fff}
 
 /* FAQ */
@@ -122,7 +137,9 @@ body.live .demo{display:none}
 .login{display:flex;flex-direction:column;gap:14px;padding-top:8px}
 .login .big{font-size:22px;letter-spacing:.4em;text-align:center;font-weight:600}
 .demo{font-size:.8rem;text-align:center;color:var(--muted)}
-.ver{font-size:.75rem;text-align:center;color:var(--muted);margin:0}
+.mymail{display:flex;align-items:center;gap:10px;justify-content:space-between;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-radius:12px;padding:10px 12px}
+.mymail b{display:block;overflow-wrap:anywhere}
+.foot{text-align:center;color:var(--muted);font-size:.78rem;padding:4px var(--padx) calc(14px + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
@@ -159,7 +176,6 @@ body.live .demo{display:none}
       </div>
       <div class="grid" id="tiles"></div>
       <p class="demo">Prototype : les données sont enregistrées sur ce téléphone seulement.</p>
-      <p class="ver" id="verHome"></p>
     </section>
 
     <!-- FLYERS -->
@@ -177,21 +193,31 @@ body.live .demo{display:none}
     <section class="view" id="v-mail" hidden>
       <div class="card">
         <h2>Ma messagerie</h2>
-        <p class="note">Le webmail OVH s'ouvre à part : pour votre sécurité, une boîte mail ne peut pas s'afficher à l'intérieur d'une autre appli.</p>
+        <div class="mymail"><div><span class="note">Votre adresse</span><b id="myMail"></b></div><button class="btn mini" id="cpMail" type="button">Copier</button></div>
         <a class="btn primary block" id="mailGo" target="_blank" rel="noopener">Ouvrir le webmail</a>
+        <p class="note">Le webmail s'ouvre à part : pour votre sécurité, une boîte mail ne peut pas s'afficher dans une autre appli.</p>
       </div>
       <div class="card">
-        <h3>Recommandé : la boîte dans l'appli Mail du téléphone</h3>
-        <p class="note">Vous recevez les notifications et n'avez plus à vous reconnecter.</p>
-        <details class="q"><summary>iPhone (Mail)</summary><div class="a"><ol class="steps">
+        <h3>Sur le téléphone, en 2 minutes</h3>
+        <p class="note">Votre boîte de la mairie est une boîte <b>Exchange</b> : choisissez toujours « Exchange » (jamais « Google » ni « Autre »). En général, l'adresse et le mot de passe suffisent, le reste se règle tout seul.</p>
+        <details class="q" open><summary>Outlook, iPhone ou Android (le plus simple)</summary><div class="a"><ol class="steps">
+          <li>Installez l'appli gratuite Outlook : <a href="https://apps.apple.com/app/microsoft-outlook/id951937596" target="_blank" rel="noopener">App Store</a> ou <a href="https://play.google.com/store/apps/details?id=com.microsoft.office.outlook" target="_blank" rel="noopener">Google Play</a>.</li>
+          <li>Ouvrez-la, touchez « Ajouter un compte » et tapez <b class="mm"></b>.</li>
+          <li>Si Outlook propose plusieurs types de compte, choisissez <b>Exchange</b>.</li>
+          <li>Tapez votre mot de passe. C'est tout.</li>
+          <li class="srvq"></li></ol></div></details>
+        <details class="q"><summary>iPhone, appli Mail d'Apple</summary><div class="a"><ol class="steps">
           <li>Réglages, puis Apps, puis Mail, puis Comptes, puis Ajouter un compte.</li>
-          <li>Choisissez « Autre », puis « Ajouter un compte Mail ».</li>
-          <li>Saisissez votre adresse en @cepet et votre mot de passe.</li>
-          <li id="iosSrv"></li></ol></div></details>
-        <details class="q"><summary>Android (Gmail ou Thunderbird)</summary><div class="a"><ol class="steps">
-          <li>Ouvrez l'appli, puis Ajouter un compte, puis « Autre ».</li>
-          <li>Saisissez votre adresse et votre mot de passe.</li>
-          <li id="andSrv"></li></ol></div></details>
+          <li>Choisissez <b>Microsoft Exchange</b>.</li>
+          <li>Adresse : <b class="mm"></b>, description : Mairie. Touchez Suivant, puis « Se connecter ».</li>
+          <li>Tapez votre mot de passe, puis Enregistrer.</li>
+          <li class="srvq"></li></ol></div></details>
+        <details class="q"><summary>Android, appli Gmail</summary><div class="a"><ol class="steps">
+          <li>Dans Gmail, touchez votre photo en haut à droite, puis « Ajouter un compte ».</li>
+          <li>Choisissez <b>Exchange et Office 365</b>.</li>
+          <li>Adresse : <b class="mm"></b>, puis votre mot de passe.</li>
+          <li class="srvq"></li></ol></div></details>
+        <details class="q"><summary>Réglages manuels (seulement si rien ne marche)</summary><div class="a" id="manual"></div></details>
       </div>
     </section>
 
@@ -255,8 +281,31 @@ body.live .demo{display:none}
       <div class="card"><p class="note" id="linkTxt"></p><a class="btn primary block" id="linkGo" target="_blank" rel="noopener">Ouvrir</a></div>
     </section>
 
+    <!-- ÉLUS (administrateurs) -->
+    <section class="view" id="v-users" hidden>
+      <div class="card" id="stMembers">
+                <p class="note">Chaque élu entre avec son code personnel. « Nouveau code » coupe l'ancien ; « Retirer » coupe l'accès. Les changements sont enregistrés tout de suite.</p>
+        <input type="search" id="mbQ" placeholder="Rechercher un élu" aria-label="Rechercher un élu">
+        <div id="mbList" class="view" style="gap:10px"></div>
+        <form id="mbAdd" class="setrow">
+          <h3>Ajouter un élu</h3>
+          <label class="f">Adresse mail<input type="email" id="mbMail" required></label>
+          <label class="f">Prénom et NOM<input type="text" id="mbNom"></label>
+          <label class="f">Fonction<input type="text" id="mbFct"></label>
+          <button class="btn mini" type="submit">Ajouter</button>
+        </form>
+      </div>
+    </section>
+
     <!-- RÉGLAGES -->
     <section class="view" id="v-set" hidden>
+      <div class="card">
+        <h3>Apparence</h3>
+        <div class="seg" id="stTheme" role="group" aria-label="Thème">
+          <button type="button" data-t="auto">Automatique</button><button type="button" data-t="light">Clair</button><button type="button" data-t="dark">Sombre</button>
+        </div>
+        <p class="note">« Automatique » suit le réglage du téléphone.</p>
+      </div>
       <div class="card" id="stProfile">
         <h3>Mon profil</h3>
         <label class="f">Prénom et nom<input type="text" id="stName"></label>
@@ -266,7 +315,7 @@ body.live .demo{display:none}
       <div class="card adminOnly">
         <h3>Liens (administrateur)</h3>
         <div class="setrow"><label class="f">Webmail<input type="url" id="stMail"></label>
-          <label class="f">Serveur mail (pour le pas-à-pas)<input type="text" id="stMailSrv"></label></div>
+          <label class="f">Serveur Exchange (espace client OVH, ex. ex5.mail.ovh.net)<input type="text" id="stMailSrv" placeholder="exX.mail.ovh.net"></label></div>
         <div class="setrow"><label class="f">Nextcloud<input type="url" id="stCloud"></label></div>
       </div>
       <div class="card adminOnly">
@@ -287,22 +336,10 @@ body.live .demo{display:none}
         <button class="btn mini" id="stLinkAdd" type="button">+ Ajouter une tuile</button>
       </div>
       <div class="row adminOnly"><button class="btn primary" id="stSave" type="button">Enregistrer les réglages</button><button class="btn" id="stReset" type="button">Revenir aux exemples</button></div>
-      <div class="card adminOnly" id="stMembers" hidden>
-        <h3>Élus autorisés (administrateur)</h3>
-        <p class="note">Chaque élu entre avec son code personnel. « Nouveau code » coupe l'ancien ; « Retirer » coupe l'accès. Les changements sont enregistrés tout de suite.</p>
-        <input type="search" id="mbQ" placeholder="Rechercher un élu" aria-label="Rechercher un élu">
-        <div id="mbList" class="view" style="gap:10px"></div>
-        <form id="mbAdd" class="setrow">
-          <h3>Ajouter un élu</h3>
-          <label class="f">Adresse mail<input type="email" id="mbMail" required></label>
-          <label class="f">Prénom et NOM<input type="text" id="mbNom"></label>
-          <label class="f">Fonction<input type="text" id="mbFct"></label>
-          <button class="btn mini" type="submit">Ajouter</button>
-        </form>
-      </div>
       <div class="card"><span class="note" id="stWho"></span><span class="note" id="verSet"></span><button class="btn" id="stOut" type="button">Se déconnecter</button></div>
     </section>
   </main>
+  <footer class="foot"><span id="verFoot"></span></footer>
 </div>
 
 <script src="supabase.js"></script>
@@ -320,7 +357,7 @@ const KEY="portail-elus.v1";
 const DEFAULTS={
   profile:{name:"Prénom Nom",role:"Conseiller municipal",tel:"",mail:""},
   flyers:{url:"",name:"Marché de Noël, décembre 2026"},
-  mail:{url:"https://www.ovhcloud.com/fr/mail/",server:"pro1.mail.ovh.net"},
+  mail:{url:"https://www.ovhcloud.com/fr/mail/",server:""},
   cloud:{url:"https://espace-frontonnais.atd31.fr"},
   cals:[{name:"Congés des agents",url:""},{name:"Salle des fêtes",url:""}],
   faq:[
@@ -348,9 +385,9 @@ function save(){
   if(!LIVE){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}return}
   LS.set(".sig",{tel:D.profile.tel||"",mail:D.profile.mail||""});
 }
-let FLY=null; // campagne flyers en cours (en ligne)
-function applyLive(me,conf,fly){
-  ME=me;FLY=fly||null;const sig=LS.get(".sig")||{};
+let FLY=null,FLYN=0; // campagne flyers en cours, nombre de campagnes (en ligne)
+function applyLive(me,conf,fly,nb){
+  ME=me;FLY=fly||null;FLYN=+nb||0;const sig=LS.get(".sig")||{};
   D=Object.assign(structuredClone(DEFAULTS),conf||{});
   D.profile={name:me.nom||me.email,role:me.fonction||"",tel:sig.tel||"",mail:sig.mail||me.email};
 }
@@ -362,11 +399,11 @@ async function loadLive(fromLogin){
   if(!CODE()){ME=null;return}
   try{
     const r=await rpc("portail_etat");
-    applyLive(r.moi,r.config,r.flyers);LS.set(".cache",{me:r.moi,conf:r.config,fly:r.flyers});
+    applyLive(r.moi,r.config,r.flyers,r.flyers_nb);LS.set(".cache",{me:r.moi,conf:r.config,fly:r.flyers,nb:r.flyers_nb});
   }catch(e){
     if(e.code==="CODE_INCONNU"){LS.set(".code",null);LS.set(".cache",null);ME=null;toast(fromLogin?"Code inconnu : vérifiez-le ou demandez-le à un administrateur":"Ce code ne marche plus : demandez-en un nouveau");return}
     if(/Trop d/.test(e.message||"")){ME=null;toast("Trop d'essais : réessayez dans 10 minutes");return}
-    const k=LS.get(".cache");if(k&&k.me){applyLive(k.me,k.conf,k.fly);toast("Hors connexion : dernières infos connues")}else{ME=null;toast("Serveur injoignable, réessayez")}
+    const k=LS.get(".cache");if(k&&k.me){applyLive(k.me,k.conf,k.fly,k.nb);toast("Hors connexion : dernières infos connues")}else{ME=null;toast("Serveur injoignable, réessayez")}
   }
 }
 const isAdmin=()=>!LIVE||!!(ME&&ME.admin);
@@ -388,6 +425,7 @@ const I={
  hall:'<path d="M3 21V10l9-6 9 6v11"/><path d="M9 21v-6h6v6"/>',
  faq:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>',
  sig:'<path d="M3 17c3-4 5-9 7-9s-1 9 2 9 3-4 5-4 2 2 4 2"/><path d="M3 21h18"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 1.9 5.3 4.9"/>',
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
@@ -396,7 +434,7 @@ const EXT='<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor
 /* ---------- Accueil ---------- */
 function tiles(){
   const t=[
-    LIVE?{id:"flyers",href:"flyers/",title:"Flyers",desc:FLY?FLY.name||"Campagne en cours":(isAdmin()?"Gérer les campagnes":"Pas de campagne en cours"),off:!FLY&&!isAdmin(),ic:I.flyers,c:"#16795a"}
+    LIVE?{id:"flyers",href:"flyers/",title:"Flyers",live:!!FLY,desc:FLY?"« "+(FLY.name||"Campagne")+" » en cours":(isAdmin()?"Gérer les campagnes":FLYN?"Pas de campagne en cours · voir les anciennes":"Pas de campagne en cours"),off:!FLY&&!FLYN&&!isAdmin(),ic:I.flyers,c:"#16795a"}
         :{id:"flyers",title:"Flyers",desc:D.flyers.url?D.flyers.name:"Pas de campagne en cours",ic:I.flyers,c:"#16795a"},
     {id:"agenda/0",title:"Congés agents",desc:"Qui est absent",ic:I.cal,c:"#0f5f8a"},
     {id:"agenda/1",title:"Salle des fêtes",desc:"Réservations",ic:I.hall,c:"#7a4fb5"},
@@ -405,15 +443,16 @@ function tiles(){
     {id:"faq",title:"FAQ",desc:"Questions fréquentes",ic:I.faq,c:"#a07a12"},
     {id:"sig",title:"Signature",desc:"Pour vos mails",ic:I.sig,c:"#4b6358"}
   ];
+  if(LIVE&&isAdmin())t.push({id:"users",title:"Élus",desc:"Accès et codes (admin)",ic:I.users,c:"#8a3b5c"});
   D.cals.slice(2).forEach((c,i)=>t.splice(3+i,0,{id:"agenda/"+(i+2),title:c.name||"Agenda",desc:"Agenda",ic:I.cal,c:"#0f7a8a"}));
   D.links.forEach((l,i)=>{if(l.url)t.push({id:"link/"+i,title:l.name||"Lien",desc:l.desc||"",ic:I.link,c:"#5e6b63",ext:1})});
   const g=$("tiles");g.textContent="";
-  t.forEach(x=>{const a=x.off?mk("div",{class:"tile off","aria-disabled":"true"},g):mk("a",{class:"tile",href:x.href||"#/"+x.id},g);a.style.setProperty("--c",x.c);
-    a.innerHTML='<div class="ic">'+svg(x.ic)+'</div><b>'+esc(x.title)+'</b><span>'+esc(x.desc)+'</span>'+(x.ext?EXT:"")});
+  t.forEach(x=>{const a=x.off?mk("div",{class:"tile off","aria-disabled":"true"},g):mk("a",{class:"tile"+(x.live?" live":""),href:x.href||"#/"+x.id},g);a.style.setProperty("--c",x.c);
+    a.innerHTML=(x.live?'<em class="badge"><i></i>En cours</em>':'')+'<div class="ic">'+svg(x.ic)+'</div><b>'+esc(x.title)+'</b><span>'+esc(x.desc)+'</span>'+(x.ext?EXT:"")});
 }
 
 /* ---------- Vues ---------- */
-const VIEWS=["login","home","flyers","mail","cloud","agenda","faq","sig","link","set"];
+const VIEWS=["login","users","home","flyers","mail","cloud","agenda","faq","sig","link","set"];
 function show(v,title){VIEWS.forEach(n=>$("v-"+n).hidden=n!==v);$("back").hidden=v==="home";$("hlogo").hidden=v!=="home";$("gear").hidden=v==="set";
   $("htitle").textContent=title||"Élu'minati";$("hsub").textContent="Les élus de Cépet";window.scrollTo(0,0)}
 
@@ -423,12 +462,16 @@ function route(){
   if(!session()){show("login","Élu'minati");$("gear").hidden=true;$("back").hidden=true;$("hlogo").hidden=false;return}
   if(v==="flyers"){show("flyers","Flyers");$("flyAdmin").hidden=!(LIVE&&isAdmin());const ok=!!D.flyers.url;$("flyGo").hidden=!ok;$("flyGo").parentElement.hidden=!ok&&!(LIVE&&isAdmin());$("flyNone").hidden=ok;
     if(ok){$("flyCamp").textContent=D.flyers.name||"Campagne en cours";$("flyGo").href=D.flyers.url}}
-  else if(v==="mail"){show("mail","Mes mails");$("mailGo").href=D.mail.url;const s="Si on vous le demande : serveur entrant et sortant "+D.mail.server+", IMAP port 993 (SSL), SMTP port 587 (STARTTLS), identifiant = votre adresse complète.";$("iosSrv").textContent=s;$("andSrv").textContent=s}
+  else if(v==="mail"){show("mail","Mes mails");$("mailGo").href=D.mail.url;
+    const adr=(LIVE&&ME?ME.email:D.profile.mail)||"votre adresse @cepet.fr";$("myMail").textContent=adr;document.querySelectorAll("#v-mail .mm").forEach(e=>e.textContent=adr);
+    const srv=(D.mail.server||"").trim();document.querySelectorAll("#v-mail .srvq").forEach(e=>e.textContent=srv?"Si on vous demande un serveur : "+srv+" (nom d'utilisateur = votre adresse complète, domaine vide).":"Si on vous demande un serveur : demandez-le à la mairie.");
+    $("manual").textContent=srv?"Exchange : serveur "+srv+", nom d'utilisateur = adresse complète, domaine vide, SSL activé. Sinon en IMAP : serveur entrant "+srv+" port 993 (SSL), serveur sortant "+srv+" port 587 (STARTTLS), identifiant = adresse complète.":"Demandez les réglages à la mairie."}
   else if(v==="cloud"){show("cloud","Nextcloud");$("cloudGo").href=D.cloud.url;$("cloudHost").textContent=D.cloud.url.replace(/^https?:\/\//,"")}
   else if(v==="agenda"){const i=Math.min(+p[1]||0,D.cals.length-1);show("agenda",D.cals[i]?.name||"Agendas");renderCal(i)}
   else if(v==="faq"){show("faq","FAQ");renderFaq()}
   else if(v==="sig"){show("sig","Signature mail");sigInit()}
   else if(v==="link"){const l=D.links[+p[1]];if(!l){location.hash="#/";return}show("link",l.name);$("linkTxt").textContent=l.desc||l.url;$("linkGo").href=l.url}
+  else if(v==="users"&&LIVE&&isAdmin()){show("users","Élus et codes");loadMembers()}
   else if(v==="set"){show("set","Réglages");setInit()}
   else{show("home");$("hname").textContent=D.profile.name;tiles()}
 }
@@ -454,6 +497,7 @@ function renderFaq(){
   $("faqNone").hidden=n>0;
 }
 $("faqQ").oninput=renderFaq;
+$("cpMail").onclick=async()=>{try{await navigator.clipboard.writeText($("myMail").textContent);toast("Adresse copiée")}catch(e){toast("Copie impossible")}};
 
 /* Signature */
 const LOGO_URL=()=>new URL("logo.png",location.href).href;
@@ -480,6 +524,12 @@ async function copyRich(html){
 $("sgCopy").onclick=async()=>toast(await copyRich(sigHtml())?"Signature copiée":"Copie impossible : sélectionnez-la à la main");
 $("sgCopyHtml").onclick=async()=>{try{await navigator.clipboard.writeText(sigHtml());toast("Code HTML copié")}catch(e){toast("Copie impossible")}};
 
+/* Apparence */
+function applyTheme(t){const r=document.documentElement;if(t==="light"||t==="dark")r.dataset.theme=t;else delete r.dataset.theme;
+  const dark=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.querySelector('meta[name="theme-color"]').content=dark?"#0b2a20":"#0e5a43"}
+function themeSeg(){const cur=LS.get(".theme")||"auto";document.querySelectorAll("#stTheme button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.t===cur));b.onclick=()=>{LS.set(".theme",b.dataset.t==="auto"?null:b.dataset.t);applyTheme(b.dataset.t);themeSeg()}})}
+applyTheme(LS.get(".theme")||"auto");
+
 /* Réglages */
 function listEditor(box,arr,fields){
   box.textContent="";
@@ -491,9 +541,8 @@ let draft;
 function setInit(){
   draft=structuredClone(D);
   document.querySelectorAll(".adminOnly").forEach(el=>el.hidden=!isAdmin());
-  $("stProfile").hidden=LIVE;$("stReset").hidden=LIVE;$("stMembers").hidden=!(LIVE&&isAdmin());
+  $("stProfile").hidden=LIVE;$("stReset").hidden=LIVE;themeSeg();
   $("stWho").textContent=LIVE&&ME?"Connecté : "+(ME.nom||ME.email)+(ME.admin?" (administrateur)":""):"Mode démo";
-  if(LIVE&&isAdmin())loadMembers();
   $("stName").value=draft.profile.name;$("stRole").value=draft.profile.role;
     $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;
   listEditor($("stCals"),draft.cals,[["name","Nom"],["url","Code d'intégration ou lien public","area"]]);
@@ -585,7 +634,7 @@ installCard();
 
 /* Version affichée + mise à jour automatique : changer APP_VERSION dans version.js à chaque mise en ligne */
 const VER=window.APP_VERSION||"";
-if(VER){$("verHome").textContent="Élu'minati v"+VER;$("verSet").textContent="Version "+VER}
+if(VER){$("verFoot").textContent="Élu'minati v"+VER+" · Les élus de Cépet";$("verSet").textContent="Version "+VER}
 if("serviceWorker" in navigator&&location.protocol==="https:"){
   const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("sw.js?v="+encodeURIComponent(VER)).catch(()=>{});

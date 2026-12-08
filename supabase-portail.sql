@@ -118,10 +118,17 @@ language plpgsql stable security definer set search_path = public as $$
 declare r jsonb;
 begin
   select jsonb_build_object('id', split_part(path, '/', 2), 'k', data->>'code', 'name', data->>'name') into r
-    from kv where parent = 'campaigns' and not coalesce((data->>'archived')::boolean, false) and data->>'code' is not null
+    from kv where parent = 'campaigns' and not coalesce((data->>'archived')::boolean, false)
     order by data->>'createdAt' desc nulls last limit 1;
   return r;
 exception when undefined_table then return null; -- appli flyers pas installée
+end $$;
+
+create or replace function public.portail_nb_campagnes() returns int
+language plpgsql stable security definer set search_path = public as $$
+begin
+  return (select count(*) from kv where parent = 'campaigns');
+exception when undefined_table then return 0;
 end $$;
 
 -- 3) Fonctions appelées par l'appli
@@ -134,7 +141,8 @@ begin
   return jsonb_build_object(
     'moi', jsonb_build_object('email', m.email, 'nom', m.nom, 'fonction', m.fonction, 'admin', m.admin),
     'config', (select data from portail_config where id = 1),
-    'flyers', portail_campagne_en_cours());
+    'flyers', portail_campagne_en_cours(),
+    'flyers_nb', portail_nb_campagnes());
 end $$;
 
 -- Admin : enregistrer les réglages partagés (liens, agendas, FAQ, tuiles)
@@ -226,9 +234,44 @@ begin
   return 'ok';
 end $$;
 
+-- Flyers pour tous les élus (code personnel) : lire rues, groupes, campagnes (sans numéro) et rues faites
+create or replace function public.portail_flyers_lire(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code);
+begin
+  if m.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('path', path, 'data', case when parent = 'campaigns' then data - 'code' else data end))
+    from kv where parent in ('config', 'campaigns') or parent like 'campaigns/%/done'), '[]'::jsonb);
+end $$;
+
+-- Cocher / décocher une rue : seulement sur une campagne en cours (pas archivée)
+create or replace function public.portail_flyers_cocher(p_code text, p_camp text, p_street text, p_done boolean, p_group text) returns text
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code); c jsonb;
+begin
+  if m.email is null then return 'CODE_INCONNU'; end if;
+  if p_street !~ '^[A-Za-z0-9_-]{1,80}$' or p_camp !~ '^[A-Za-z0-9_-]{1,80}$' then raise exception 'Rue ou campagne invalide'; end if;
+  select data into c from kv where path = 'campaigns/' || p_camp;
+  if c is null then raise exception 'Campagne inconnue'; end if;
+  if coalesce((c->>'archived')::boolean, false) then raise exception 'Campagne terminée : consultation seulement'; end if;
+  if p_done then
+    insert into kv(path, parent, data) values (
+      'campaigns/' || p_camp || '/done/' || p_street, 'campaigns/' || p_camp || '/done',
+      jsonb_build_object('by', '', 'at', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+        'zone', coalesce((select data->'assign'->>p_street from kv where path = 'config/zones'), ''),
+        'byGroup', left(coalesce(p_group, ''), 40)))
+    on conflict (path) do nothing;
+  else
+    delete from kv where path = 'campaigns/' || p_camp || '/done/' || p_street;
+  end if;
+  return 'ok';
+end $$;
+
 -- 4) Droits : l'appli (clé publique) n'a accès qu'à ces fonctions-là
 revoke all on function public.portail_norm(text), public.portail_hash(text), public.portail_ip(), public.portail_nouveau_code(),
-  public.portail_qui(text), public.portail_admin(text), public.portail_campagne_en_cours() from public, anon, authenticated;
+  public.portail_qui(text), public.portail_admin(text), public.portail_campagne_en_cours(), public.portail_nb_campagnes() from public, anon, authenticated;
+revoke all on function public.portail_flyers_lire(text), public.portail_flyers_cocher(text, text, text, boolean, text) from public;
+grant execute on function public.portail_flyers_lire(text), public.portail_flyers_cocher(text, text, text, boolean, text) to anon, authenticated;
 revoke all on function public.portail_kv_lire(text), public.portail_kv_ecrire(text, text, jsonb), public.portail_kv_supprimer(text, text) from public;
 grant execute on function public.portail_kv_lire(text), public.portail_kv_ecrire(text, text, jsonb), public.portail_kv_supprimer(text, text) to anon, authenticated;
 revoke all on function public.portail_etat(text), public.portail_config_maj(text, jsonb), public.portail_membres_liste(text),

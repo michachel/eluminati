@@ -4,6 +4,8 @@
    Expose window.claude.use("db") / use("user") avec la même interface que la version claude.ai,
    pour que le code de l'appli reste identique. */
 (function(){
+/* même thème qu'Élu'minati (Réglages > Apparence) */
+try{const t=JSON.parse(localStorage.getItem("portail-elus.v1.theme")||"null");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}
 const C=window.FLYERS_CONFIG||{};C.supabaseUrl=String(C.supabaseUrl||"").trim().replace(/\/(rest\/v1)?\/*$/,"");C.supabaseAnonKey=String(C.supabaseAnonKey||"").trim();
 const sb=window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 window.__sb=sb;
@@ -41,25 +43,32 @@ function adminDb(){
   return {doc:docRef,collection:colRef};
 }
 
+const DONE_RE=/^campaigns\/([A-Za-z0-9_-]+)\/done\/([A-Za-z0-9_-]+)$/;
 /* ---------- mode admin via Élu'minati : code personnel d'un administrateur, relecture toutes les 3 s ---------- */
-function portailAdminDb(code,onBad){
+function portailDb(code,admin,onBad){
   async function rpc(fn,args){const {data,error}=await sb.rpc(fn,Object.assign({p_code:code},args||{}));
-    if(error)throw err(/administrateur/i.test(error.message||"")?"invalid_argument":"unavailable",error.message);
+    if(error)throw err(/administrateur|terminée|invalide|inconnue/i.test(error.message||"")?"invalid_argument":"unavailable",error.message);
     if(data==="CODE_INCONNU"||(data&&data.erreur==="CODE_INCONNU")){onBad();throw err("invalid_argument","code inconnu")}return data}
   const pend=new Map();
-  async function pull(){const rows=await rpc("portail_kv_lire");const next=new Map();rows.forEach(r=>next.set(r.path,r.data));
+  async function pull(){const rows=await rpc(admin?"portail_kv_lire":"portail_flyers_lire");const next=new Map();rows.forEach(r=>next.set(r.path,r.data));
     pend.forEach((v,p)=>{v===null?next.delete(p):next.set(p,v)});cache.clear();next.forEach((v,k)=>cache.set(k,v));notify()}
   loaded=pull().catch(e=>console.error(e));
   let t=null;const loop=()=>{clearTimeout(t);t=setTimeout(async()=>{if(!document.hidden){try{await pull();setStatus("")}catch(e){if(e.code==="unavailable")setStatus("Connexion perdue, nouvel essai…")}}loop()},POLL)};loop();
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull().catch(()=>{})});
   function docRef(path){return {path,id:path.split("/").pop(),
     async get(){await loaded;return snap(path)},
-    async set(d){const v=JSON.parse(JSON.stringify(d));const old=cache.get(path);pend.set(path,v);cache.set(path,v);notify();
-      try{await rpc("portail_kv_ecrire",{p_path:path,p_data:v})}catch(e){pend.delete(path);old===undefined?cache.delete(path):cache.set(path,old);notify();throw e}
+    async set(d){const v=JSON.parse(JSON.stringify(d));
+      let call;if(admin)call=()=>rpc("portail_kv_ecrire",{p_path:path,p_data:v});
+      else{if(path.startsWith("members/"))return;const m=path.match(DONE_RE);if(!m)throw err("invalid_argument","réservé à l'administrateur");
+        call=()=>rpc("portail_flyers_cocher",{p_camp:m[1],p_street:m[2],p_done:true,p_group:String(v.byGroup||"")})}
+      const old=cache.get(path);pend.set(path,v);cache.set(path,v);notify();
+      try{await call()}catch(e){pend.delete(path);old===undefined?cache.delete(path):cache.set(path,old);notify();throw e}
       pend.delete(path)},
     async update(d){return this.set(Object.assign({},cache.get(path)||{},d))},
-    async delete(){const old=cache.get(path);pend.set(path,null);cache.delete(path);notify();
-      try{await rpc("portail_kv_supprimer",{p_path:path})}catch(e){pend.delete(path);if(old!==undefined)cache.set(path,old);notify();throw e}
+    async delete(){let call;if(admin)call=()=>rpc("portail_kv_supprimer",{p_path:path});
+      else{const m=path.match(DONE_RE);if(!m)throw err("invalid_argument","réservé à l'administrateur");call=()=>rpc("portail_flyers_cocher",{p_camp:m[1],p_street:m[2],p_done:false,p_group:""})}
+      const old=cache.get(path);pend.set(path,null);cache.delete(path);notify();
+      try{await call()}catch(e){pend.delete(path);if(old!==undefined)cache.set(path,old);notify();throw e}
       pend.delete(path)},
     onSnapshot:n=>onDoc(path,n),collection:p=>colRef(path+"/"+p)}}
   function colRef(path){return {path,doc:id=>docRef(path+"/"+id),onSnapshot:n=>onCol(path,n)}}
@@ -137,7 +146,7 @@ function portailMode(){
   window.flyersLogout=()=>{location.href="../"};
   document.querySelectorAll('button[onclick="flyersLogout()"]').forEach(b=>b.textContent="← Élu'minati");
 }
-function portailLienAdmin(){
+function portailLien(){
   const br=document.querySelector("header.top .brand");if(br&&!document.getElementById("toPortail")){const a=document.createElement("a");a.id="toPortail";a.href="../";a.className="ghost sm";a.textContent="← Élu'minati";a.style.cssText="color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;text-decoration:none;font-weight:600";br.appendChild(a)}
 }
 async function tryPortail(){
@@ -145,8 +154,8 @@ async function tryPortail(){
   if(error){$("login").hidden=false;show("lgElu");$("lgMsg").textContent=/Trop d/.test(error.message||"")?"Trop d'essais : réessayez dans 10 minutes.":"Impossible de joindre la base. Vérifiez la connexion.";return true}
   if(!data||data.erreur)return false; // code plus valable : écran habituel
   portailMode();
-  if(data.moi&&data.moi.admin){portailLienAdmin();window.__portailNom=data.moi.nom||data.moi.email;enter("admin",portailAdminDb(PORTAIL_CODE,()=>{location.href="../"}));return true}
-  if(data.flyers&&data.flyers.id&&data.flyers.k){if(await tryElu(data.flyers.id,data.flyers.k,true))return true}
+  portailLien();window.__portailNom=data.moi.nom||data.moi.email;
+  const adm=!!(data.moi&&data.moi.admin);enter(adm?"admin":"membre",portailDb(PORTAIL_CODE,adm,()=>{location.href="../"}));return true;
   $("login").hidden=false;show("lgElu");$("lgElu").innerHTML='<p><b>Pas de campagne en cours.</b></p><p class="note">Quand une distribution sera lancée, elle apparaîtra dans Élu\'minati.</p><a class="primary" href="../" style="display:inline-block;padding:10px 14px;border-radius:8px;text-decoration:none">← Retour à Élu\'minati</a>';return true
 }
 

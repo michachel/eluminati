@@ -132,7 +132,7 @@ body.mapfull .toast{bottom:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) +
 .login input{width:100%;font-size:16px;min-height:44px}
 .login button{min-height:46px}
 .login .msg{min-height:1.3em;color:var(--warn);font-weight:600}
-body[data-mode=elu] nav.tabs button[data-v=set],body[data-mode=elu] #campPick,body:not([data-mode=elu]) .eluOnly{display:none!important}
+body[data-mode=membre] nav.tabs button[data-v=set],body[data-mode=elu] nav.tabs button[data-v=set],body[data-mode=elu] #campPick,body:not([data-mode=elu]) .eluOnly{display:none!important}
 .eluBar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.85rem;color:var(--muted);margin-top:6px}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.05rem;letter-spacing:.08em;font-weight:700}
 .who{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -179,7 +179,7 @@ nav.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px)
 nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.88rem;padding:6px 4px;border-radius:14px;min-height:52px}
 nav.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs button[aria-current="page"]{color:#fff;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,var(--accent2)))}
-body[data-mode=elu] nav.tabs .in{grid-template-columns:repeat(2,1fr)}
+body[data-mode=elu] nav.tabs .in,body[data-mode=membre] nav.tabs .in{grid-template-columns:repeat(2,1fr)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) nav.tabs button[aria-current="page"],:root:not([data-theme="light"]) button.primary{color:#0b1a12}}
 :root[data-theme="dark"] nav.tabs button[aria-current="page"],:root[data-theme="dark"] button.primary{color:#0b1a12}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px));border-radius:12px}
@@ -309,7 +309,7 @@ body[data-mode=elu] nav.tabs .in{grid-template-columns:repeat(2,1fr)}
       <div class="card who"><span class="note">Connecté : <b id="whoami"></b></span><button class="sm" type="button" onclick="flyersLogout()">Se déconnecter</button></div>
       <div class="card">
         <h2>Campagnes</h2>
-        <p class="note">Une campagne par flyer distribué. Les cases cochées repartent de zéro à chaque nouvelle campagne.</p>
+        <p class="note">Une campagne par flyer distribué. Les cases cochées repartent de zéro à chaque nouvelle campagne. Les élus la voient tout de suite dans Élu'minati ; « Archiver » la termine (consultation seulement).</p>
         <div class="row2">
           <input type="text" id="newCamp" placeholder="ex. Marché de Noël, décembre 2026" aria-label="Nom de la campagne">
           <button class="primary" id="addCamp">Créer</button>
@@ -602,7 +602,7 @@ const zSave=makeSaver("config/zones",()=>({groups:S.zones.groups,assign:S.zones.
 const stSave=makeSaver("config/streets",()=>({list:S.streets}));
 const bxSave=makeSaver("config/boxes",()=>({list:S.boxes}));
 const writing=new Set();
-async function toggleDone(sid){
+async function toggleDone(sid){if(campDone()){toast("Campagne terminée : consultation seulement");return}
   if(!S.db||!S.campId){toast("Créez d'abord une campagne dans Réglages");return}
   if(writing.has(sid))return;writing.add(sid);
   const ref=S.db.doc("campaigns/"+S.campId+"/done/"+sid);
@@ -652,7 +652,7 @@ function renderTour(){
     const gg=gById(groupOf(s.id));
     const meta=[S.filter==="other"?(gg?gg.name:"Sans groupe"):"",d?"faite":""].filter(Boolean).join(" · ");if(meta)mk("span",{text:meta},nm);
     nm.onclick=()=>{S.selected=s.id;render();openSheet(s.id);const bb=boxesBBox(geoPts(s.id).concat(boxesOf(s.id)),120);if(bb&&home){home.show(bb);window.scrollTo({top:0,behavior:"smooth"})}};
-    const c=mk("input",{type:"checkbox",class:"chk",id:"c-"+s.id,"aria-label":(d?"Décocher ":"Marquer comme faite : ")+s.n},it);c.checked=!!d;c.disabled=!S.campId||!S.canWrite;c.onchange=()=>toggleDone(s.id)});
+    const c=mk("input",{type:"checkbox",class:"chk",id:"c-"+s.id,"aria-label":(d?"Décocher ":"Marquer comme faite : ")+s.n},it);c.checked=!!d;c.disabled=!S.campId||!S.canWrite||campDone();c.onchange=()=>toggleDone(s.id)});
 }
 function openSheet(sid){
   const s=stById(sid);if(!s)return;const box=$("sheetIn");box.textContent="";
@@ -661,7 +661,7 @@ function openSheet(sid){
   info.appendChild(document.createTextNode((g?g.name:"Sans groupe")+(g&&g.id!==S.group?" · hors de votre groupe":"")));
   const d=S.done.get(sid);mk("div",{text:d?"Faite"+(gById(d.byGroup)?" par "+gById(d.byGroup).name:"")+" · "+fmtTime(d.at):"Pas encore faite pour cette campagne"},box).style.fontWeight="600";
   const acts=mk("div",{class:"acts"},box);
-  const b=mk("button",{class:d?"":"primary",text:d?"Décocher":"Marquer comme faite"},acts);b.disabled=!S.campId||!S.canWrite;b.onclick=()=>toggleDone(sid);
+  const b=mk("button",{class:d?"":"primary",text:d?"Décocher":"Marquer comme faite"},acts);b.disabled=!S.campId||!S.canWrite||campDone();b.onclick=()=>toggleDone(sid);
   const bs=boxesOf(sid),c=centerOf(sid);
   if(c){mk("a",{href:gpsLink(c),target:"_blank",rel:"noopener",text:"Y aller à pied (GPS)"},acts);mk("a",{href:osmLink(c),target:"_blank",rel:"noopener",text:"Voir sur la carte"},acts)}
   else{const q=encodeURIComponent(s.n+", 31620 Cépet");mk("a",{href:"https://www.google.com/maps/dir/?api=1&travelmode=walking&destination="+q,target:"_blank",rel:"noopener",text:"Y aller à pied (GPS)"},acts)}
@@ -748,16 +748,12 @@ function renderCamps(){
   if(!S.campaigns.length)mk("div",{class:"note",text:"Aucune campagne pour l'instant."},cl);
   S.campaigns.slice().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).forEach(c=>{
     const r=mk("div",{class:"row2"},cl);const t=mk("div",{},r);const cn=mk("input",{type:"text",id:"cn-"+c.id,"aria-label":"Nom de la campagne"},t);cn.value=c.name;cn.onchange=async()=>{const v=cn.value.replace(/\s+/g," ").trim().slice(0,100);if(!v||v===c.name){cn.value=c.name;return}try{await S.db.doc("campaigns/"+c.id).update({name:v});toast("Campagne renommée")}catch(e){cn.value=c.name;toast("Modification impossible")}};mk("div",{class:"note",text:(c.archived?"Archivée · ":"")+"créée le "+fmtTime(c.createdAt)},t);
-    const cr=mk("div",{class:"chips"},t);
-    if(c.code){mk("span",{class:"code",text:c.code},cr);
-      mk("button",{class:"sm primary",text:"Copier le lien à envoyer",onclick:async()=>{const u=campLink(c);try{await navigator.clipboard.writeText(u);toast("Lien copié : collez-le dans le SMS ou le groupe des élus")}catch(e){prompt("Copiez ce lien :",u)}}},cr);
-      if(navigator.share)mk("button",{class:"sm",text:"Partager",onclick:()=>navigator.share({title:c.name,text:"Tournée flyers « "+c.name+" »",url:campLink(c)}).catch(()=>{})},cr)}
-    mk("button",{class:"sm",text:c.code?"Nouveau numéro":"Créer le numéro",onclick:async()=>{if(c.code&&!confirm("L'ancien lien et l'ancien numéro ne marcheront plus. Continuer ?"))return;try{await S.db.doc("campaigns/"+c.id).update({code:newCode()});toast("Nouveau numéro créé")}catch(e){toast("Modification impossible")}}},cr);
     mk("button",{text:c.archived?"Réactiver":"Archiver",onclick:async()=>{try{await S.db.doc("campaigns/"+c.id).update({archived:!c.archived})}catch(e){toast("Modification impossible")}}},r)});
 }
+function campDone(){const c=S.campaigns.find(x=>x.id===S.campId);return !!(c&&c.archived)}
 function renderPickers(){const ec=document.getElementById("eluCamp");if(ec){const c=S.campaigns.find(x=>x.id===S.campId);ec.textContent=c?"Campagne : "+c.name:""}
-  const cs=$("campSel");cs.textContent="";const act=S.campaigns.filter(c=>!c.archived).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
-  if(!act.length)mk("option",{value:"",text:"Aucune campagne"},cs);act.forEach(c=>mk("option",{value:c.id,text:c.name},cs));cs.value=S.campId||"";
+  const cs=$("campSel");cs.textContent="";const all=S.campaigns.slice().sort((a,b)=>(!!a.archived-!!b.archived)||String(b.createdAt).localeCompare(String(a.createdAt)));
+  if(!all.length)mk("option",{value:"",text:"Aucune campagne"},cs);all.forEach(c=>mk("option",{value:c.id,text:c.name+(c.archived?" (terminée)":"")},cs));cs.value=S.campId||"";
   const gs=$("groupSel");gs.textContent="";mk("option",{value:"",text:"Choisir…"},gs);S.zones.groups.forEach(g=>mk("option",{value:g.id,text:g.name},gs));gs.value=S.group||"";
 }
 function render(){
@@ -831,7 +827,7 @@ async function start(){
   db.doc("config/boxes").onSnapshot(snap=>{if(bxSave.pending())return;const d=snap.exists?snap.data():null;S.boxes=d&&Array.isArray(d.list)?JSON.parse(JSON.stringify(d.list)).filter(b=>b&&isFinite(b.lat)&&isFinite(b.lon)):[];render()},()=>{});
   db.collection("campaigns").onSnapshot(snap=>{S.campaigns=snap.docs.filter(d=>d.exists).map(d=>Object.assign({id:d.id},d.data()));
     const act=S.campaigns.filter(c=>!c.archived).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
-    if(!S.campId||!act.find(c=>c.id===S.campId)){const nid=act[0]?act[0].id:null;if(nid!==S.campId||!S.unsubDone){S.campId=nid;subDone();return}}
+    if(!S.campId||!S.campaigns.find(c=>c.id===S.campId)){const nid=act[0]?act[0].id:(S.campaigns.slice().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))[0]||{}).id||null;if(nid!==S.campId||!S.unsubDone){S.campId=nid;subDone();return}}
     if(!S.unsubDone&&S.campId){subDone();return}render()},()=>{});
   db.collection("members").onSnapshot(snap=>{const m=new Map();snap.docs.forEach(d=>{if(d.exists)m.set(d.id,d.data())});S.members=m;
     if(!S.group&&S.uid&&m.get(S.uid)&&m.get(S.uid).group&&gById(m.get(S.uid).group)){S.group=m.get(S.uid).group;ls.set("group",S.group)}render()},()=>{});

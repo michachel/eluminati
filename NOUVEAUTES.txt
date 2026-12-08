@@ -1,5 +1,18 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+1.2.0 — 8 décembre 2026
+- Pied de page avec le numéro de version.
+- Apparence : automatique, clair ou sombre (Réglages), aussi appliquée aux flyers.
+- Tuile « Élus » (admins) pour gérer les accès et les codes, sortie des Réglages.
+- Mes mails : votre adresse affichée, pas-à-pas Outlook, Mail d'Apple et Gmail en mode Exchange (adresse + mot de passe).
+
+1.1.1 — 8 décembre 2026
+- Tuile Flyers mise en avant quand une campagne est en cours : pleine largeur, liseré orange qui « respire », pastille « En cours ».
+
+1.1.0 — 8 décembre 2026
+- Flyers : plus de lien ni de numéro à partager. Tous les élus entrent avec leur code Élu'minati.
+- Les élus voient toutes les campagnes (les anciennes en consultation seulement) ; seuls les admins ont les Réglages.
+
 1.0.2 — 8 décembre 2026
 - config.js n'est plus dans le zip (modèle : config.exemple.js) : une mise à jour ne l'écrase plus.
 
