@@ -41,6 +41,31 @@ function adminDb(){
   return {doc:docRef,collection:colRef};
 }
 
+/* ---------- mode admin via Élu'minati : code personnel d'un administrateur, relecture toutes les 3 s ---------- */
+function portailAdminDb(code,onBad){
+  async function rpc(fn,args){const {data,error}=await sb.rpc(fn,Object.assign({p_code:code},args||{}));
+    if(error)throw err(/administrateur/i.test(error.message||"")?"invalid_argument":"unavailable",error.message);
+    if(data==="CODE_INCONNU"||(data&&data.erreur==="CODE_INCONNU")){onBad();throw err("invalid_argument","code inconnu")}return data}
+  const pend=new Map();
+  async function pull(){const rows=await rpc("portail_kv_lire");const next=new Map();rows.forEach(r=>next.set(r.path,r.data));
+    pend.forEach((v,p)=>{v===null?next.delete(p):next.set(p,v)});cache.clear();next.forEach((v,k)=>cache.set(k,v));notify()}
+  loaded=pull().catch(e=>console.error(e));
+  let t=null;const loop=()=>{clearTimeout(t);t=setTimeout(async()=>{if(!document.hidden){try{await pull();setStatus("")}catch(e){if(e.code==="unavailable")setStatus("Connexion perdue, nouvel essai…")}}loop()},POLL)};loop();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull().catch(()=>{})});
+  function docRef(path){return {path,id:path.split("/").pop(),
+    async get(){await loaded;return snap(path)},
+    async set(d){const v=JSON.parse(JSON.stringify(d));const old=cache.get(path);pend.set(path,v);cache.set(path,v);notify();
+      try{await rpc("portail_kv_ecrire",{p_path:path,p_data:v})}catch(e){pend.delete(path);old===undefined?cache.delete(path):cache.set(path,old);notify();throw e}
+      pend.delete(path)},
+    async update(d){return this.set(Object.assign({},cache.get(path)||{},d))},
+    async delete(){const old=cache.get(path);pend.set(path,null);cache.delete(path);notify();
+      try{await rpc("portail_kv_supprimer",{p_path:path})}catch(e){pend.delete(path);if(old!==undefined)cache.set(path,old);notify();throw e}
+      pend.delete(path)},
+    onSnapshot:n=>onDoc(path,n),collection:p=>colRef(path+"/"+p)}}
+  function colRef(path){return {path,doc:id=>docRef(path+"/"+id),onSnapshot:n=>onCol(path,n)}}
+  return {doc:docRef,collection:colRef};
+}
+
 /* ---------- mode élu : fonctions flyers_* avec campagne + numéro, relecture toutes les 3 s ---------- */
 function eluDb(camp,code,onBad){
   const pend=new Map();// coches envoyées pas encore confirmées par le serveur
@@ -84,7 +109,7 @@ function show(id){["lgElu","lgAdmin"].forEach(x=>$(x).hidden=x!==id);$("lgMsg").
 let resolveReady;const ready=new Promise(r=>resolveReady=r);
 let session=null;window.FLYERS_MODE=null;
 function enter(mode,db){window.FLYERS_MODE=mode;document.body.dataset.mode=mode;$("login").hidden=true;
-  const w=$("whoami");if(w)w.textContent=mode==="admin"?(session&&session.user.email)||"admin":"";
+  const w=$("whoami");if(w)w.textContent=mode==="admin"?(session&&session.user.email)||window.__portailNom||"admin":"";
   window.__flyersDb=db;resolveReady()}
 async function tryElu(camp,code,silent){
   const {data,error}=await sb.rpc("flyers_state",{p_camp:camp,p_code:code});
@@ -106,7 +131,27 @@ async function enterAdmin(){const {data,error}=await sb.rpc("flyers_is_admin");
 window.claude={use:async n=>{await ready;if(n==="db")return window.__flyersDb;if(n==="user")return {id:async()=>session?session.user.id:"",can:async()=>true,profiles:async()=>({})};return null}};
 window.flyersLogout=async()=>{LS.set("code",null);if(session)await sb.auth.signOut();location.reload()};
 
+/* Ouvert depuis Élu'minati (même site) : on reprend le code personnel de l'élu, sans lien ni mot de passe */
+const PORTAIL_CODE=(()=>{try{return JSON.parse(localStorage.getItem("portail-elus.v1.code")||"null")}catch(e){return null}})();
+function portailMode(){
+  window.flyersLogout=()=>{location.href="../"};
+  document.querySelectorAll('button[onclick="flyersLogout()"]').forEach(b=>b.textContent="← Élu'minati");
+}
+function portailLienAdmin(){
+  const br=document.querySelector("header.top .brand");if(br&&!document.getElementById("toPortail")){const a=document.createElement("a");a.id="toPortail";a.href="../";a.className="ghost sm";a.textContent="← Élu'minati";a.style.cssText="color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;text-decoration:none;font-weight:600";br.appendChild(a)}
+}
+async function tryPortail(){
+  const {data,error}=await sb.rpc("portail_etat",{p_code:PORTAIL_CODE});
+  if(error){$("login").hidden=false;show("lgElu");$("lgMsg").textContent=/Trop d/.test(error.message||"")?"Trop d'essais : réessayez dans 10 minutes.":"Impossible de joindre la base. Vérifiez la connexion.";return true}
+  if(!data||data.erreur)return false; // code plus valable : écran habituel
+  portailMode();
+  if(data.moi&&data.moi.admin){portailLienAdmin();window.__portailNom=data.moi.nom||data.moi.email;enter("admin",portailAdminDb(PORTAIL_CODE,()=>{location.href="../"}));return true}
+  if(data.flyers&&data.flyers.id&&data.flyers.k){if(await tryElu(data.flyers.id,data.flyers.k,true))return true}
+  $("login").hidden=false;show("lgElu");$("lgElu").innerHTML='<p><b>Pas de campagne en cours.</b></p><p class="note">Quand une distribution sera lancée, elle apparaîtra dans Élu\'minati.</p><a class="primary" href="../" style="display:inline-block;padding:10px 14px;border-radius:8px;text-decoration:none">← Retour à Élu\'minati</a>';return true
+}
+
 document.addEventListener("DOMContentLoaded",async()=>{wire();
+  if(PORTAIL_CODE&&await tryPortail())return;
   const {data}=await sb.auth.getSession();
   if(data.session){session=data.session;return enterAdmin()}
   // lien envoyé par l'admin : …#c=<campagne>&k=<numéro>

@@ -61,6 +61,7 @@ main{flex:1;padding:16px var(--padx) calc(24px + env(safe-area-inset-bottom,0px)
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;min-height:118px;
   box-shadow:0 1px 2px rgba(0,0,0,.04);text-decoration:none;color:var(--ink)}
 .tile:active{transform:scale(.98)}
+.tile.off{opacity:.55;filter:grayscale(1);cursor:default}.tile.off:active{transform:none}
 .tile .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--c,var(--accent))}
 .tile .ic svg{width:24px;height:24px}
 .tile b{font-family:var(--display);font-size:1.15rem;line-height:1.1}
@@ -262,7 +263,7 @@ body.live .demo{display:none}
       </div>
       <div class="card adminOnly">
         <h3>Liens (administrateur)</h3>
-        <div class="setrow"><label class="f">Lien de la campagne flyers en cours<input type="url" id="stFly" placeholder="https://…/flyers/#c=…&amp;k=…"></label>
+        <div class="setrow" id="stFlyRow"><label class="f">Lien de la campagne flyers en cours<input type="url" id="stFly" placeholder="https://…/flyers/#c=…&amp;k=…"></label>
           <label class="f">Nom de la campagne<input type="text" id="stFlyName"></label></div>
         <div class="setrow"><label class="f">Webmail<input type="url" id="stMail"></label>
           <label class="f">Serveur mail (pour le pas-à-pas)<input type="text" id="stMailSrv"></label></div>
@@ -342,8 +343,9 @@ function save(){
   if(!LIVE){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}return}
   LS.set(".sig",{tel:D.profile.tel||"",mail:D.profile.mail||""});
 }
-function applyLive(me,conf){
-  ME=me;const sig=LS.get(".sig")||{};
+let FLY=null; // campagne flyers en cours (en ligne)
+function applyLive(me,conf,fly){
+  ME=me;FLY=fly||null;const sig=LS.get(".sig")||{};
   D=Object.assign(structuredClone(DEFAULTS),conf||{});
   D.profile={name:me.nom||me.email,role:me.fonction||"",tel:sig.tel||"",mail:sig.mail||me.email};
 }
@@ -355,11 +357,11 @@ async function loadLive(fromLogin){
   if(!CODE()){ME=null;return}
   try{
     const r=await rpc("portail_etat");
-    applyLive(r.moi,r.config);LS.set(".cache",{me:r.moi,conf:r.config});
+    applyLive(r.moi,r.config,r.flyers);LS.set(".cache",{me:r.moi,conf:r.config,fly:r.flyers});
   }catch(e){
     if(e.code==="CODE_INCONNU"){LS.set(".code",null);LS.set(".cache",null);ME=null;toast(fromLogin?"Code inconnu : vérifiez-le ou demandez-le à un administrateur":"Ce code ne marche plus : demandez-en un nouveau");return}
     if(/Trop d/.test(e.message||"")){ME=null;toast("Trop d'essais : réessayez dans 10 minutes");return}
-    const k=LS.get(".cache");if(k&&k.me){applyLive(k.me,k.conf);toast("Hors connexion : dernières infos connues")}else{ME=null;toast("Serveur injoignable, réessayez")}
+    const k=LS.get(".cache");if(k&&k.me){applyLive(k.me,k.conf,k.fly);toast("Hors connexion : dernières infos connues")}else{ME=null;toast("Serveur injoignable, réessayez")}
   }
 }
 const isAdmin=()=>!LIVE||!!(ME&&ME.admin);
@@ -389,7 +391,8 @@ const EXT='<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor
 /* ---------- Accueil ---------- */
 function tiles(){
   const t=[
-    {id:"flyers",title:"Flyers",desc:D.flyers.url?D.flyers.name:"Pas de campagne en cours",ic:I.flyers,c:"#16795a"},
+    LIVE?{id:"flyers",href:"flyers/",title:"Flyers",desc:FLY?FLY.name||"Campagne en cours":(isAdmin()?"Gérer les campagnes":"Pas de campagne en cours"),off:!FLY&&!isAdmin(),ic:I.flyers,c:"#16795a"}
+        :{id:"flyers",title:"Flyers",desc:D.flyers.url?D.flyers.name:"Pas de campagne en cours",ic:I.flyers,c:"#16795a"},
     {id:"agenda/0",title:"Congés agents",desc:"Qui est absent",ic:I.cal,c:"#0f5f8a"},
     {id:"agenda/1",title:"Salle des fêtes",desc:"Réservations",ic:I.hall,c:"#7a4fb5"},
     {id:"mail",title:"Mes mails",desc:"Webmail OVH",ic:I.mail,c:"#c0532b",ext:1},
@@ -400,7 +403,7 @@ function tiles(){
   D.cals.slice(2).forEach((c,i)=>t.splice(3+i,0,{id:"agenda/"+(i+2),title:c.name||"Agenda",desc:"Agenda",ic:I.cal,c:"#0f7a8a"}));
   D.links.forEach((l,i)=>{if(l.url)t.push({id:"link/"+i,title:l.name||"Lien",desc:l.desc||"",ic:I.link,c:"#5e6b63",ext:1})});
   const g=$("tiles");g.textContent="";
-  t.forEach(x=>{const a=mk("a",{class:"tile",href:"#/"+x.id},g);a.style.setProperty("--c",x.c);
+  t.forEach(x=>{const a=x.off?mk("div",{class:"tile off","aria-disabled":"true"},g):mk("a",{class:"tile",href:x.href||"#/"+x.id},g);a.style.setProperty("--c",x.c);
     a.innerHTML='<div class="ic">'+svg(x.ic)+'</div><b>'+esc(x.title)+'</b><span>'+esc(x.desc)+'</span>'+(x.ext?EXT:"")});
 }
 
@@ -483,7 +486,7 @@ let draft;
 function setInit(){
   draft=structuredClone(D);
   document.querySelectorAll(".adminOnly").forEach(el=>el.hidden=!isAdmin());
-  $("stProfile").hidden=LIVE;$("stReset").hidden=LIVE;$("stMembers").hidden=!(LIVE&&isAdmin());
+  $("stProfile").hidden=LIVE;$("stFlyRow").hidden=LIVE;$("stReset").hidden=LIVE;$("stMembers").hidden=!(LIVE&&isAdmin());
   $("stWho").textContent=LIVE&&ME?"Connecté : "+(ME.nom||ME.email)+(ME.admin?" (administrateur)":""):"Mode démo";
   if(LIVE&&isAdmin())loadMembers();
   $("stName").value=draft.profile.name;$("stRole").value=draft.profile.role;

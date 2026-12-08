@@ -112,6 +112,18 @@ begin
   return m;
 end $$;
 
+-- Campagne flyers en cours (la plus récente non archivée), avec son numéro, pour ouvrir l'appli flyers sans lien
+create or replace function public.portail_campagne_en_cours() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare r jsonb;
+begin
+  select jsonb_build_object('id', split_part(path, '/', 2), 'k', data->>'code', 'name', data->>'name') into r
+    from kv where parent = 'campaigns' and not coalesce((data->>'archived')::boolean, false) and data->>'code' is not null
+    order by data->>'createdAt' desc nulls last limit 1;
+  return r;
+exception when undefined_table then return null; -- appli flyers pas installée
+end $$;
+
 -- 3) Fonctions appelées par l'appli
 -- Connexion / ouverture : ma fiche + les réglages partagés
 create or replace function public.portail_etat(p_code text) returns jsonb
@@ -121,7 +133,8 @@ begin
   if m.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
   return jsonb_build_object(
     'moi', jsonb_build_object('email', m.email, 'nom', m.nom, 'fonction', m.fonction, 'admin', m.admin),
-    'config', (select data from portail_config where id = 1));
+    'config', (select data from portail_config where id = 1),
+    'flyers', portail_campagne_en_cours());
 end $$;
 
 -- Admin : enregistrer les réglages partagés (liens, agendas, FAQ, tuiles)
@@ -184,9 +197,40 @@ begin
   return c;
 end $$;
 
+-- Flyers : un admin d'Élu'minati gère les flyers avec son code (sans mot de passe)
+create or replace function public.portail_kv_lire(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('path', path, 'data', data)) from kv), '[]'::jsonb);
+end $$;
+
+create or replace function public.portail_kv_ecrire(p_code text, p_path text, p_data jsonb) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if p_path !~ '^[A-Za-z0-9_/-]{1,200}$' or p_path like '%//%' or p_path like '/%' or p_path like '%/' then raise exception 'Chemin invalide'; end if;
+  insert into kv(path, parent, data) values (p_path, case when position('/' in p_path) = 0 then '' else regexp_replace(p_path, '/[^/]*$', '') end, p_data)
+    on conflict (path) do update set data = excluded.data;
+  return 'ok';
+end $$;
+
+create or replace function public.portail_kv_supprimer(p_code text, p_path text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  delete from kv where path = p_path;
+  return 'ok';
+end $$;
+
 -- 4) Droits : l'appli (clé publique) n'a accès qu'à ces fonctions-là
 revoke all on function public.portail_norm(text), public.portail_hash(text), public.portail_ip(), public.portail_nouveau_code(),
-  public.portail_qui(text), public.portail_admin(text) from public, anon, authenticated;
+  public.portail_qui(text), public.portail_admin(text), public.portail_campagne_en_cours() from public, anon, authenticated;
+revoke all on function public.portail_kv_lire(text), public.portail_kv_ecrire(text, text, jsonb), public.portail_kv_supprimer(text, text) from public;
+grant execute on function public.portail_kv_lire(text), public.portail_kv_ecrire(text, text, jsonb), public.portail_kv_supprimer(text, text) to anon, authenticated;
 revoke all on function public.portail_etat(text), public.portail_config_maj(text, jsonb), public.portail_membres_liste(text),
   public.portail_membre_maj(text, text, text, text, boolean), public.portail_membre_retirer(text, text), public.portail_code_generer(text, text) from public;
 grant execute on function public.portail_etat(text), public.portail_config_maj(text, jsonb), public.portail_membres_liste(text),

@@ -7,12 +7,14 @@ CONTENU DU DOSSIER (c'est le dépôt GitHub entier)
 - config.js ............................................... adresse + clé publique Supabase (portail ET flyers)
 - supabase.js ............................................. bibliothèque Supabase
 - flyers/ ................................................. l'appli flyers (ouverte depuis la tuile Flyers)
+- supabase-flyers.sql ..................................... base de l'appli flyers (à lancer en premier)
 - supabase-portail.sql .................................... structure de la base du portail (sans données personnelles)
 - .github/workflows/reveil-supabase.yml ................... réveil nocturne de la base gratuite
 La liste des élus est À PART (donnees-elus-NE-PAS-PUBLIER.sql) : elle ne doit jamais aller sur GitHub.
 
 1) SUPABASE : LA BASE
-  a. SQL Editor > New query : coller supabase.sql de l'appli flyers (dossier appli-flyers/version-web), Run, si pas déjà fait.
+  Un seul projet Supabase pour tout (portail + flyers), par ex. « cepet » (le gratuit est limité à 2 projets).
+  a. SQL Editor > New query : coller supabase-flyers.sql, Run.
   b. Nouvelle requête : coller supabase-portail.sql, Run.
   c. Nouvelle requête : coller donnees-elus-NE-PAS-PUBLIER.sql, Run.
      → 15 élus (maire, adjoints, conseillère déléguée, majorité). Administrateur : Micha (seul pour l'instant).
@@ -43,9 +45,11 @@ La liste des élus est À PART (donnees-elus-NE-PAS-PUBLIER.sql) : elle ne doit 
   Ajouter un élu : en bas de la liste. Cocher « Administrateur » pour donner les droits.
   Sécurité : seul un hash des codes est stocké ; 20 codes faux en 10 minutes bloquent l'appareil 10 minutes.
 
-FLYERS
-- La tuile Flyers ouvre la campagne collée dans les réglages. Le bouton « Gérer les campagnes » (admins) ouvre
-  l'appli flyers, qui garde sa propre connexion administrateur (adresse + mot de passe Supabase, voir son mode d'emploi).
+FLYERS (reliés à Élu'minati, rien à configurer)
+- Élu : la tuile Flyers ouvre directement la campagne en cours (la plus récente non archivée), sans lien ni numéro.
+  Pas de campagne en cours : la tuile est grisée « Pas de campagne en cours ».
+- Administrateur d'Élu'minati : la tuile ouvre l'appli flyers en mode gestion (campagnes, rues, groupes), sans mot de passe.
+- Bouton « ← Élu'minati » pour revenir. Les liens de campagne (#c=…&k=…) marchent toujours pour qui n'a pas l'appli.
 
 AGENDAS NEXTCLOUD
 - Nextcloud > Agenda > « … » de l'agenda > Partager le lien > Copier le code d'intégration, à coller dans les réglages.
