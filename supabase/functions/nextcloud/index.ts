@@ -82,6 +82,72 @@ async function deck(uid: string, pass: string) {
   return { cartes };
 }
 
+// ---------- Aides « Comment fait-on… ? » : un dossier Nextcloud, un sous-dossier par aide (.docx + .pdf) ----------
+const davBase = (uid: string) => "/remote.php/dav/files/" + encodeURIComponent(uid);
+const encPath = (p: string) => p.split("/").filter(Boolean).map(encodeURIComponent).join("/");
+const normDossier = (p: string) => String(p || "").replace(/\\/g, "/").split("/").map((x) => x.trim()).filter((x) => x && x !== "." && x !== "..").join("/");
+const PROPS = '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><d:resourcetype/><d:getetag/><oc:fileid/><d:getlastmodified/></d:prop></d:propfind>';
+async function lister(uid: string, pass: string, chemin: string) {
+  const r = await nc(davBase(uid) + "/" + encPath(chemin) + "/", uid, pass, { method: "PROPFIND", headers: { Depth: "1", "Content-Type": "application/xml" }, body: PROPS });
+  if (r.status === 401) throw new Error("NC_REFUSE");
+  if (r.status === 404) throw new Error("Dossier introuvable dans votre Nextcloud : " + chemin);
+  if (!r.ok) throw new Error("Nextcloud : " + r.status);
+  const xml = await r.text(), out: any[] = [];
+  for (const m of xml.matchAll(/<([\w-]+:)?response\b[^>]*>([\s\S]*?)<\/\1?response>/g)) {
+    const b = m[2];
+    const href = decodeURIComponent((b.match(/<([\w-]+:)?href>([^<]*)</) || [])[2] || "");
+    const nom = href.replace(/\/+$/, "").split("/").pop() || "";
+    out.push({ nom, dossier: /<([\w-]+:)?collection\s*\/>/.test(b), id: (b.match(/<([\w-]+:)?fileid>(\d+)</) || [])[2] || "",
+      etag: (b.match(/<([\w-]+:)?getetag>([^<]*)</) || [])[2] || "", modif: (b.match(/<([\w-]+:)?getlastmodified>([^<]*)</) || [])[2] || "" });
+  }
+  return out.slice(1); // la 1re réponse est le dossier lui-même
+}
+async function unzip(buf: ArrayBuffer, name: string): Promise<string | null> {
+  const v = new DataView(buf), u8 = new Uint8Array(buf); let e = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) return null;
+  let p = v.getUint32(e + 16, true); const n = v.getUint16(e + 10, true);
+  for (let k = 0; k < n; k++) {
+    if (v.getUint32(p, true) !== 0x02014b50) break;
+    const meth = v.getUint16(p + 10, true), cs = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+    if (new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl)) === name) {
+      const st = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), data = u8.subarray(st, st + cs);
+      if (meth === 0) return new TextDecoder().decode(data);
+      return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    }
+    p += 46 + nl + xl + cl;
+  }
+  return null;
+}
+const decode = (t: string) => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, "&");
+function paragraphes(xml: string, odt: boolean) {
+  xml = odt ? xml.replace(/<text:(s|tab|line-break)\/>/g, " ") : xml.replace(/<w:(tab|br)\/>/g, " ");
+  return xml.split(odt ? /<\/text:p>|<\/text:h>/ : /<\/w:p>/).map((m) => decode(m.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim()).filter(Boolean);
+}
+async function aides(uid: string, pass: string, dossier: string) {
+  const racine = await lister(uid, pass, dossier);
+  const liste = await Promise.all(racine.filter((x) => x.dossier && !/^[_.]/.test(x.nom)).slice(0, 80).map(async (d) => {
+    const fichiers = await lister(uid, pass, dossier + "/" + d.nom).catch(() => []);
+    const pdf = fichiers.find((f) => !f.dossier && /\.pdf$/i.test(f.nom));
+    const doc = fichiers.find((f) => !f.dossier && /\.(docx|odt)$/i.test(f.nom) && !/^(~\$|\.~lock)/.test(f.nom));
+    if (!pdf && !doc) return null;
+    let categorie = "", texte = "";
+    if (doc) try {
+      const r = await nc(davBase(uid) + "/" + encPath(dossier + "/" + d.nom + "/" + doc.nom), uid, pass);
+      if (r.ok) {
+        const odt = /\.odt$/i.test(doc.nom), x = await unzip(await r.arrayBuffer(), odt ? "content.xml" : "word/document.xml");
+        if (x) {
+          const p = paragraphes(x, odt);
+          categorie = p.slice(0, 6).find((l) => l.length > 2 && l.length < 50 && l === l.toUpperCase() && /[A-ZÀ-Ý]/.test(l) && !/^MAIRIE DE C/.test(l)) || "";
+          texte = p.join(" ").slice(0, 6000);
+        }
+      }
+    } catch (_) { /* document illisible : on garde le titre */ }
+    return { titre: d.nom, categorie, texte, modif: d.modif, pdf: pdf ? pdf.nom : null, pdf_id: pdf?.id || null, doc_id: doc?.id || null };
+  }));
+  return liste.filter(Boolean).sort((a: any, b: any) => (a.categorie || "~").localeCompare(b.categorie || "~", "fr") || a.titre.localeCompare(b.titre, "fr"));
+}
+
 export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ erreur: "POST seulement" }, 405);
@@ -128,6 +194,26 @@ export async function handle(req: Request): Promise<Response> {
       }
       await rpc("portail_nc_delier", { p_email: moi.email }, ip);
       return json({ lie: false });
+    }
+
+    if (a === "aides" || a === "fiche") {
+      if (!moi.login) return json({ erreur: "NON_LIE" }, 403);
+      const dossier = normDossier(moi.aides);
+      if (!dossier) return json({ erreur: "Le dossier des aides n'est pas encore réglé (Réglages > Liaison Nextcloud)" }, 400);
+      const pass = await dechiffrer(moi.secret);
+      try {
+        if (a === "aides") return json({ aides: await aides(moi.login, pass, dossier), lien: NC() + "/index.php/apps/files/?dir=/" + encPath(dossier) });
+        // fiche : renvoie le PDF d'une aide, seulement dans le dossier des aides
+        const t = String(body.titre || ""), f = String(body.pdf || "");
+        if (!t || !f || /[\/\\]|^\.\.?$/.test(t) || /[\/\\]/.test(f) || !/\.pdf$/i.test(f)) return json({ erreur: "Fiche invalide" }, 400);
+        const r = await nc(davBase(moi.login) + "/" + encPath(dossier + "/" + t + "/" + f), moi.login, pass);
+        if (r.status === 401) throw new Error("NC_REFUSE");
+        if (!r.ok) return json({ erreur: "Fiche introuvable (" + r.status + ")" }, 404);
+        return new Response(r.body, { headers: { ...CORS, "Content-Type": "application/pdf" } });
+      } catch (e) {
+        if ((e as Error).message === "NC_REFUSE") { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "NON_LIE" }, 403); }
+        throw e;
+      }
     }
 
     if (a === "deck") {
