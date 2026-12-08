@@ -142,7 +142,8 @@ begin
     'moi', jsonb_build_object('email', m.email, 'nom', m.nom, 'fonction', m.fonction, 'admin', m.admin),
     'config', (select data from portail_config where id = 1),
     'flyers', portail_campagne_en_cours(),
-    'flyers_nb', portail_nb_campagnes());
+    'flyers_nb', portail_nb_campagnes(),
+    'nc', case when to_regclass('public.portail_nc') is not null then portail_nc_etat(m.email) end);
 end $$;
 
 -- Admin : enregistrer les réglages partagés (liens, agendas, FAQ, tuiles)
@@ -329,6 +330,52 @@ revoke all on function public.portail_photos_lire(text), public.portail_photo_ma
 grant execute on function public.portail_photos_lire(text), public.portail_photo_maj(text, text, text) to anon, authenticated;
 revoke all on function public.portail_annuaire_lire(text), public.portail_annuaire_maj(text, jsonb) from public;
 grant execute on function public.portail_annuaire_lire(text), public.portail_annuaire_maj(text, jsonb) to anon, authenticated;
+
+-- 3 ter) Liaison Nextcloud (v1.6.0) : utilisée UNIQUEMENT par le relais « nextcloud » (Edge Function, clé service_role)
+create table if not exists public.portail_nc (
+  email         citext primary key references public.portail_membres(email) on delete cascade,
+  login         text,
+  secret        text,            -- mot de passe d'application Nextcloud, chiffré par le relais (secret NC_CLE)
+  lie_le        timestamptz,
+  flux_token    text,            -- connexion en cours (Login Flow v2), effacée une fois reliée
+  flux_endpoint text,
+  flux_le       timestamptz
+);
+alter table public.portail_nc enable row level security;
+revoke all on public.portail_nc from anon, authenticated;
+
+create or replace function public.portail_nc_qui(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code); n public.portail_nc;
+begin
+  if m.email is null then return null; end if;
+  select * into n from portail_nc where email = m.email;
+  return jsonb_build_object('email', m.email, 'nom', m.nom, 'login', n.login, 'secret', n.secret,
+    'flux_token', case when n.flux_le > now() - interval '20 minutes' then n.flux_token end, 'flux_endpoint', n.flux_endpoint);
+end $$;
+create or replace function public.portail_nc_flux(p_email text, p_token text, p_endpoint text) returns text
+language sql security definer set search_path = public as $$
+  insert into portail_nc(email, flux_token, flux_endpoint, flux_le) values (p_email::citext, p_token, p_endpoint, now())
+    on conflict (email) do update set flux_token = excluded.flux_token, flux_endpoint = excluded.flux_endpoint, flux_le = now()
+  returning 'ok' $$;
+create or replace function public.portail_nc_lier(p_email text, p_login text, p_secret text) returns text
+language sql security definer set search_path = public as $$
+  insert into portail_nc(email, login, secret, lie_le) values (p_email::citext, p_login, p_secret, now())
+    on conflict (email) do update set login = excluded.login, secret = excluded.secret, lie_le = now(), flux_token = null, flux_endpoint = null
+  returning 'ok' $$;
+create or replace function public.portail_nc_delier(p_email text) returns text
+language sql security definer set search_path = public as $$
+  delete from portail_nc where email = p_email::citext returning 'ok' $$;
+revoke all on function public.portail_nc_qui(text), public.portail_nc_flux(text, text, text), public.portail_nc_lier(text, text, text),
+  public.portail_nc_delier(text) from public, anon, authenticated;
+grant execute on function public.portail_nc_qui(text), public.portail_nc_flux(text, text, text), public.portail_nc_lier(text, text, text),
+  public.portail_nc_delier(text) to service_role;
+
+-- État de la liaison, renvoyé à l'appli (sans le secret)
+create or replace function public.portail_nc_etat(p_email citext) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('lie', n.login is not null, 'login', n.login) from (select 1) x left join portail_nc n on n.email = p_email $$;
+revoke all on function public.portail_nc_etat(citext) from public, anon, authenticated;
 
 -- 4) Droits : l'appli (clé publique) n'a accès qu'à ces fonctions-là
 revoke all on function public.portail_norm(text), public.portail_hash(text), public.portail_ip(), public.portail_nouveau_code(),

@@ -1,5 +1,11 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+1.6.0 — 8 décembre 2026
+- Liaison Nextcloud : chaque élu relie son compte depuis la tuile Nextcloud (vraie page de connexion Nextcloud, accès d'application révocable).
+- Nouvelle tuile « Mes objectifs » : les cartes Deck attribuées à l'élu (à faire / tout, échéances en retard en orange).
+- Option admin : agendas et PDF de l'annuaire réservés aux élus reliés.
+- À faire une fois : relancer supabase-portail.sql, installer le relais « nextcloud » (LISEZ-MOI).
+
 1.5.1 — 8 décembre 2026
 - Annuaire : élus de la majorité et élus de l'opposition dans deux rubriques séparées (d'après la colonne « Groupe » du fichier Word).
 

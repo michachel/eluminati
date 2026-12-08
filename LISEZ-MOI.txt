@@ -83,3 +83,23 @@ ANNUAIRE (version 1.4.0)
    Pour une nouvelle version, remplacez le fichier dans Nextcloud (même nom) : le lien et le bouton restent bons.
 4. Photos (1.5.0) : tuile Annuaire > « Ajouter des photos », puis touchez la pastille d'une personne.
 Ne mettez jamais le fichier de l'annuaire dans le dépôt GitHub (il est public).
+
+LIAISON NEXTCLOUD ET « MES OBJECTIFS » (version 1.6.0)
+Nextcloud refuse les appels directs depuis une page web : un petit relais tourne dans Supabase (Edge Function, gratuit).
+1. Relancer supabase-portail.sql dans Supabase > SQL Editor.
+2. Supabase > Edge Functions > Secrets : ajouter
+     NC_CLE = une longue phrase au hasard (30 caractères ou plus, à garder dans Vaultwarden ; si elle change,
+              chaque élu devra relier son Nextcloud à nouveau)
+     NC_URL = https://espace-frontonnais.atd31.fr   (facultatif : c'est déjà la valeur par défaut)
+3. Supabase > Edge Functions > « Deploy a new function » > « Via Editor » :
+     nom de la fonction : nextcloud   (exactement)
+     effacer le code d'exemple, coller tout le fichier supabase/functions/nextcloud/index.ts, puis « Deploy function ».
+4. Dans les réglages de la fonction « nextcloud » : DÉSACTIVER la vérification JWT (« Verify JWT » / « Enforce JWT verification »).
+   C'est normal : la fonction vérifie elle-même le code personnel de l'élu.
+5. Dans Élu'minati : Réglages > « Liaison Nextcloud » > cocher « Le relais est installé ». Enregistrer.
+   La 2e case (cochée par défaut) réserve les agendas et le PDF de l'annuaire aux élus reliés.
+6. Chaque élu : tuile Nextcloud > « Relier mon Nextcloud » > se connecter sur la page Nextcloud > « Autoriser l'accès ».
+   Son mot de passe Nextcloud n'est jamais donné à l'appli. Il peut retirer l'accès dans Nextcloud > Paramètres > Sécurité,
+   ou avec « Délier mon Nextcloud » dans l'appli.
+Mes objectifs = les cartes Deck attribuées à l'élu (tableaux qu'il peut voir). La clé service_role n'est JAMAIS à mettre
+dans config.js : Supabase la donne tout seul à la fonction.

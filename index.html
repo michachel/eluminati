@@ -128,6 +128,17 @@ button.av::after{content:"📷";position:absolute;right:-2px;bottom:-2px;font-si
 .annC span{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .filebtn{position:relative;overflow:hidden}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;padding:4px 0}
+.ck input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--accent)}
+.dots::after{content:"…";animation:dots 1.4s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.dk{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-left:5px solid var(--dkc,var(--accent));text-decoration:none;color:inherit}
+.dk b{font-size:1rem}.dk.fait b{text-decoration:line-through;color:var(--muted)}
+.dkMeta{display:flex;gap:6px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.dkMeta span{background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:999px;padding:2px 8px}
+.dkMeta .retard{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);font-weight:700}
+.dkD{font-size:.85rem;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
+.tile.lock{opacity:.75}
 details.q{background:var(--surface);border:1px solid var(--line);border-radius:12px}
 details.q summary{list-style:none;padding:12px 14px;font-weight:600;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
 details.q summary::-webkit-details-marker{display:none}
@@ -245,6 +256,13 @@ body.live .demo{display:none}
 
     <!-- NEXTCLOUD -->
     <section class="view" id="v-cloud" hidden>
+      <div class="card" id="ncCard" hidden>
+        <h2>Relier mon Nextcloud</h2>
+        <p class="note" id="ncTxt"></p>
+        <button class="btn primary block" id="ncLier" type="button">Relier mon Nextcloud</button>
+        <p class="note" id="ncWait" hidden>Une page Nextcloud s'est ouverte : connectez-vous, cliquez sur « Autoriser l'accès », puis revenez ici. <span class="dots">En attente</span></p>
+        <button class="btn" id="ncDelier" type="button" hidden>Délier mon Nextcloud</button>
+      </div>
       <div class="card">
         <h2>Nextcloud de la mairie</h2>
         <p class="note">Documents partagés, agendas et contacts. Il s'ouvre à part : Nextcloud refuse de s'afficher dans une autre appli.</p>
@@ -277,6 +295,14 @@ body.live .demo{display:none}
       <input type="search" id="faqQ" placeholder="Rechercher une question" aria-label="Rechercher dans la FAQ">
       <div id="faqList" class="view" style="gap:8px"></div>
       <p class="note" id="faqNone" hidden>Aucune question ne correspond. Demandez à la mairie, on l'ajoutera.</p>
+    </section>
+
+    <!-- MES OBJECTIFS (Deck) -->
+    <section class="view" id="v-deck" hidden>
+      <div class="seg" id="dkSeg" role="group" aria-label="Filtre"><button type="button" data-f="afaire" aria-pressed="true">À faire</button><button type="button" data-f="tout" aria-pressed="false">Tout</button></div>
+      <div id="dkList" class="view" style="gap:8px"></div>
+      <p class="note" id="dkNone" hidden></p>
+      <a class="btn block" id="dkOpen" target="_blank" rel="noopener">Ouvrir Deck dans Nextcloud</a>
     </section>
 
     <!-- ANNUAIRE -->
@@ -363,6 +389,12 @@ body.live .demo{display:none}
         <p class="note">Dans Nextcloud : Partager le PDF, puis « Partager par lien », copier le lien. Remplacez ensuite le fichier par la nouvelle version (même nom) : le lien reste le même.</p>
       </div>
       <div class="card adminOnly">
+        <h3>Liaison Nextcloud (administrateur)</h3>
+        <label class="ck"><input type="checkbox" id="stNcActif"> Le relais « nextcloud » est installé dans Supabase (voir LISEZ-MOI)</label>
+        <label class="ck"><input type="checkbox" id="stNcReserve"> Réserver les agendas et le PDF de l'annuaire aux élus qui ont relié leur Nextcloud</label>
+        <p class="note">Une fois le relais installé, chaque élu peut relier son compte Nextcloud depuis la tuile Nextcloud et voit ses cartes Deck dans « Mes objectifs ».</p>
+      </div>
+      <div class="card adminOnly">
         <h3>Agendas (administrateur)</h3>
         <p class="note">Collez le code d'intégration ou le lien public de l'agenda Nextcloud.</p>
         <div id="stCals" class="view" style="gap:10px"></div>
@@ -404,6 +436,7 @@ const DEFAULTS={
   mail:{url:"https://www.ovhcloud.com/fr/mail/",server:""},
   cloud:{url:"https://espace-frontonnais.atd31.fr"},
   annuaire:{pdf:""},
+  nc:{actif:false,reserve:true},
   cals:[{name:"Congés des agents",url:""},{name:"Salle des fêtes",url:""}],
   faq:[
     {q:"Qui contacter pour une question urgente le week-end ?",a:"L'élu d'astreinte de la semaine. Le planning des astreintes est dans Nextcloud, dossier « 01 Élus ».",tag:"Mairie"},
@@ -424,15 +457,15 @@ const sb=LIVE?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{
 if(LIVE){document.body.classList.add("live");Object.assign(DEFAULTS,{faq:[],links:[]});DEFAULTS.profile={name:"",role:"",tel:"",mail:""}}
 const LS={get:k=>{try{return JSON.parse(localStorage.getItem(KEY+k)||"null")}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(KEY+k):localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
 let D,ME=null;
-const SHARED=["flyers","mail","cloud","annuaire","cals","faq","links"];
+const SHARED=["flyers","mail","cloud","annuaire","nc","cals","faq","links"];
 function load(){try{D=Object.assign(structuredClone(DEFAULTS),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){D=structuredClone(DEFAULTS)}}
 function save(){
   if(!LIVE){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}return}
   LS.set(".sig",{tel:D.profile.tel||"",mail:D.profile.mail||""});
 }
-let FLY=null,FLYN=0; // campagne flyers en cours, nombre de campagnes (en ligne)
-function applyLive(me,conf,fly,nb){
-  ME=me;FLY=fly||null;FLYN=+nb||0;const sig=LS.get(".sig")||{};
+let FLY=null,FLYN=0,NC={lie:false,login:null}; // campagne flyers en cours, nombre de campagnes (en ligne)
+function applyLive(me,conf,fly,nb,nc){
+  ME=me;NC=nc||{lie:false,login:null};FLY=fly||null;FLYN=+nb||0;const sig=LS.get(".sig")||{};
   D=Object.assign(structuredClone(DEFAULTS),conf||{});
   D.profile={name:me.nom||me.email,role:me.fonction||"",tel:sig.tel||"",mail:sig.mail||me.email};
 }
@@ -444,14 +477,16 @@ async function loadLive(fromLogin){
   if(!CODE()){ME=null;return}
   try{
     const r=await rpc("portail_etat");
-    applyLive(r.moi,r.config,r.flyers,r.flyers_nb);LS.set(".cache",{me:r.moi,conf:r.config,fly:r.flyers,nb:r.flyers_nb});
+    applyLive(r.moi,r.config,r.flyers,r.flyers_nb,r.nc);LS.set(".cache",{me:r.moi,conf:r.config,fly:r.flyers,nb:r.flyers_nb,nc:r.nc});
   }catch(e){
-    if(e.code==="CODE_INCONNU"){LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".photos",null);ME=null;toast(fromLogin?"Code inconnu : vérifiez-le ou demandez-le à un administrateur":"Ce code ne marche plus : demandez-en un nouveau");return}
+    if(e.code==="CODE_INCONNU"){LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".photos",null);LS.set(".deck",null);ME=null;toast(fromLogin?"Code inconnu : vérifiez-le ou demandez-le à un administrateur":"Ce code ne marche plus : demandez-en un nouveau");return}
     if(/Trop d/.test(e.message||"")){ME=null;toast("Trop d'essais : réessayez dans 10 minutes");return}
-    const k=LS.get(".cache");if(k&&k.me){applyLive(k.me,k.conf,k.fly,k.nb);toast("Hors connexion : dernières infos connues")}else{ME=null;toast("Serveur injoignable, réessayez")}
+    const k=LS.get(".cache");if(k&&k.me){applyLive(k.me,k.conf,k.fly,k.nb,k.nc);toast("Hors connexion : dernières infos connues")}else{ME=null;toast("Serveur injoignable, réessayez")}
   }
 }
 const isAdmin=()=>!LIVE||!!(ME&&ME.admin);
+const ncActif=()=>LIVE&&!!(D.nc&&D.nc.actif);
+const ncBloque=()=>ncActif()&&D.nc.reserve!==false&&!NC.lie;
 load();
 
 /* ---------- Agenda : accepte le code <iframe>, un lien /p/ ou /embed/ ---------- */
@@ -473,6 +508,7 @@ const I={
  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 1.9 5.3 4.9"/>',
  book:'<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V4.5"/><circle cx="12" cy="8.5" r="2.2"/><path d="M8.5 14.5c.6-2 2-3 3.5-3s2.9 1 3.5 3"/>',
  phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/>',
+ deck:'<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>',
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
@@ -483,24 +519,26 @@ function tiles(){
   const t=[
     LIVE?{id:"flyers",href:"flyers/",title:"Flyers",live:!!FLY,desc:FLY?"« "+(FLY.name||"Campagne")+" » en cours":(isAdmin()?"Gérer les campagnes":FLYN?"Pas de campagne en cours · voir les anciennes":"Pas de campagne en cours"),off:!FLY&&!FLYN&&!isAdmin(),ic:I.flyers,c:"#16795a"}
         :{id:"flyers",title:"Flyers",desc:D.flyers.url?D.flyers.name:"Pas de campagne en cours",ic:I.flyers,c:"#16795a"},
-    {id:"agenda/0",title:"Congés agents",desc:"Qui est absent",ic:I.cal,c:"#0f5f8a"},
-    {id:"agenda/1",title:"Salle des fêtes",desc:"Réservations",ic:I.hall,c:"#7a4fb5"},
+    {id:"agenda/0",title:"Congés agents",desc:"Qui est absent",ic:I.cal,c:"#0f5f8a",nc:1},
+    {id:"agenda/1",title:"Salle des fêtes",desc:"Réservations",ic:I.hall,c:"#7a4fb5",nc:1},
     {id:"mail",title:"Mes mails",desc:"Webmail OVH",ic:I.mail,c:"#c0532b",ext:1},
-    {id:"cloud",title:"Nextcloud",desc:"Documents partagés",ic:I.cloud,c:"#1b6fae",ext:1},
+    {id:"cloud",title:"Nextcloud",desc:ncActif()?(NC.lie?"Relié · documents":"À relier · documents"):"Documents partagés",ic:I.cloud,c:"#1b6fae",ext:1},
     {id:"annuaire",title:"Annuaire",desc:"Élus, services, contacts",ic:I.book,c:"#2f6f4e"},
     {id:"faq",title:"FAQ",desc:"Questions fréquentes",ic:I.faq,c:"#a07a12"},
     {id:"sig",title:"Signature",desc:"Pour vos mails",ic:I.sig,c:"#4b6358"}
   ];
+  if(ncActif())t.splice(5,0,{id:"deck",title:"Mes objectifs",desc:NC.lie?"Mes cartes Deck":"Relier Nextcloud d'abord",ic:I.deck,c:"#b5446e",nc:1});
   if(LIVE&&isAdmin())t.push({id:"users",title:"Élus",desc:"Accès et codes (admin)",ic:I.users,c:"#8a3b5c"});
-  D.cals.slice(2).forEach((c,i)=>t.splice(3+i,0,{id:"agenda/"+(i+2),title:c.name||"Agenda",desc:"Agenda",ic:I.cal,c:"#0f7a8a"}));
+  D.cals.slice(2).forEach((c,i)=>t.splice(3+i,0,{id:"agenda/"+(i+2),title:c.name||"Agenda",desc:"Agenda",ic:I.cal,c:"#0f7a8a",nc:1}));
+  if(ncBloque())t.forEach(x=>{if(x.nc){x.desc="🔒 Relier Nextcloud d'abord";x.lock=1;x.id="cloud"}});
   D.links.forEach((l,i)=>{if(l.url)t.push({id:"link/"+i,title:l.name||"Lien",desc:l.desc||"",ic:I.link,c:"#5e6b63",ext:1})});
   const g=$("tiles");g.textContent="";
-  t.forEach(x=>{const a=x.off?mk("div",{class:"tile off","aria-disabled":"true"},g):mk("a",{class:"tile"+(x.live?" live":""),href:x.href||"#/"+x.id},g);a.style.setProperty("--c",x.c);
+  t.forEach(x=>{const a=x.off?mk("div",{class:"tile off","aria-disabled":"true"},g):mk("a",{class:"tile"+(x.live?" live":"")+(x.lock?" lock":""),href:x.href||"#/"+x.id},g);a.style.setProperty("--c",x.c);
     a.innerHTML=(x.live?'<em class="badge"><i></i>En cours</em>':'')+'<div class="ic">'+svg(x.ic)+'</div><b>'+esc(x.title)+'</b><span>'+esc(x.desc)+'</span>'+(x.ext?EXT:"")});
 }
 
 /* ---------- Vues ---------- */
-const VIEWS=["login","users","home","flyers","mail","cloud","agenda","annuaire","faq","sig","link","set"];
+const VIEWS=["login","users","home","flyers","mail","cloud","agenda","deck","annuaire","faq","sig","link","set"];
 function show(v,title){VIEWS.forEach(n=>$("v-"+n).hidden=n!==v);$("back").hidden=v==="home";$("hlogo").hidden=v!=="home";$("gear").hidden=v==="set";
   $("htitle").textContent=title||"Élu'minati";$("hsub").textContent="Les élus de Cépet";window.scrollTo(0,0)}
 
@@ -514,7 +552,9 @@ function route(){
     const adr=(LIVE&&ME?ME.email:D.profile.mail)||"votre adresse @cepet.fr";$("myMail").textContent=adr;document.querySelectorAll("#v-mail .mm").forEach(e=>e.textContent=adr);
     const srv=(D.mail.server||"").trim();document.querySelectorAll("#v-mail .srvq").forEach(e=>e.textContent=srv?"Si on vous demande un serveur : "+srv+" (nom d'utilisateur = votre adresse complète, domaine vide).":"Si on vous demande un serveur : demandez-le à la mairie.");
     $("manual").textContent=srv?"Exchange : serveur "+srv+", nom d'utilisateur = adresse complète, domaine vide, SSL activé. Sinon en IMAP : serveur entrant "+srv+" port 993 (SSL), serveur sortant "+srv+" port 587 (STARTTLS), identifiant = adresse complète.":"Demandez les réglages à la mairie."}
-  else if(v==="cloud"){show("cloud","Nextcloud");$("cloudGo").href=D.cloud.url;$("cloudHost").textContent=D.cloud.url.replace(/^https?:\/\//,"")}
+  else if((v==="agenda"||v==="deck")&&ncBloque()){location.replace("#/cloud");return}
+  else if(v==="deck"){if(!ncActif()){location.hash="#/";return}show("deck","Mes objectifs");renderDeck(true)}
+  else if(v==="cloud"){show("cloud","Nextcloud");ncRender();$("cloudGo").href=D.cloud.url;$("cloudHost").textContent=D.cloud.url.replace(/^https?:\/\//,"")}
   else if(v==="agenda"){const i=Math.min(+p[1]||0,D.cals.length-1);show("agenda",D.cals[i]?.name||"Agendas");renderCal(i)}
   else if(v==="annuaire"){show("annuaire","Annuaire");renderAnn();annLoad().then(()=>{if(location.hash.startsWith("#/annuaire"))renderAnn()})}
   else if(v==="faq"){show("faq","FAQ");renderFaq()}
@@ -627,7 +667,7 @@ function annVue(a){
   return out;
 }
 function renderAnn(){
-  const pdf=annPdfUrl();$("annPdf").hidden=!pdf;if(pdf)$("annPdf").href=pdf;
+  const pdf=annPdfUrl();$("annPdf").hidden=!pdf;if(pdf){$("annPdf").href=ncBloque()?"#/cloud":pdf;$("annPdf").target=ncBloque()?"":"_blank";$("annPdf").textContent=ncBloque()?"🔒 PDF : reliez d'abord votre Nextcloud":"Télécharger l'annuaire (PDF)"}
   $("annAdmin").hidden=!isAdmin();
   $("annMaj").textContent=ANN?"Mis à jour le "+new Date(ANN.le).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})+(ANN.source?" · "+ANN.source:""):"";
   const chips=$("annChips");chips.textContent="";$("annEmpty").hidden=!!ANN;$("annQ").hidden=!ANN;chips.hidden=!ANN;
@@ -671,6 +711,60 @@ $("annFile").onchange=async ev=>{
   if(LIVE){try{await rpc("portail_annuaire_maj",{p_data:a})}catch(e){toast("Enregistrement refusé : "+errTxt(e));return}}
   ANN=a;LS.set(".annu",a);annSec=-1;renderAnn();toast("Annuaire mis à jour : "+a.sections.length+" rubriques, "+nb+" lignes");
 };
+
+/* ---------- Liaison Nextcloud (via le relais Supabase « nextcloud ») ---------- */
+async function ncCall(action){
+  const r=await fetch(CFG.supabaseUrl+"/functions/v1/nextcloud",{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseAnonKey,Authorization:"Bearer "+CFG.supabaseAnonKey},body:JSON.stringify({action,code:CODE()})});
+  let d={};try{d=await r.json()}catch(e){}
+  if(r.status===404&&!d.erreur)throw new Error("Le relais « nextcloud » n'est pas encore installé dans Supabase");
+  if(d.erreur==="CODE_INCONNU"){const e=new Error("CODE_INCONNU");e.code="CODE_INCONNU";throw e}
+  if(d.erreur==="NON_LIE"){NC={lie:false,login:null};const e=new Error("NON_LIE");e.code="NON_LIE";throw e}
+  if(!r.ok||d.erreur)throw new Error(d.erreur||d.message||d.msg||("Relais : erreur "+r.status));
+  return d;
+}
+let ncPoll=null,ncFin=0;
+function ncCache(){const k=LS.get(".cache");if(k){k.nc=NC;LS.set(".cache",k)}}
+function ncRender(){
+  const on=ncActif();$("ncCard").hidden=!on;if(!on)return;
+  $("ncTxt").textContent=NC.lie?"Relié au compte Nextcloud « "+NC.login+" ». Vous voyez vos cartes Deck dans « Mes objectifs »"+(D.nc.reserve!==false?" et les agendas de la mairie.":"."):
+    "Connectez-vous une fois sur la vraie page Nextcloud et autorisez Élu'minati. Votre mot de passe Nextcloud n'est jamais donné à l'appli : Nextcloud lui crée un accès à part, que vous pouvez retirer quand vous voulez (Nextcloud, Paramètres, Sécurité)."+(ncBloque()?" Tant que ce n'est pas fait, les agendas et le PDF de l'annuaire restent fermés.":"");
+  $("ncLier").hidden=NC.lie||!!ncPoll;$("ncWait").hidden=!ncPoll;$("ncDelier").hidden=!NC.lie;
+}
+function ncStop(){clearInterval(ncPoll);ncPoll=null;ncRender()}
+async function ncSuivi(){
+  if(Date.now()>ncFin){ncStop();toast("Délai dépassé : recommencez");return}
+  try{const d=await ncCall("suivi");if(d.lie){NC={lie:true,login:d.login};ncCache();ncStop();toast("Nextcloud relié !");tiles()}else if(d.attente===false){ncStop()}}catch(e){ncStop();toast(e.message)}
+}
+$("ncLier").onclick=async()=>{
+  const w=window.open("about:blank","_blank"); // ouvert tout de suite, sinon le téléphone bloque la fenêtre
+  try{const d=await ncCall("debut");if(w)w.location.href=d.url;else location.href=d.url;
+    ncFin=Date.now()+20*60e3;clearInterval(ncPoll);ncPoll=setInterval(ncSuivi,2500);ncRender()}
+  catch(e){if(w)w.close();toast(e.message)}
+};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ncPoll)ncSuivi()});
+$("ncDelier").onclick=async()=>{if(!confirm("Délier votre compte Nextcloud ? L'accès donné à Élu'minati sera retiré."))return;
+  try{await ncCall("delier");NC={lie:false,login:null};ncCache();ncRender();toast("Nextcloud délié")}catch(e){toast(e.message)}};
+
+/* Mes objectifs : cartes Deck attribuées à l'élu */
+let DK=null,dkF="afaire";
+async function renderDeck(load){
+  $("dkOpen").href=D.cloud.url.replace(/\/+$/,"")+"/index.php/apps/deck/";
+  document.querySelectorAll("#dkSeg button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.f===dkF));b.onclick=()=>{dkF=b.dataset.f;renderDeck(false)}});
+  const L=$("dkList"),none=$("dkNone");
+  if(load){if(!DK){L.textContent="";none.hidden=false;none.textContent="Chargement de vos cartes…"}
+    try{DK=(await ncCall("deck")).cartes||[];LS.set(".deck",DK)}
+    catch(e){if(e.code==="NON_LIE"){ncCache();location.replace("#/cloud");toast("Reliez d'abord votre Nextcloud");return}DK=DK||LS.get(".deck");toast(e.message)}}
+  if(!location.hash.startsWith("#/deck"))return;
+  L.textContent="";const list=(DK||[]).filter(c=>dkF==="tout"||!c.fait);const today=new Date().toISOString().slice(0,10);
+  none.hidden=list.length>0;none.textContent=DK?(dkF==="afaire"&&DK.length?"Tout est fait, bravo ! 🎉":"Aucune carte ne vous est attribuée dans Deck."):"Impossible de lire Deck pour le moment.";
+  let cur="";
+  list.forEach(c=>{if(c.tableau!==cur){cur=c.tableau;mk("h3",{class:"annH",text:cur},L)}
+    const a=mk("a",{class:"card dk"+(c.fait?" fait":""),href:c.lien,target:"_blank",rel:"noopener"},L);if(/^[0-9a-f]{6}$/i.test(c.couleur))a.style.setProperty("--dkc","#"+c.couleur);
+    mk("b",{text:c.titre},a);const m=mk("div",{class:"dkMeta"},a);mk("span",{text:c.colonne},m);
+    if(c.echeance){const d=c.echeance.slice(0,10);mk("span",{class:!c.fait&&d<today?"retard":"",text:"📅 "+new Date(c.echeance).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})},m)}
+    if(c.fait)mk("span",{text:"✓ Fait"},m);(c.etiquettes||[]).forEach(t=>mk("span",{text:t},m));
+    if(c.description)mk("div",{class:"dkD",text:c.description.length>160?c.description.slice(0,160)+"…":c.description},a)});
+}
 
 /* Signature */
 const LOGO_URL=()=>new URL("logo.png",location.href).href;
@@ -717,7 +811,7 @@ function setInit(){
   $("stProfile").hidden=LIVE;$("stReset").hidden=LIVE;themeSeg();
   $("stWho").textContent=LIVE&&ME?"Connecté : "+(ME.nom||ME.email)+(ME.admin?" (administrateur)":""):"Mode démo";
   $("stName").value=draft.profile.name;$("stRole").value=draft.profile.role;
-    $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;$("stAnnPdf").value=(draft.annuaire||{}).pdf||"";
+    $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;$("stAnnPdf").value=(draft.annuaire||{}).pdf||"";const dn=draft.nc||{};$("stNcActif").checked=!!dn.actif;$("stNcReserve").checked=dn.reserve!==false;
   listEditor($("stCals"),draft.cals,[["name","Nom"],["url","Code d'intégration ou lien public","area"]]);
   listEditor($("stFaq"),draft.faq,[["q","Question"],["a","Réponse","area"],["tag","Thème"]]);
   listEditor($("stLinks"),draft.links,[["name","Nom"],["desc","Sous-titre"],["url","Adresse","url"]]);
@@ -729,7 +823,7 @@ $("stSave").onclick=async()=>{
   draft.profile.name=$("stName").value.trim()||"Prénom Nom";draft.profile.role=$("stRole").value.trim();
   draft.mail={url:$("stMail").value.trim()||DEFAULTS.mail.url,server:$("stMailSrv").value.trim()};
   draft.cloud={url:$("stCloud").value.trim()||DEFAULTS.cloud.url};
-  draft.annuaire={pdf:$("stAnnPdf").value.trim()};if(draft.annuaire.pdf&&!/^https:\/\//.test(draft.annuaire.pdf)){toast("Le lien du PDF doit commencer par https://");return}
+  draft.annuaire={pdf:$("stAnnPdf").value.trim()};draft.nc={actif:$("stNcActif").checked,reserve:$("stNcReserve").checked};if(draft.annuaire.pdf&&!/^https:\/\//.test(draft.annuaire.pdf)){toast("Le lien du PDF doit commencer par https://");return}
   draft.cals=draft.cals.filter(c=>c.name||c.url);draft.faq=draft.faq.filter(f=>f.q);draft.links=draft.links.filter(l=>l.url);
   const bad=draft.cals.find(c=>c.url&&!calEmbedUrl(c.url));if(bad){toast("Lien d'agenda non reconnu : "+(bad.name||"?"));return}
   if(LIVE){const data={};SHARED.forEach(k=>data[k]=draft[k]);
@@ -790,7 +884,7 @@ $("lgForm").onsubmit=async e=>{e.preventDefault();const c=normCode($("lgCode").v
   if(LIVE){LS.set(".code",c);await loadLive(true);b.disabled=false;if(!ME)return}
   else{b.disabled=false;LS.set(".session",{at:Date.now()})}
   $("lgCode").value="";toast("Bienvenue !");location.hash="#/";route()};
-$("stOut").onclick=()=>{LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".photos",null);LS.set(".session",null);ME=null;location.hash="#/";route()};
+$("stOut").onclick=()=>{LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".photos",null);LS.set(".deck",null);LS.set(".session",null);ME=null;location.hash="#/";route()};
 
 /* ---------- Installation (Android : bouton ; iPhone : explication) ---------- */
 let deferred=null;
