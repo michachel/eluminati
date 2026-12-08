@@ -4,7 +4,9 @@ Hébergement : GitHub Pages (gratuit). Données : Supabase (le même projet que 
 
 CONTENU DU DOSSIER (c'est le dépôt GitHub entier)
 - index.html, manifest.webmanifest, sw.js, icônes ....... le portail
-- config.js ............................................... adresse + clé publique Supabase (portail ET flyers)
+- version.js .............................................. numéro de version (X.Y.Z), à changer à chaque mise en ligne
+- NOUVEAUTES.txt .......................................... historique des versions
+- config.exemple.js ....................................... modèle de config.js (à créer une fois sur GitHub, hors zip)
 - supabase.js ............................................. bibliothèque Supabase
 - flyers/ ................................................. l'appli flyers (ouverte depuis la tuile Flyers)
 - supabase-flyers.sql ..................................... base de l'appli flyers (à lancer en premier)
@@ -21,9 +23,13 @@ La liste des élus est À PART (donnees-elus-NE-PAS-PUBLIER.sql) : elle ne doit 
      → Le résultat affiche votre code personnel d'administrateur.
   Rien d'autre à régler dans Supabase : pas de mail, pas de mot de passe, pas de SMTP.
 
-2) CONFIG.JS
-  Supabase > Project Settings > API : copier « Project URL » et la clé « anon public » dans config.js.
-  Jamais la clé « service_role ».
+2) CONFIG.JS (une seule fois, directement sur GitHub)
+  config.js n'est PAS dans le zip, exprès : renvoyer le zip lors d'une mise à jour ne l'écrase jamais.
+  Sur GitHub, dans le dépôt : Add file > Create new file, nom : config.js, coller le contenu de config.exemple.js,
+  remplacer l'adresse et la clé, puis « Commit changes ».
+  Adresse et clé : Supabase > Project Settings > API (ou Data API) : « Project URL » (https://xxxx.supabase.co)
+  et la clé « anon public » (ou « publishable »). Jamais la clé « service_role » (ou « secret »).
+  Pour corriger plus tard : ouvrir config.js sur GitHub, icône crayon, modifier, « Commit changes ».
 
 3) GITHUB PAGES
   Nouveau dépôt, Add file > Upload files : tout le contenu de ce dossier (y compris le dossier .github,
@@ -50,6 +56,12 @@ FLYERS (reliés à Élu'minati, rien à configurer)
   Pas de campagne en cours : la tuile est grisée « Pas de campagne en cours ».
 - Administrateur d'Élu'minati : la tuile ouvre l'appli flyers en mode gestion (campagnes, rues, groupes), sans mot de passe.
 - Bouton « ← Élu'minati » pour revenir. Les liens de campagne (#c=…&k=…) marchent toujours pour qui n'a pas l'appli.
+
+VERSIONS ET MISES À JOUR
+- La version (X.Y.Z) est dans version.js et s'affiche en bas de l'accueil et dans les Réglages.
+- À chaque mise en ligne : changer le numéro dans version.js (1.0.1 pour une correction, 1.1.0 pour une
+  nouveauté, 2.0.0 pour un gros changement) et noter le changement dans NOUVEAUTES.txt.
+  Les téléphones installent la nouvelle version à l'ouverture suivante et l'annoncent.
 
 AGENDAS NEXTCLOUD
 - Nextcloud > Agenda > « … » de l'agenda > Partager le lien > Copier le code d'intégration, à coller dans les réglages.

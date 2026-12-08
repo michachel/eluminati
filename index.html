@@ -122,6 +122,7 @@ body.live .demo{display:none}
 .login{display:flex;flex-direction:column;gap:14px;padding-top:8px}
 .login .big{font-size:22px;letter-spacing:.4em;text-align:center;font-weight:600}
 .demo{font-size:.8rem;text-align:center;color:var(--muted)}
+.ver{font-size:.75rem;text-align:center;color:var(--muted);margin:0}
 </style>
 </head>
 <body>
@@ -158,6 +159,7 @@ body.live .demo{display:none}
       </div>
       <div class="grid" id="tiles"></div>
       <p class="demo">Prototype : les données sont enregistrées sur ce téléphone seulement.</p>
+      <p class="ver" id="verHome"></p>
     </section>
 
     <!-- FLYERS -->
@@ -263,8 +265,6 @@ body.live .demo{display:none}
       </div>
       <div class="card adminOnly">
         <h3>Liens (administrateur)</h3>
-        <div class="setrow" id="stFlyRow"><label class="f">Lien de la campagne flyers en cours<input type="url" id="stFly" placeholder="https://…/flyers/#c=…&amp;k=…"></label>
-          <label class="f">Nom de la campagne<input type="text" id="stFlyName"></label></div>
         <div class="setrow"><label class="f">Webmail<input type="url" id="stMail"></label>
           <label class="f">Serveur mail (pour le pas-à-pas)<input type="text" id="stMailSrv"></label></div>
         <div class="setrow"><label class="f">Nextcloud<input type="url" id="stCloud"></label></div>
@@ -300,13 +300,14 @@ body.live .demo{display:none}
           <button class="btn mini" type="submit">Ajouter</button>
         </form>
       </div>
-      <div class="card"><span class="note" id="stWho"></span><button class="btn" id="stOut" type="button">Se déconnecter</button></div>
+      <div class="card"><span class="note" id="stWho"></span><span class="note" id="verSet"></span><button class="btn" id="stOut" type="button">Se déconnecter</button></div>
     </section>
   </main>
 </div>
 
 <script src="supabase.js"></script>
 <script src="config.js"></script>
+<script src="version.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -332,7 +333,11 @@ const DEFAULTS={
 };
 /* Mode en ligne (Supabase) si config.js est rempli, sinon mode démo (tout reste sur le téléphone) */
 const CFG=window.PORTAIL_CONFIG||window.FLYERS_CONFIG||{};
-const LIVE=!!(window.supabase&&/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(CFG.supabaseUrl||"")&&CFG.supabaseAnonKey&&!/COLLER/.test(CFG.supabaseAnonKey));
+CFG.supabaseUrl=String(CFG.supabaseUrl||"").trim().replace(/\/(rest\/v1)?\/*$/,"");CFG.supabaseAnonKey=String(CFG.supabaseAnonKey||"").trim();
+const CFG_OK=/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(CFG.supabaseUrl)&&CFG.supabaseAnonKey.length>20&&!/COLLER/.test(CFG.supabaseAnonKey);
+const LIVE=!!(window.supabase&&CFG_OK);
+/* config.js présent mais mal rempli : on le dit au lieu de passer en démo sans prévenir */
+const CFG_MSG=((window.FLYERS_CONFIG||/github\.io$/.test(location.hostname))&&!LIVE)?(!window.supabase?"Le fichier supabase.js est introuvable : vérifiez qu'il est bien sur GitHub, à côté d'index.html.":!window.FLYERS_CONFIG?"Le fichier config.js est absent : créez-le sur GitHub à partir de config.exemple.js (voir LISEZ-MOI).":"config.js n'est pas reconnu. L'adresse doit ressembler à https://abcdefgh.supabase.co et la clé être la clé « anon public » (ou « publishable ») du projet."):"";
 const sb=LIVE?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}):null;
 if(LIVE){document.body.classList.add("live");Object.assign(DEFAULTS,{faq:[],links:[]});DEFAULTS.profile={name:"",role:"",tel:"",mail:""}}
 const LS={get:k=>{try{return JSON.parse(localStorage.getItem(KEY+k)||"null")}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(KEY+k):localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
@@ -486,12 +491,11 @@ let draft;
 function setInit(){
   draft=structuredClone(D);
   document.querySelectorAll(".adminOnly").forEach(el=>el.hidden=!isAdmin());
-  $("stProfile").hidden=LIVE;$("stFlyRow").hidden=LIVE;$("stReset").hidden=LIVE;$("stMembers").hidden=!(LIVE&&isAdmin());
+  $("stProfile").hidden=LIVE;$("stReset").hidden=LIVE;$("stMembers").hidden=!(LIVE&&isAdmin());
   $("stWho").textContent=LIVE&&ME?"Connecté : "+(ME.nom||ME.email)+(ME.admin?" (administrateur)":""):"Mode démo";
   if(LIVE&&isAdmin())loadMembers();
   $("stName").value=draft.profile.name;$("stRole").value=draft.profile.role;
-  $("stFly").value=draft.flyers.url;$("stFlyName").value=draft.flyers.name;
-  $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;
+    $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;
   listEditor($("stCals"),draft.cals,[["name","Nom"],["url","Code d'intégration ou lien public","area"]]);
   listEditor($("stFaq"),draft.faq,[["q","Question"],["a","Réponse","area"],["tag","Thème"]]);
   listEditor($("stLinks"),draft.links,[["name","Nom"],["desc","Sous-titre"],["url","Adresse","url"]]);
@@ -501,7 +505,6 @@ $("stFaqAdd").onclick=()=>{draft.faq.push({q:"",a:"",tag:""});listEditor($("stFa
 $("stLinkAdd").onclick=()=>{draft.links.push({name:"",desc:"",url:""});listEditor($("stLinks"),draft.links,[["name","Nom"],["desc","Sous-titre"],["url","Adresse","url"]])};
 $("stSave").onclick=async()=>{
   draft.profile.name=$("stName").value.trim()||"Prénom Nom";draft.profile.role=$("stRole").value.trim();
-  draft.flyers={url:$("stFly").value.trim(),name:$("stFlyName").value.trim()};
   draft.mail={url:$("stMail").value.trim()||DEFAULTS.mail.url,server:$("stMailSrv").value.trim()};
   draft.cloud={url:$("stCloud").value.trim()||DEFAULTS.cloud.url};
   draft.cals=draft.cals.filter(c=>c.name||c.url);draft.faq=draft.faq.filter(f=>f.q);draft.links=draft.links.filter(l=>l.url);
@@ -580,7 +583,16 @@ $("installBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();await de
 $("installNo").onclick=()=>{try{localStorage.setItem(KEY+".noinstall","1")}catch(e){}$("installCard").hidden=true};
 installCard();
 
-if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+/* Version affichée + mise à jour automatique : changer APP_VERSION dans version.js à chaque mise en ligne */
+const VER=window.APP_VERSION||"";
+if(VER){$("verHome").textContent="Élu'minati v"+VER;$("verSet").textContent="Version "+VER}
+if("serviceWorker" in navigator&&location.protocol==="https:"){
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js?v="+encodeURIComponent(VER)).catch(()=>{});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)toast("Élu'minati a été mis à jour")});
+  try{const last=localStorage.getItem(KEY+".ver");if(last&&VER&&last!==VER)setTimeout(()=>toast("Nouvelle version : "+VER),600);if(VER)localStorage.setItem(KEY+".ver",VER)}catch(e){}
+}
+if(CFG_MSG){const w=mk("div",{class:"card warn",role:"alert"},null);w.innerHTML="<b>Mode démo : la base n'est pas reliée</b>";mk("span",{class:"note",text:CFG_MSG},w);document.querySelector("main").prepend(w)}
 (async()=>{if(LIVE)await loadLive();route()})();
 </script>
 </body>

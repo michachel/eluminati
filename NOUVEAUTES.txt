@@ -1,0 +1,13 @@
+ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
+
+1.0.2 — 8 décembre 2026
+- config.js n'est plus dans le zip (modèle : config.exemple.js) : une mise à jour ne l'écrase plus.
+
+1.0.1 — 8 décembre 2026
+- Adresse Supabase acceptée même avec un « / » final ; message clair si config.js n'est pas reconnu (au lieu du mode démo silencieux).
+- Plus de réglage flyers dans les Réglages d'Élu'minati : tout se gère dans l'appli flyers (tuile Flyers).
+
+1.0.0 — 8 décembre 2026
+- Première version : accueil à tuiles, connexion par code personnel, gestion des élus et des codes (admin).
+- Flyers reliés : la tuile ouvre la campagne en cours (élus) ou la gestion des campagnes (admins), sans mot de passe.
+- Agendas Nextcloud intégrés (congés, salle des fêtes), FAQ, générateur de signature, liens mails et Nextcloud.

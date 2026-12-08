@@ -4,7 +4,7 @@
    Expose window.claude.use("db") / use("user") avec la même interface que la version claude.ai,
    pour que le code de l'appli reste identique. */
 (function(){
-const C=window.FLYERS_CONFIG||{};
+const C=window.FLYERS_CONFIG||{};C.supabaseUrl=String(C.supabaseUrl||"").trim().replace(/\/(rest\/v1)?\/*$/,"");C.supabaseAnonKey=String(C.supabaseAnonKey||"").trim();
 const sb=window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 window.__sb=sb;
 const $=id=>document.getElementById(id);
