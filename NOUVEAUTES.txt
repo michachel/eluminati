@@ -1,5 +1,12 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+1.8.0 — 8 décembre 2026
+- Tuile « Nouveautés » (dernière tuile, pastille « Nouveau » tant qu'on ne l'a pas ouverte) : texte simple pour les élus dans nouveautes.js, à compléter à chaque version.
+- Réglages > dossier des aides : on peut coller directement le lien Nextcloud du dossier.
+
+1.7.1 — 8 décembre 2026
+- Aides : les fiches n'apparaissaient pas avec un bloqueur de publicité (classe « ad ») ; bouton « Ouvrir le dossier dans Nextcloud » retiré.
+
 1.7.0 — 8 décembre 2026
 - Nouvelle tuile « Aides » (Comment fait-on… ?) : les fiches de l'ancien intranet, lues dans un dossier Nextcloud avec le compte de l'élu. Recherche dans le texte des fiches, catégories, « Lire la fiche » (PDF), « Modifier » pour les admins.
 - Réglages > Liaison Nextcloud : dossier des aides.

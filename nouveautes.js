@@ -1,0 +1,42 @@
+// Nouveautés d'Élu'minati, telles qu'affichées aux élus (tuile « Nouveautés »).
+// À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
+// Le détail technique reste dans NOUVEAUTES.txt.
+window.NOUVEAUTES = [
+  { v: "1.8", date: "8 décembre 2026", titre: "Les nouveautés en un coup d'œil", points: [
+    "Cette tuile « Nouveautés » : ce qui change dans l'appli, version après version.",
+    "Aides : les fiches s'affichent de nouveau sur tous les ordinateurs."
+  ]},
+  { v: "1.7", date: "8 décembre 2026", titre: "Les aides « Comment fait-on… ? »", points: [
+    "Nouvelle tuile Aides : les fiches pratiques de la mairie (menu de la cantine, plannings, messagerie…).",
+    "On cherche un mot dans tout le texte des fiches, et on ouvre la fiche en un geste."
+  ]},
+  { v: "1.6", date: "8 décembre 2026", titre: "Votre Nextcloud relié", points: [
+    "Reliez votre compte Nextcloud une fois pour toutes depuis la tuile Nextcloud.",
+    "Nouvelle tuile « Mes objectifs » : les cartes Deck qui vous sont attribuées, avec les échéances.",
+    "Mes mails : réglages du téléphone plus clairs et pas-à-pas pour changer son mot de passe."
+  ]},
+  { v: "1.5", date: "8 décembre 2026", titre: "Un annuaire plus agréable", points: [
+    "Photos ou initiales, et boutons pour appeler ou écrire en un geste.",
+    "Élus de la majorité et de l'opposition dans deux rubriques séparées."
+  ]},
+  { v: "1.4", date: "8 décembre 2026", titre: "L'annuaire", points: [
+    "Nouvelle tuile Annuaire : élus, services, écoles et salles, avec une recherche.",
+    "Le PDF de l'annuaire, toujours dans sa dernière version."
+  ]},
+  { v: "1.3", date: "8 décembre 2026", titre: "Les flyers en direct", points: [
+    "Sur la page Flyers, une petite annonce s'affiche quand un autre élu termine une rue."
+  ]},
+  { v: "1.2", date: "8 décembre 2026", titre: "Mode sombre et mails", points: [
+    "Apparence claire, sombre ou automatique (Réglages).",
+    "Mes mails : votre adresse affichée et l'installation sur le téléphone expliquée pas à pas.",
+    "Le numéro de version en bas de l'écran."
+  ]},
+  { v: "1.1", date: "8 décembre 2026", titre: "Les flyers avec votre code", points: [
+    "Plus besoin de lien : votre code personnel suffit pour les flyers.",
+    "La campagne en cours est mise en avant sur l'accueil, et les anciennes restent consultables."
+  ]},
+  { v: "1.0", date: "7 décembre 2026", titre: "Bienvenue dans Élu'minati", points: [
+    "Une seule appli pour les élus de Cépet : flyers, mails, Nextcloud, agendas, FAQ et signature.",
+    "Connexion avec un code personnel, sans mot de passe à retenir."
+  ]}
+];

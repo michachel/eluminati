@@ -107,12 +107,16 @@ dans config.js : Supabase la donne tout seul à la fonction.
 AIDES « COMMENT FAIT-ON… ? » (version 1.7.0)
 Les fiches de l'ancien intranet vivent maintenant dans Nextcloud ; Élu'minati les lit avec le compte Nextcloud de chaque élu
 (donc seulement s'il a accès au dossier).
-1. Dans Nextcloud, créer un dossier (ex. Mairie/Aides) et y déposer les dossiers d'aides tels quels :
+1. Dans Nextcloud, créer un dossier (à Cépet : MAIRIE/00-RESSOURCES-TRANSVERSES/Aides) et y déposer les dossiers d'aides tels quels :
    un sous-dossier par aide, avec le .docx et le .pdf du même nom. Les dossiers qui commencent par _ sont ignorés
    (_modele : le garder ; _site, index.html et « Mettre à jour la page.bat » ne servent plus).
 2. Partager ce dossier (lecture) avec les élus et les agents ; en modification pour ceux qui rédigent les aides.
    Le dossier doit apparaître au MÊME chemin pour tout le monde (partage d'un dossier racine, ou dossier d'équipe).
-3. Réglages > Liaison Nextcloud > « Dossier des aides » : Mairie/Aides. Enregistrer.
+3. Réglages > Liaison Nextcloud > « Dossier des aides » : MAIRIE/00-RESSOURCES-TRANSVERSES/Aides (ou coller le lien Nextcloud du dossier). Enregistrer.
 4. Relancer supabase-portail.sql et recoller supabase/functions/nextcloud/index.ts dans la fonction nextcloud (Deploy).
 Titre affiché = nom du sous-dossier ; catégorie = 1re ligne en MAJUSCULES du .docx (modèle Cépet) ; la recherche lit le .docx.
 Plus besoin de lancer le .bat : une aide ajoutée dans Nextcloud apparaît à la prochaine ouverture de la tuile.
+
+NOUVEAUTÉS (version 1.8.0)
+À chaque mise en ligne : changer le numéro dans version.js ET ajouter en haut de nouveautes.js quelques phrases simples
+(ce que ça change pour l'élu). La tuile « Nouveautés » affiche une pastille « Nouveau » jusqu'à ce que l'élu l'ouvre.
