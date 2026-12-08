@@ -8,7 +8,7 @@
 
 const env = (k: string, d = "") => (globalThis as any).Deno?.env.get(k) ?? d;
 const NC = () => env("NC_URL", "https://espace-frontonnais.atd31.fr").replace(/\/+$/, "");
-const UA = "Élu'minati (Cépet)";
+const UA = "Eluminati (Cepet)"; // sans accents : Nextcloud renvoie une erreur 500 sinon
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",

@@ -139,6 +139,7 @@ button.av::after{content:"📷";position:absolute;right:-2px;bottom:-2px;font-si
 .dkMeta .retard{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);font-weight:700}
 .dkD{font-size:.85rem;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
 .tile.lock{opacity:.75}
+.mtab{width:100%;border-collapse:collapse;font-size:.88rem}.mtab th,.mtab td{text-align:left;padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}.mtab th{font-weight:600;width:42%}
 details.q{background:var(--surface);border:1px solid var(--line);border-radius:12px}
 details.q summary{list-style:none;padding:12px 14px;font-weight:600;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
 details.q summary::-webkit-details-marker{display:none}
@@ -251,6 +252,16 @@ body.live .demo{display:none}
           <li>Adresse : <b class="mm"></b>, puis votre mot de passe.</li>
           <li class="srvq"></li></ol></div></details>
         <details class="q"><summary>Réglages manuels (seulement si rien ne marche)</summary><div class="a" id="manual"></div></details>
+      </div>
+      <div class="card">
+        <h3>Changer mon mot de passe</h3>
+        <p class="note"><b>Obligatoire à la première connexion.</b> Ensuite, pensez à mettre le nouveau mot de passe dans l'appli mail du téléphone.</p>
+        <ol class="steps">
+          <li>Ouvrez le webmail (bouton plus haut) et connectez-vous.</li>
+          <li>Touchez l'<b>engrenage</b> en haut à droite, puis <b>Mon compte</b> (rubrique Général).</li>
+          <li>Touchez <b>Modifier votre mot de passe</b>.</li>
+          <li>Tapez le mot de passe actuel, puis deux fois le nouveau, et <b>Enregistrer</b>. Reconnectez-vous avec le nouveau.</li>
+        </ol>
       </div>
     </section>
 
@@ -383,7 +394,7 @@ body.live .demo{display:none}
       <div class="card adminOnly">
         <h3>Liens (administrateur)</h3>
         <div class="setrow"><label class="f">Webmail<input type="url" id="stMail"></label>
-          <label class="f">Serveur Exchange (espace client OVH, ex. ex5.mail.ovh.net)<input type="text" id="stMailSrv" placeholder="exX.mail.ovh.net"></label></div>
+          <label class="f">Serveur Exchange (espace client OVH, ex. ex5.mail.ovh.net)<input type="text" id="stMailSrv" placeholder="ex4.mail.ovh.net"></label></div>
         <div class="setrow"><label class="f">Nextcloud<input type="url" id="stCloud"></label></div>
         <div class="setrow"><label class="f">Annuaire PDF (lien de partage Nextcloud)<input type="url" id="stAnnPdf" placeholder="https://espace-frontonnais.atd31.fr/s/…"></label></div>
         <p class="note">Dans Nextcloud : Partager le PDF, puis « Partager par lien », copier le lien. Remplacez ensuite le fichier par la nouvelle version (même nom) : le lien reste le même.</p>
@@ -550,8 +561,9 @@ function route(){
     if(ok){$("flyCamp").textContent=D.flyers.name||"Campagne en cours";$("flyGo").href=D.flyers.url}}
   else if(v==="mail"){show("mail","Mes mails");$("mailGo").href=D.mail.url;
     const adr=(LIVE&&ME?ME.email:D.profile.mail)||"votre adresse @cepet.fr";$("myMail").textContent=adr;document.querySelectorAll("#v-mail .mm").forEach(e=>e.textContent=adr);
-    const srv=(D.mail.server||"").trim();document.querySelectorAll("#v-mail .srvq").forEach(e=>e.textContent=srv?"Si on vous demande un serveur : "+srv+" (nom d'utilisateur = votre adresse complète, domaine vide).":"Si on vous demande un serveur : demandez-le à la mairie.");
-    $("manual").textContent=srv?"Exchange : serveur "+srv+", nom d'utilisateur = adresse complète, domaine vide, SSL activé. Sinon en IMAP : serveur entrant "+srv+" port 993 (SSL), serveur sortant "+srv+" port 587 (STARTTLS), identifiant = adresse complète.":"Demandez les réglages à la mairie."}
+    const srv=(D.mail.server||"").trim()||"ex4.mail.ovh.net";document.querySelectorAll("#v-mail .srvq").forEach(e=>e.textContent=srv?"Si on vous demande un serveur : "+srv+" (nom d'utilisateur = votre adresse complète, domaine vide).":"Si on vous demande un serveur : demandez-le à la mairie.");
+    {const m=$("manual");m.textContent="";mk("p",{class:"note",text:"Nom d'utilisateur : votre adresse complète. Mot de passe : celui du webmail."},m);
+      const t=mk("table",{class:"mtab"},m);[["Exchange (conseillé)",srv+" · domaine vide · SSL"],["IMAP (entrant)",srv+" · port 993 · SSL"],["POP (entrant)",srv+" · port 995 · SSL"],["SMTP (sortant)",srv+" · port 587 · TLS (STARTTLS)"]].forEach(([a,b])=>{const r=mk("tr",{},t);mk("th",{text:a},r);mk("td",{text:b},r)})}}
   else if((v==="agenda"||v==="deck")&&ncBloque()){location.replace("#/cloud");return}
   else if(v==="deck"){if(!ncActif()){location.hash="#/";return}show("deck","Mes objectifs");renderDeck(true)}
   else if(v==="cloud"){show("cloud","Nextcloud");ncRender();$("cloudGo").href=D.cloud.url;$("cloudHost").textContent=D.cloud.url.replace(/^https?:\/\//,"")}

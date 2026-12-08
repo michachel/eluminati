@@ -1,5 +1,11 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+1.6.2 — 8 décembre 2026
+- Mes mails : serveur ex4.mail.ovh.net par défaut, tableau des réglages manuels (Exchange, IMAP 993, POP 995, SMTP 587), pas-à-pas « Changer mon mot de passe » (d'après la doc webmail de la mairie).
+
+1.6.1 — 8 décembre 2026
+- Relais Nextcloud : nom d'application sans accents (le Nextcloud de l'ATD répondait « erreur 500 »). Recoller index.ts dans Supabase.
+
 1.6.0 — 8 décembre 2026
 - Liaison Nextcloud : chaque élu relie son compte depuis la tuile Nextcloud (vraie page de connexion Nextcloud, accès d'application révocable).
 - Nouvelle tuile « Mes objectifs » : les cartes Deck attribuées à l'élu (à faire / tout, échéances en retard en orange).
