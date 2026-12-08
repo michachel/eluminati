@@ -108,13 +108,23 @@ ol.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
 /* FAQ */
 .annH{margin:14px 2px 2px;font-size:1rem;color:var(--accent)}
 .annCommun{margin:0 2px}
-.annCard{gap:4px;padding:12px 14px}
-.annT{font-size:1rem}
-.annS{color:var(--muted);font-size:.88rem}
+.annCard{gap:8px;padding:12px}
+.annTop{display:flex;gap:12px;align-items:center}
+.av{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:1.05rem;color:#fff;background:var(--avc,#1f6b4a);overflow:hidden;border:0;padding:0;position:relative;box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px color-mix(in srgb,var(--avc,#1f6b4a) 45%,transparent)}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+button.av::after{content:"📷";position:absolute;right:-2px;bottom:-2px;font-size:.8rem;background:var(--surface);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.annId{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.annT{font-size:1rem;line-height:1.25}
+.annS{color:var(--muted);font-size:.85rem;line-height:1.3}
+.annAct{display:flex;gap:8px;flex:none}
+.rb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.rb svg{width:20px;height:20px}
+.annMore{border-top:1px solid var(--line);padding-top:6px;display:flex;flex-direction:column;gap:2px}
+.annDel{align-self:flex-start;background:none;border:0;color:var(--warn);font-size:.8rem;padding:2px 0;text-decoration:underline}
 .annC{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .annC small{color:var(--muted);min-width:64px;font-size:.78rem}
 .annC span,.annCommun{overflow-wrap:anywhere}
-.annC a,.annCommun a{color:var(--accent);font-weight:600;text-decoration:none;display:inline-block;padding:4px 0}
+.annC a,.annCommun a{color:var(--accent);font-weight:600;text-decoration:none;display:inline-block;padding:3px 0;font-size:.92rem}
 .annC span{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .filebtn{position:relative;overflow:hidden}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
@@ -282,6 +292,10 @@ body.live .demo{display:none}
         <h3>Mettre à jour l'annuaire (administrateur)</h3>
         <p class="note">Choisissez le fichier Word (.docx) de l'annuaire : l'appli lit ses tableaux et remplace l'annuaire affiché. Le lien du PDF se règle dans Réglages, rubrique Liens.</p>
         <label class="btn filebtn">Choisir le fichier Word<input type="file" id="annFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+        <h3>Photos</h3>
+        <p class="note">Touchez « Ajouter des photos », puis la pastille d'une personne pour choisir sa photo (enregistrée depuis le site de la mairie ou prise au téléphone). Elle est recadrée et réduite automatiquement.</p>
+        <button class="btn" id="annEdit" type="button">Ajouter des photos</button>
+        <input type="file" id="annPhoto" accept="image/*" hidden>
       </div>
     </section>
 
@@ -432,7 +446,7 @@ async function loadLive(fromLogin){
     const r=await rpc("portail_etat");
     applyLive(r.moi,r.config,r.flyers,r.flyers_nb);LS.set(".cache",{me:r.moi,conf:r.config,fly:r.flyers,nb:r.flyers_nb});
   }catch(e){
-    if(e.code==="CODE_INCONNU"){LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);ME=null;toast(fromLogin?"Code inconnu : vérifiez-le ou demandez-le à un administrateur":"Ce code ne marche plus : demandez-en un nouveau");return}
+    if(e.code==="CODE_INCONNU"){LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".photos",null);ME=null;toast(fromLogin?"Code inconnu : vérifiez-le ou demandez-le à un administrateur":"Ce code ne marche plus : demandez-en un nouveau");return}
     if(/Trop d/.test(e.message||"")){ME=null;toast("Trop d'essais : réessayez dans 10 minutes");return}
     const k=LS.get(".cache");if(k&&k.me){applyLive(k.me,k.conf,k.fly,k.nb);toast("Hors connexion : dernières infos connues")}else{ME=null;toast("Serveur injoignable, réessayez")}
   }
@@ -458,6 +472,7 @@ const I={
  sig:'<path d="M3 17c3-4 5-9 7-9s-1 9 2 9 3-4 5-4 2 2 4 2"/><path d="M3 21h18"/>',
  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 1.9 5.3 4.9"/>',
  book:'<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V4.5"/><circle cx="12" cy="8.5" r="2.2"/><path d="M8.5 14.5c.6-2 2-3 3.5-3s2.9 1 3.5 3"/>',
+ phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/>',
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
@@ -586,35 +601,69 @@ function linkify(txt,box){
     mk("a",{href:v.includes("@")?"mailto:"+v:"tel:"+v.replace(/[^\d+]/g,""),text:v,class:v.includes("@")?"mailto":"tel"},box);last=m.index+v.length}
   if(last<txt.length&&txtOk(txt.slice(last)))box.append(txt.slice(last).trim());
 }
-let ANN=null,annSec=-1;
+let ANN=null,annSec=-1,ANN_EDIT=false,PHOTOS=LS.get(".photos")||{};
+const AV_COL=["#1f6b4a","#0f5f8a","#7a4fb5","#c0532b","#a07a12","#8a3b5c","#4b6358"];
+const initiales=n=>{const w=n.replace(/\(.*?\)/g,"").split(/[\s\-]+/).filter(x=>/^\p{L}/u.test(x));return((w[0]||"?")[0]+(w.length>1?w[w.length-1][0]:"")).toUpperCase()};
+async function photoReduite(file){
+  const img=await createImageBitmap(file);const S=192,c=document.createElement("canvas");c.width=c.height=S;const k=Math.min(img.width,img.height);
+  c.getContext("2d").drawImage(img,(img.width-k)/2,Math.max(0,(img.height-k)/2-k*0.08),k,k,0,0,S,S);return c.toDataURL("image/jpeg",0.82);
+}
+async function photoMaj(cle,data){
+  if(LIVE){try{await rpc("portail_photo_maj",{p_cle:cle,p_img:data||""})}catch(e){toast("Photo refusée : "+errTxt(e));return}}
+  if(data)PHOTOS[cle]=data;else delete PHOTOS[cle];LS.set(".photos",PHOTOS);renderAnn();toast(data?"Photo enregistrée":"Photo retirée");
+}
 async function annLoad(){
   if(!LIVE){ANN=LS.get(".annu");return}
-  try{const r=await rpc("portail_annuaire_lire");ANN=r&&r.sections?r:null;LS.set(".annu",ANN)}
+  try{const [r,ph]=await Promise.all([rpc("portail_annuaire_lire"),rpc("portail_photos_lire")]);ANN=r&&r.sections?r:null;LS.set(".annu",ANN);PHOTOS=ph||{};LS.set(".photos",PHOTOS)}
   catch(e){ANN=LS.get(".annu");if(ANN)toast("Hors connexion : dernière version connue")}
 }
 function annPdfUrl(){const u=String((D.annuaire||{}).pdf||"").trim();if(!/^https:\/\//.test(u))return "";return /\/s\/[A-Za-z0-9]+\/?$/.test(u)?u.replace(/\/?$/,"/download"):u}
+/* Une rubrique avec une colonne « Groupe » à 2-3 valeurs (Majorité / Opposition) est séparée en rubriques distinctes */
+function annVue(a){
+  const out=[];a.sections.forEach(s=>{const g=s.cols.findIndex(c=>/^groupe$/i.test(c.trim()));const vals=g<0?[]:[...new Set(s.rows.map(r=>(r[g]||"").trim()))];
+    if(g<0||vals.length<2||vals.length>3){out.push(s);return}
+    vals.forEach(v=>{const t=/majorit/i.test(v)?"Élus de la majorité":/opposition/i.test(v)?"Élus de l'opposition":s.title+" · "+(v||"autres");
+      out.push({title:t,cols:s.cols.filter((c,i)=>i!==g),rows:s.rows.filter(r=>(r[g]||"").trim()===v).map(r=>r.filter((x,i)=>i!==g))})})});
+  return out;
+}
 function renderAnn(){
   const pdf=annPdfUrl();$("annPdf").hidden=!pdf;if(pdf)$("annPdf").href=pdf;
   $("annAdmin").hidden=!isAdmin();
   $("annMaj").textContent=ANN?"Mis à jour le "+new Date(ANN.le).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})+(ANN.source?" · "+ANN.source:""):"";
   const chips=$("annChips");chips.textContent="";$("annEmpty").hidden=!!ANN;$("annQ").hidden=!ANN;chips.hidden=!ANN;
   const L=$("annList");L.textContent="";if(!ANN)return;
-  [["Tout",-1],...ANN.sections.map((s,i)=>[s.title,i])].forEach(([t,i])=>{const b=mk("button",{type:"button",text:t,"aria-pressed":String(i===annSec)},chips);b.onclick=()=>{annSec=i;renderAnn()}});
+  const SECS=annVue(ANN);if(annSec>=SECS.length)annSec=-1;
+  [["Tout",-1],...SECS.map((s,i)=>[s.title,i])].forEach(([t,i])=>{const b=mk("button",{type:"button",text:t,"aria-pressed":String(i===annSec)},chips);b.onclick=()=>{annSec=i;renderAnn()}});
   const q=normS($("annQ").value.trim());let n=0;
-  ANN.sections.forEach((s,si)=>{if(annSec>=0&&si!==annSec)return;
+  SECS.forEach((s,si)=>{if(annSec>=0&&si!==annSec)return;
     const contact=s.cols.map(c=>ANN_CONTACT.test(c));const nameI=Math.max(0,s.cols.findIndex(c=>/nom|repr[ée]sentant/i.test(c)));
     const commun=s.cols.map((c,i)=>contact[i]&&s.rows.length>1&&s.rows.every(r=>r[i]&&r[i]===s.rows[0][i]));
     const rows=s.rows.filter(r=>!q||normS(r.join(" ")+" "+s.title).includes(q));if(!rows.length)return;
     const h=mk("h3",{class:"annH",text:s.title},L);
     s.cols.forEach((c,i)=>{if(commun[i]){const p=mk("p",{class:"note annCommun"},L);p.append(c+" : ");linkify(s.rows[0][i],p)}});
-    rows.forEach(r=>{n++;const card=mk("div",{class:"card annCard"},L);
-      mk("b",{class:"annT",text:(r[nameI]||"").replace(/\n/g," ")||"—"},card);
-      const sub=s.cols.map((c,i)=>i!==nameI&&!contact[i]&&r[i]?r[i].replace(/\n/g," "):"").filter(Boolean).join(" · ");if(sub)mk("span",{class:"annS",text:sub},card);
-      s.cols.forEach((c,i)=>{if(!contact[i]||commun[i]||!r[i])return;const d=mk("div",{class:"annC"},card);mk("small",{text:c},d);const v=mk("span",{},d);linkify(r[i],v)})});
+    const hue=AV_COL[si%AV_COL.length];
+    rows.forEach(r=>{n++;const card=mk("div",{class:"card annCard"},L);const top=mk("div",{class:"annTop"},card);
+      const nom=(r[nameI]||"").replace(/\n/g," ")||"—";const cle=normS(nom).replace(/[^a-z0-9]+/g," ").trim();const ph=PHOTOS[cle];
+      const av=mk(ANN_EDIT?"button":"div",ANN_EDIT?{class:"av",type:"button","aria-label":"Photo de "+nom}:{class:"av","aria-hidden":"true"},top);av.style.setProperty("--avc",hue);
+      if(ph)mk("img",{src:ph,alt:""},av);else av.textContent=initiales(nom);
+      if(ANN_EDIT)av.onclick=()=>{$("annPhoto").dataset.cle=cle;$("annPhoto").click()};
+      const id=mk("div",{class:"annId"},top);mk("b",{class:"annT",text:nom},id);
+      const sub=s.cols.map((c,i)=>i!==nameI&&!contact[i]&&r[i]?r[i].replace(/\n/g," "):"").filter(Boolean).join(" · ");if(sub)mk("span",{class:"annS",text:sub},id);
+      if(ANN_EDIT&&ph){const x=mk("button",{class:"annDel",type:"button",text:"Retirer la photo"},id);x.onclick=()=>photoMaj(cle,null)}
+      const act=mk("div",{class:"annAct"},top);const own=s.cols.map((c,i)=>commun[i]?"":r[i]||"");
+      const tel=(own.filter((v,i)=>/portable/i.test(s.cols[i])).join(" ").match(TEL_RE)||own.join(" ").match(TEL_RE)||[])[0];
+      const mail=(own.join(" ").match(MAIL_RE)||[])[0];
+      if(tel)mk("a",{class:"rb",href:"tel:"+tel.replace(/[^\d+]/g,""),"aria-label":"Appeler "+nom,html:svg(I.phone)},act);
+      if(mail)mk("a",{class:"rb",href:"mailto:"+mail,"aria-label":"Écrire à "+nom,html:svg(I.mail)},act);
+      const more=mk("div",{class:"annMore"},card);
+      s.cols.forEach((c,i)=>{if(!contact[i]||commun[i]||!r[i])return;const d=mk("div",{class:"annC"},more);mk("small",{text:c},d);const v=mk("span",{},d);linkify(r[i],v)});
+      if(!more.children.length)more.remove()});
   });
   $("annNone").hidden=!ANN||n>0;
 }
 $("annQ").oninput=renderAnn;
+$("annEdit").onclick=()=>{ANN_EDIT=!ANN_EDIT;$("annEdit").textContent=ANN_EDIT?"Terminer les photos":"Ajouter des photos";renderAnn();if(ANN_EDIT){toast("Touchez la pastille d'une personne");window.scrollTo({top:0,behavior:"smooth"})}};
+$("annPhoto").onchange=async ev=>{const f=ev.target.files[0];ev.target.value="";if(!f)return;let d;try{d=await photoReduite(f)}catch(e){toast("Image illisible");return}photoMaj(ev.target.dataset.cle,d)};
 $("annFile").onchange=async ev=>{
   const f=ev.target.files[0];ev.target.value="";if(!f)return;
   let a;try{a=await lireAnnuaire(f)}catch(e){toast(e.message||"Lecture impossible");return}
@@ -741,7 +790,7 @@ $("lgForm").onsubmit=async e=>{e.preventDefault();const c=normCode($("lgCode").v
   if(LIVE){LS.set(".code",c);await loadLive(true);b.disabled=false;if(!ME)return}
   else{b.disabled=false;LS.set(".session",{at:Date.now()})}
   $("lgCode").value="";toast("Bienvenue !");location.hash="#/";route()};
-$("stOut").onclick=()=>{LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".session",null);ME=null;location.hash="#/";route()};
+$("stOut").onclick=()=>{LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".photos",null);LS.set(".session",null);ME=null;location.hash="#/";route()};
 
 /* ---------- Installation (Android : bouton ; iPhone : explication) ---------- */
 let deferred=null;

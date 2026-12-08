@@ -1,5 +1,13 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+1.5.1 — 8 décembre 2026
+- Annuaire : élus de la majorité et élus de l'opposition dans deux rubriques séparées (d'après la colonne « Groupe » du fichier Word).
+
+1.5.0 — 8 décembre 2026
+- Annuaire plus visuel : pastille avec photo ou initiales, boutons ronds Appeler / Écrire, détails en dessous.
+- Admins : « Ajouter des photos » dans l'annuaire (photo recadrée et réduite à 192 px, enregistrée dans Supabase).
+- À faire une fois : relancer supabase-portail.sql dans Supabase.
+
 1.4.0 — 8 décembre 2026
 - Nouvelle tuile Annuaire : recherche, rubriques (maire et adjoints, élus, listes de diffusion, services, périscolaire, bâtiments, comptes partagés), appel ou mail en un clic.
 - Les admins mettent l'annuaire à jour en choisissant le fichier Word (.docx) ; bouton « Télécharger l'annuaire (PDF) » vers le lien Nextcloud (Réglages > Liens).

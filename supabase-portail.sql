@@ -296,6 +296,37 @@ begin
     on conflict (id) do update set data = excluded.data, updated_at = now(), updated_by = excluded.updated_by;
   return 'ok';
 end $$;
+-- Photos de l'annuaire (v1.5.0) : petites images JPEG (192 px) ajoutées par un admin, clé = nom simplifié
+create table if not exists public.portail_photos (
+  cle        text primary key,
+  img        text not null check (img like 'data:image/jpeg;base64,%' and length(img) < 80000),
+  updated_at timestamptz not null default now()
+);
+alter table public.portail_photos enable row level security;
+revoke all on public.portail_photos from anon, authenticated;
+
+create or replace function public.portail_photos_lire(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code);
+begin
+  if m.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  return coalesce((select jsonb_object_agg(cle, img) from portail_photos), '{}'::jsonb);
+end $$;
+
+create or replace function public.portail_photo_maj(p_code text, p_cle text, p_img text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if coalesce(trim(p_cle), '') = '' or length(p_cle) > 200 then raise exception 'Nom invalide'; end if;
+  if coalesce(p_img, '') = '' then delete from portail_photos where cle = p_cle; return 'ok'; end if;
+  if p_img not like 'data:image/jpeg;base64,%' or length(p_img) >= 80000 then raise exception 'Image trop grande ou invalide'; end if;
+  insert into portail_photos(cle, img) values (p_cle, p_img)
+    on conflict (cle) do update set img = excluded.img, updated_at = now();
+  return 'ok';
+end $$;
+revoke all on function public.portail_photos_lire(text), public.portail_photo_maj(text, text, text) from public;
+grant execute on function public.portail_photos_lire(text), public.portail_photo_maj(text, text, text) to anon, authenticated;
 revoke all on function public.portail_annuaire_lire(text), public.portail_annuaire_maj(text, jsonb) from public;
 grant execute on function public.portail_annuaire_lire(text), public.portail_annuaire_maj(text, jsonb) to anon, authenticated;
 

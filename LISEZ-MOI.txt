@@ -81,4 +81,5 @@ ANNUAIRE (version 1.4.0)
    À refaire à chaque nouvelle version du fichier. Les données restent dans Supabase, lisibles seulement avec un code d'élu.
 3. PDF : dans Nextcloud, partagez le PDF par lien, collez ce lien dans Réglages > Liens > « Annuaire PDF ».
    Pour une nouvelle version, remplacez le fichier dans Nextcloud (même nom) : le lien et le bouton restent bons.
+4. Photos (1.5.0) : tuile Annuaire > « Ajouter des photos », puis touchez la pastille d'une personne.
 Ne mettez jamais le fichier de l'annuaire dans le dépôt GitHub (il est public).
