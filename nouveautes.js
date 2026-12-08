@@ -2,6 +2,11 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "2.0", date: "9 décembre 2026", titre: "La carte de l'affichage", points: [
+    "Nouvelle tuile Affichage : une carte de Cépet avec les panneaux, et ce que chacun affiche.",
+    "Passez d'une semaine à l'autre avec les flèches ou la frise pour voir l'affichage évoluer.",
+    "Une seule tuile FAQ : les questions rapides et toutes les fiches « Comment fait-on… ? »."
+  ]},
   { v: "1.9", date: "8 décembre 2026", titre: "Les aides se lisent dans l'appli", points: [
     "Touchez une aide : elle s'affiche directement, avec les étapes numérotées et les captures d'écran, sans ouvrir de fichier.",
     "Les fiches ont été réécrites pour être plus courtes et plus claires.",

@@ -236,6 +236,16 @@ export async function handle(req: Request): Promise<Response> {
       }
     }
 
+    if (a === "affichage") { // planning des panneaux (fichier Excel réglé par l'admin)
+      if (!moi.login) return json({ erreur: "NON_LIE" }, 403);
+      const f = normDossier(moi.affichage);
+      if (!f || !/\.xlsx$/i.test(f)) return json({ erreur: "Le fichier du planning d'affichage n'est pas encore réglé (Réglages > Liaison Nextcloud)" }, 400);
+      const r = await nc(davBase(moi.login) + "/" + encPath(f), moi.login, await dechiffrer(moi.secret));
+      if (r.status === 401) { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "NON_LIE" }, 403); }
+      if (!r.ok) return json({ erreur: "Planning introuvable dans votre Nextcloud (" + r.status + ")" }, 404);
+      return new Response(r.body, { headers: { ...CORS, "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" } });
+    }
+
     if (a === "deck") {
       if (!moi.login) return json({ erreur: "NON_LIE" }, 403);
       const r = await deck(moi.login, await dechiffrer(moi.secret));

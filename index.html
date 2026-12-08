@@ -181,6 +181,22 @@ button.av::after{content:"📷";position:absolute;right:-2px;bottom:-2px;font-si
 .fTbl th{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .fTbl p{margin:0}
 .fNote{font-size:.8rem;margin-top:8px}
+.afBar{display:flex;align-items:center;gap:8px}
+.afBar .btn{font-size:1.4rem;min-width:44px;padding:4px 0}
+.afSemW{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.afQuand{font-size:.75rem;font-weight:700;border-radius:999px;padding:1px 8px}
+.afQuand.now{background:var(--accent);color:#fff}.afQuand.past{background:color-mix(in srgb,var(--ink) 10%,transparent)}.afQuand.next{background:color-mix(in srgb,#1971c2 18%,transparent);color:#1971c2}
+#afRange{width:100%;accent-color:var(--accent)}
+.afMapW{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#e9ecef}
+.afMap{height:min(58vh,460px)}.afMap svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.afCtl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.afCtl button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.2rem;font-weight:700}
+.afAttr{position:absolute;left:6px;bottom:4px;font-size:.65rem;background:rgba(255,255,255,.8);color:#333;padding:1px 5px;border-radius:4px}
+.afPin{cursor:pointer}.afPin.sel path{stroke:#000;stroke-width:4}
+.afP{gap:6px;padding:12px 14px;cursor:pointer}.afP.sel{outline:2px solid var(--accent)}
+.afPH{display:flex;gap:10px;align-items:center}.afCode{color:#fff;font-weight:800;border-radius:8px;padding:3px 8px;font-size:.85rem}
+.afLieu{display:flex;flex-direction:column;font-size:.85rem;color:var(--muted);line-height:1.3}.afLieu b{color:var(--ink);font-size:.9rem}
+.afT{font-weight:700;font-size:1.05rem;border-left:4px solid var(--line);padding-left:10px}.afT.vide{color:var(--muted);font-weight:500}
 details.q{background:var(--surface);border:1px solid var(--line);border-radius:12px}
 details.q summary{list-style:none;padding:12px 14px;font-weight:600;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
 details.q summary::-webkit-details-marker{display:none}
@@ -346,7 +362,26 @@ body.live .demo{display:none}
     <section class="view" id="v-faq" hidden>
       <input type="search" id="faqQ" placeholder="Rechercher une question" aria-label="Rechercher dans la FAQ">
       <div id="faqList" class="view" style="gap:8px"></div>
+      <div class="card" id="faqNc" hidden><p class="note">Reliez votre Nextcloud pour voir toutes les fiches « Comment fait-on… ? ».</p><a class="btn primary" href="#/cloud">Relier mon Nextcloud</a></div>
       <p class="note" id="faqNone" hidden>Aucune question ne correspond. Demandez à la mairie, on l'ajoutera.</p>
+    </section>
+
+    <!-- AFFICHAGE (planning Atria) -->
+    <section class="view" id="v-affichage" hidden>
+      <div class="afBar">
+        <button class="btn mini" id="afPrev" type="button" aria-label="Semaine précédente">‹</button>
+        <div class="afSemW"><b id="afSem"></b><span id="afQuand" class="afQuand"></span></div>
+        <button class="btn mini" id="afNext" type="button" aria-label="Semaine suivante">›</button>
+      </div>
+      <input type="range" id="afRange" min="0" max="0" value="0" aria-label="Voyager dans les semaines">
+      <div class="afMapW"><div id="afMap" class="afMap"></div>
+        <div class="afCtl"><button type="button" id="afPlus" aria-label="Zoomer">+</button><button type="button" id="afMoins" aria-label="Dézoomer">−</button><button type="button" id="afCadre" aria-label="Recadrer">⤢</button></div>
+        <span class="afAttr">© contributeurs OpenStreetMap</span></div>
+      <button class="btn mini" id="afAuj" type="button">Revenir à cette semaine</button>
+      <p class="note" id="afInfo">Lecture du planning…</p>
+      <div id="afList" class="view" style="gap:8px"></div>
+      <div class="card" id="afAdmin" hidden><h3>Panneaux (administrateur)</h3><button class="btn" id="afPlacer" type="button">Placer les panneaux</button><p class="note" id="afAide" hidden></p>
+        <p class="note">Le planning se modifie dans Nextcloud (fichier Excel réglé dans Réglages). Les positions sont enregistrées pour tout le monde.</p></div>
     </section>
 
     <!-- NOUVEAUTÉS -->
@@ -357,6 +392,7 @@ body.live .demo{display:none}
     <!-- AIDES (dossier Nextcloud) -->
     <section class="view" id="v-aides" hidden>
       <h2 class="aidesH">Comment fait-on… ?</h2>
+      <div id="adFaq" class="view" style="gap:8px"></div>
       <input type="search" id="adQ" placeholder="Chercher : menu, ALSH, mot de passe…" aria-label="Rechercher dans les aides">
       <div class="seg" id="adSeg" role="group" aria-label="Catégories"></div>
       <div id="adList" class="view" style="gap:8px"></div>
@@ -468,6 +504,8 @@ body.live .demo{display:none}
         <h3>Liaison Nextcloud (administrateur)</h3>
         <label class="ck"><input type="checkbox" id="stNcActif"> Le relais « nextcloud » est installé dans Supabase (voir LISEZ-MOI)</label>
         <label class="ck"><input type="checkbox" id="stNcReserve"> Réserver les agendas et le PDF de l'annuaire aux élus qui ont relié leur Nextcloud</label>
+        <div class="setrow"><label class="f">Planning d'affichage Atria : fichier Excel dans Nextcloud (chemin ou lien)<input type="text" id="stAffF" placeholder="MAIRIE/…/Affichage/cepet.xlsx"></label>
+          <label class="f">Année du planning<input type="number" id="stAffY" min="2024" max="2100" placeholder="2027"></label></div>
         <div class="setrow"><label class="f">Dossier des aides dans Nextcloud (ex. Mairie/Aides)<input type="text" id="stAides" placeholder="MAIRIE/00-RESSOURCES-TRANSVERSES/Aides (ou collez le lien Nextcloud)"></label></div>
         <p class="note">Une fois le relais installé, chaque élu peut relier son compte Nextcloud depuis la tuile Nextcloud et voit ses cartes Deck dans « Mes objectifs ».</p>
       </div>
@@ -515,6 +553,7 @@ const DEFAULTS={
   cloud:{url:"https://espace-frontonnais.atd31.fr"},
   annuaire:{pdf:""},
   aides:{dossier:""},
+  affichage:{fichier:"",annee:null,positions:{}},
   nc:{actif:false,reserve:true},
   cals:[{name:"Congés des agents",url:""},{name:"Salle des fêtes",url:""}],
   faq:[
@@ -536,7 +575,7 @@ const sb=LIVE?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{
 if(LIVE){document.body.classList.add("live");Object.assign(DEFAULTS,{faq:[],links:[]});DEFAULTS.profile={name:"",role:"",tel:"",mail:""}}
 const LS={get:k=>{try{return JSON.parse(localStorage.getItem(KEY+k)||"null")}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(KEY+k):localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
 let D,ME=null;
-const SHARED=["flyers","mail","cloud","annuaire","nc","aides","cals","faq","links"];
+const SHARED=["flyers","mail","cloud","annuaire","nc","aides","affichage","cals","faq","links"];
 function load(){try{D=Object.assign(structuredClone(DEFAULTS),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){D=structuredClone(DEFAULTS)}}
 function save(){
   if(!LIVE){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}return}
@@ -558,7 +597,7 @@ async function loadLive(fromLogin){
     const r=await rpc("portail_etat");
     applyLive(r.moi,r.config,r.flyers,r.flyers_nb,r.nc);LS.set(".cache",{me:r.moi,conf:r.config,fly:r.flyers,nb:r.flyers_nb,nc:r.nc});
   }catch(e){
-    if(e.code==="CODE_INCONNU"){LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".photos",null);LS.set(".deck",null);LS.set(".aides",null);ME=null;toast(fromLogin?"Code inconnu : vérifiez-le ou demandez-le à un administrateur":"Ce code ne marche plus : demandez-en un nouveau");return}
+    if(e.code==="CODE_INCONNU"){LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".photos",null);LS.set(".deck",null);LS.set(".aides",null);LS.set(".affichage",null);ME=null;toast(fromLogin?"Code inconnu : vérifiez-le ou demandez-le à un administrateur":"Ce code ne marche plus : demandez-en un nouveau");return}
     if(/Trop d/.test(e.message||"")){ME=null;toast("Trop d'essais : réessayez dans 10 minutes");return}
     const k=LS.get(".cache");if(k&&k.me){applyLive(k.me,k.conf,k.fly,k.nb,k.nc);toast("Hors connexion : dernières infos connues")}else{ME=null;toast("Serveur injoignable, réessayez")}
   }
@@ -587,6 +626,7 @@ const I={
  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 1.9 5.3 4.9"/>',
  book:'<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V4.5"/><circle cx="12" cy="8.5" r="2.2"/><path d="M8.5 14.5c.6-2 2-3 3.5-3s2.9 1 3.5 3"/>',
  phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/>',
+ affiche:'<rect x="4" y="3" width="16" height="12" rx="1.5"/><path d="M8 15v6M16 15v6M8 7h8M8 10.5h5"/>',
  news:'<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
  aide:'<path d="M4 19.5V5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z"/><path d="M6 18h12v3H6a2 2 0 0 1 0-3z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2v.5M12 14.5v.01"/>',
  deck:'<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>',
@@ -608,7 +648,8 @@ function tiles(){
     {id:"faq",title:"FAQ",desc:"Questions fréquentes",ic:I.faq,c:"#a07a12"},
     {id:"sig",title:"Signature",desc:"Pour vos mails",ic:I.sig,c:"#4b6358"}
   ];
-  if(ncActif()&&(D.aides||{}).dossier)t.splice(5,0,{id:"aides",title:"Aides",desc:NC.lie?"Comment fait-on… ?":"Relier Nextcloud d'abord",ic:I.aide,c:"#9a5b13",nc:1,need:1});
+  if(ncActif()&&(D.aides||{}).dossier){const f=t.findIndex(x=>x.id==="faq");if(f>-1)t.splice(f,1,{id:NC.lie?"aides":"faq",title:"FAQ",desc:"Comment fait-on… ?",ic:I.faq,c:"#a07a12"})}
+  if(ncActif()&&(D.affichage||{}).fichier)t.splice(5,0,{id:"affichage",title:"Affichage",desc:NC.lie?"Panneaux et affiches":"Relier Nextcloud d'abord",ic:I.affiche,c:"#0b7285",nc:1,need:1});
   if(ncActif())t.splice(5,0,{id:"deck",title:"Mes objectifs",desc:NC.lie?"Mes cartes Deck":"Relier Nextcloud d'abord",ic:I.deck,c:"#b5446e",nc:1});
   if(LIVE&&isAdmin())t.push({id:"users",title:"Élus",desc:"Accès et codes (admin)",ic:I.users,c:"#8a3b5c"});
   D.cals.slice(2).forEach((c,i)=>t.splice(3+i,0,{id:"agenda/"+(i+2),title:c.name||"Agenda",desc:"Agenda",ic:I.cal,c:"#0f7a8a",nc:1}));
@@ -623,7 +664,7 @@ function tiles(){
 }
 
 /* ---------- Vues ---------- */
-const VIEWS=["login","users","home","flyers","mail","cloud","agenda","deck","aides","fiche","news","annuaire","faq","sig","link","set"];
+const VIEWS=["login","users","home","flyers","mail","cloud","agenda","deck","aides","fiche","news","affichage","annuaire","faq","sig","link","set"];
 function show(v,title){VIEWS.forEach(n=>$("v-"+n).hidden=n!==v);$("back").hidden=v==="home";$("hlogo").hidden=v!=="home";$("gear").hidden=v==="set";
   $("htitle").textContent=title||"Élu'minati";$("hsub").textContent="Les élus de Cépet";window.scrollTo(0,0)}
 
@@ -639,14 +680,15 @@ function route(){
     {const m=$("manual");m.textContent="";mk("p",{class:"note",text:"Nom d'utilisateur : votre adresse complète. Mot de passe : celui du webmail."},m);
       const t=mk("table",{class:"mtab"},m);[["Exchange (conseillé)",srv+" · domaine vide · SSL"],["IMAP (entrant)",srv+" · port 993 · SSL"],["POP (entrant)",srv+" · port 995 · SSL"],["SMTP (sortant)",srv+" · port 587 · TLS (STARTTLS)"]].forEach(([a,b])=>{const r=mk("tr",{},t);mk("th",{text:a},r);mk("td",{text:b},r)})}}
   else if((v==="agenda"||v==="deck")&&ncBloque()){location.replace("#/cloud");return}
+  else if(v==="affichage"){if(!ncActif()){location.hash="#/";return}if(!NC.lie){location.replace("#/cloud");return}show("affichage","Affichage");if(!AFF)AFF=LS.get(".affichage");if(AFF)renderAffichage();chargerAffichage()}
   else if(v==="news"){show("news","Nouveautés");renderNews()}
   else if(v==="fiche"){if(!NC.lie){location.replace("#/cloud");return}const t=decodeURIComponent(p.slice(1).join("/"));show("fiche","Aide");if(!AD)AD=LS.get(".aides");renderFiche(t)}
-  else if(v==="aides"){if(!ncActif()){location.hash="#/";return}if(!NC.lie){location.replace("#/cloud");return}show("aides","Aides");renderAides(true)}
+  else if(v==="aides"){if(!ncActif()){location.hash="#/";return}if(!NC.lie){location.replace("#/faq");return}show("aides","FAQ");renderAides(true)}
   else if(v==="deck"){if(!ncActif()){location.hash="#/";return}show("deck","Mes objectifs");renderDeck(true)}
   else if(v==="cloud"){show("cloud","Nextcloud");ncRender();$("cloudGo").href=D.cloud.url;$("cloudHost").textContent=D.cloud.url.replace(/^https?:\/\//,"")}
   else if(v==="agenda"){const i=Math.min(+p[1]||0,D.cals.length-1);show("agenda",D.cals[i]?.name||"Agendas");renderCal(i)}
   else if(v==="annuaire"){show("annuaire","Annuaire");renderAnn();annLoad().then(()=>{if(location.hash.startsWith("#/annuaire"))renderAnn()})}
-  else if(v==="faq"){show("faq","FAQ");renderFaq()}
+  else if(v==="faq"){if(ncActif()&&(D.aides||{}).dossier&&NC.lie){location.replace("#/aides");return}show("faq","FAQ");$("faqNc").hidden=!(ncActif()&&(D.aides||{}).dossier&&!NC.lie);renderFaq()}
   else if(v==="sig"){show("sig","Signature mail");sigInit()}
   else if(v==="link"){const l=D.links[+p[1]];if(!l){location.hash="#/";return}show("link",l.name);$("linkTxt").textContent=l.desc||l.url;$("linkGo").href=l.url}
   else if(v==="users"&&LIVE&&isAdmin()){show("users","Élus et codes");loadMembers()}
@@ -834,6 +876,115 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ncPoll)nc
 $("ncDelier").onclick=async()=>{if(!confirm("Délier votre compte Nextcloud ? L'accès donné à Élu'minati sera retiré."))return;
   try{await ncCall("delier");NC={lie:false,login:null};ncCache();ncRender();toast("Nextcloud délié")}catch(e){toast(e.message)}};
 
+/* ---------- Affichage : planning Atria (Excel dans Nextcloud) sur une carte ---------- */
+const MOIS=["janvier","fevrier","mars","avril","mai","juin","juillet","aout","septembre","octobre","novembre","decembre"];
+const AFF_DEFAUT={"1B":{lat:43.7362,lon:1.4302},"2A":{lat:43.7472,lon:1.4342},"3B":{lat:43.7466,lon:1.4318},"4B":{lat:43.7505,lon:1.4240}};
+function isoLundi(y,w){const j4=new Date(Date.UTC(y,0,4));const d=(j4.getUTCDay()+6)%7;return new Date(Date.UTC(y,0,4-d+(w-1)*7))}
+function isoSemaine(dt){const d=new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate()));const n=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-n);const y=d.getUTCFullYear();return {y,w:Math.ceil(((d-Date.UTC(y,0,1))/864e5+1)/7)}}
+async function lireXlsx(buf,annee){
+  const z=await zipLire(buf);const P=s=>s?new DOMParser().parseFromString(s,"application/xml"):null;const tags=(d,n)=>d?[...d.getElementsByTagName("*")].filter(x=>x.localName===n):[];
+  const ss=tags(P(await z.text("xl/sharedStrings.xml")),"si").map(si=>tags(si,"t").map(t=>t.textContent).join(""));
+  const wb=P(await z.text("xl/workbook.xml")),rels={};tags(P(await z.text("xl/_rels/workbook.xml.rels")),"Relationship").forEach(r=>rels[r.getAttribute("Id")]=r.getAttribute("Target"));
+  const col=ref=>{let n=0;for(const ch of ref.replace(/\d+/g,""))n=n*26+ch.charCodeAt(0)-64;return n-1},row=ref=>+ref.replace(/\D+/g,"")-1;
+  const panneaux={},semaines={};
+  for(const sh of tags(wb,"sheet")){
+    const nom=normS(sh.getAttribute("name")).trim();const m=MOIS.findIndex(x=>nom.startsWith(x.slice(0,4)));
+    const t=(rels[sh.getAttribute("r:id")]||"").replace(/^\/?(xl\/)?/,"");const d=P(await z.text("xl/"+t));if(!d)continue;
+    const g={};tags(d,"c").forEach(c=>{const r=c.getAttribute("r");const ty=c.getAttribute("t");const v=tags(c,"v")[0];let x=ty==="s"?ss[+(v&&v.textContent)]:ty==="inlineStr"?tags(c,"t").map(t=>t.textContent).join(""):v?v.textContent:"";
+      x=String(x??"").replace(/\s+/g," ").trim();if(x)(g[row(r)]=g[row(r)]||{})[col(r)]=x});
+    tags(d,"mergeCell").forEach(mc=>{const[a,b]=mc.getAttribute("ref").split(":");if(!b)return;const v=(g[row(a)]||{})[col(a)];if(!v)return;
+      for(let r=row(a);r<=row(b);r++)for(let c=col(a);c<=col(b);c++){(g[r]=g[r]||{});if(!g[r][c])g[r][c]=v}});
+    // ligne d'en-tête : celle qui contient « Semaine NN »
+    const hr=Object.keys(g).map(Number).sort((a,b)=>a-b).find(r=>Object.values(g[r]).filter(v=>/semaine\s*\d+/i.test(v)).length>=2);if(hr===undefined)continue;
+    const cols={};Object.entries(g[hr]).forEach(([c,v])=>{const k=v.match(/semaine\s*(\d+)/i);if(!k)return;const w=+k[1];let lundi;
+      const dm=v.match(/(\d{1,2})\s*\/\s*(\d{1,2})/); // dates écrites par Atria (« 28/12 au 3/01 ») : prioritaires
+      if(dm){const mo=+dm[2]-1;let y=annee;if(m===11&&mo===0)y++;if(m===0&&mo===11)y--;lundi=new Date(Date.UTC(y,mo,+dm[1]))}
+      else{let y=annee;if(m===11&&w<10)y++;if(m===0&&w>50)y--;lundi=isoLundi(y,w)}
+      lundi.setUTCDate(lundi.getUTCDate()-((lundi.getUTCDay()+6)%7));const cle=lundi.toISOString().slice(0,10);cols[c]=cle;if(!semaines[cle])semaines[cle]={cle,w,lundi:cle}});
+    Object.keys(g).map(Number).filter(r=>r>hr).forEach(r=>{const L=g[r];const code=(L[0]||"").trim(),lieu=(L[1]||"").trim();if(!code&&!lieu)return;if(/th[eè]me de la campagne/i.test(code+lieu))return;
+      const k=code||lieu;const p=panneaux[k]=panneaux[k]||{code:k,lieu,aff:{}};if(lieu&&!p.lieu)p.lieu=lieu;
+      Object.entries(cols).forEach(([c,cle])=>{const v=(L[c]||"").trim();if(v&&!/th[eè]me de la campagne/i.test(v))p.aff[cle]=v})});
+  }
+  return {panneaux:Object.values(panneaux).sort((a,b)=>a.code.localeCompare(b.code,"fr",{numeric:true})),semaines:Object.values(semaines).sort((a,b)=>a.cle.localeCompare(b.cle))};
+}
+const lundiCourant=()=>{const d=new Date();const u=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));u.setUTCDate(u.getUTCDate()-((u.getUTCDay()+6)%7));return u.toISOString().slice(0,10)};
+const AFF_COUL=["#e8590c","#1f6b4a","#7a4fb5","#0f5f8a","#b5446e","#a07a12","#2f9e44","#c92a2a","#1971c2","#5f3dc4"];
+function coulTheme(t){let h=0;for(const ch of normS(t))h=(h*31+ch.charCodeAt(0))>>>0;return AFF_COUL[h%AFF_COUL.length]}
+let AFF=null,affI=-1,affSel=null,affPlacer=false,affVB=null;
+const AFFMAP={w:2048,h:2816,x0:8454400,y0:6115328,n:256*65536,img:"flyers/cepet-z16.jpg"};
+function affPx(lat,lon){const x=(lon+180)/360*AFFMAP.n-AFFMAP.x0;const s=Math.sin(lat*Math.PI/180);return [x,(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*AFFMAP.n-AFFMAP.y0]}
+function affLL(x,y){const lon=(x+AFFMAP.x0)/AFFMAP.n*360-180;const m=Math.PI-2*Math.PI*(y+AFFMAP.y0)/AFFMAP.n;return {lat:Math.round(Math.atan(Math.sinh(m))*180/Math.PI*1e5)/1e5,lon:Math.round(lon*1e5)/1e5}}
+const affNom=c=>{const m=String(c).match(/^(\d+)\s*([A-Za-z])$/);return m?"Panneau "+m[1]+" · face "+m[2].toUpperCase():c};
+const affPos=p=>((D.affichage||{}).positions||{})[p.code]||AFF_DEFAUT[p.code]||null;
+async function chargerAffichage(){
+  const L=$("afInfo");
+  try{const r=await fetch(CFG.supabaseUrl+"/functions/v1/nextcloud",{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseAnonKey,Authorization:"Bearer "+CFG.supabaseAnonKey},body:JSON.stringify({action:"affichage",code:CODE()})});
+    if(!r.ok){let d={};try{d=await r.json()}catch(e){}if(d.erreur==="NON_LIE"){NC={lie:false,login:null};ncCache();location.replace("#/cloud");return}throw new Error(d.erreur||"Planning illisible")}
+    AFF=await lireXlsx(await r.arrayBuffer(),+((D.affichage||{}).annee)||new Date().getFullYear());LS.set(".affichage",AFF)}
+  catch(e){AFF=AFF||LS.get(".affichage");toast(e.message);if(!AFF){L.textContent=e.message;return}}
+  if(affI<0||affI>=AFF.semaines.length){const cle=lundiCourant();affI=AFF.semaines.findIndex(s=>s.cle>=cle);if(affI<0)affI=AFF.semaines.length-1}
+  renderAffichage();
+}
+function affMap(){
+  const box=$("afMap");let svg=box.querySelector("svg");
+  if(!svg){svg=sv2("svg",{"aria-label":"Carte des panneaux"},box);sv2("image",{href:AFFMAP.img,x:0,y:0,width:AFFMAP.w,height:AFFMAP.h,preserveAspectRatio:"none"},svg);sv2("g",{class:"afPins"},svg);
+    const pts=new Map();let start=null;
+    const toSvg=(cx,cy)=>{const r=svg.getBoundingClientRect();return [affVB[0]+(cx-r.left)/r.width*affVB[2],affVB[1]+(cy-r.top)/r.height*affVB[3]]};
+    svg.addEventListener("pointerdown",e=>{svg.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);start={vb:[...affVB],pts:new Map(pts),moved:false}});
+    svg.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId)||!start)return;pts.set(e.pointerId,[e.clientX,e.clientY]);const r=svg.getBoundingClientRect();const k=start.vb[2]/r.width;
+      if(pts.size===1){const [a]=start.pts.values();const [b]=pts.values();if(Math.hypot(b[0]-a[0],b[1]-a[1])>6)start.moved=true;affSet([start.vb[0]-(b[0]-a[0])*k,start.vb[1]-(b[1]-a[1])*k,start.vb[2],start.vb[3]])}
+      else if(pts.size===2&&start.pts.size===2){start.moved=true;const [a1,a2]=[...start.pts.values()],[b1,b2]=[...pts.values()];const f=Math.hypot(a1[0]-a2[0],a1[1]-a2[1])/Math.max(20,Math.hypot(b1[0]-b2[0],b1[1]-b2[1]));affZoom(f,(a1[0]+a2[0])/2,(a1[1]+a2[1])/2,start.vb)}});
+    const up=e=>{const tap=start&&!start.moved&&pts.size===1;pts.delete(e.pointerId);if(tap&&affPlacer&&affSel){const [x,y]=toSvg(e.clientX,e.clientY);affPoser(affSel,affLL(x,y))}if(!pts.size)start=null;else start={vb:[...affVB],pts:new Map(pts),moved:true}};
+    svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",up);
+    svg.addEventListener("wheel",e=>{e.preventDefault();affZoom(e.deltaY>0?1.2:1/1.2,e.clientX,e.clientY,affVB)},{passive:false});
+    $("afPlus").onclick=()=>{const r=svg.getBoundingClientRect();affZoom(1/1.5,r.left+r.width/2,r.top+r.height/2,affVB)};
+    $("afMoins").onclick=()=>{const r=svg.getBoundingClientRect();affZoom(1.5,r.left+r.width/2,r.top+r.height/2,affVB)};
+    $("afCadre").onclick=()=>{affVB=null;affMap()};
+  }
+  if(!affVB){const ps=AFF.panneaux.map(affPos).filter(Boolean).map(c=>affPx(c.lat,c.lon));const r=svg.getBoundingClientRect();const asp=(r.width||360)/(r.height||300);
+    let x0=Math.min(...ps.map(p=>p[0])),x1=Math.max(...ps.map(p=>p[0])),y0=Math.min(...ps.map(p=>p[1])),y1=Math.max(...ps.map(p=>p[1]));if(!ps.length){x0=600;x1=1400;y0=900;y1=1900}
+    let w=Math.max(x1-x0,250)*1.5,h=Math.max(y1-y0,250)*1.5;if(w/h<asp)w=h*asp;else h=w/asp;affSet([(x0+x1)/2-w/2,(y0+y1)/2-h/2,w,h])}
+  const g=svg.querySelector(".afPins");g.textContent="";const s=AFF.semaines[affI];const r=svg.getBoundingClientRect();const u=affVB[2]/(r.width||360);
+  AFF.panneaux.forEach(p=>{const c=affPos(p);if(!c)return;const [x,y]=affPx(c.lat,c.lon);const t=s&&p.aff[s.cle];const col=t?coulTheme(t):"#868e96";
+    const pin=sv2("g",{class:"afPin"+(affSel===p.code?" sel":""),transform:"translate("+x+" "+y+") scale("+u+")"},g);
+    sv2("path",{d:"M0 0 C-6 -12 -16 -16 -16 -28 A16 16 0 1 1 16 -28 C16 -16 6 -12 0 0Z",fill:col,stroke:"#fff","stroke-width":"2.5"},pin);
+    const tx=sv2("text",{x:0,y:-23,"text-anchor":"middle","font-size":"12","font-weight":"700",fill:"#fff"},pin);tx.textContent=p.code.slice(0,3);
+    pin.addEventListener("click",ev=>{ev.stopPropagation();affSel=p.code;renderAffichage();const el=document.getElementById("af-"+CSS.escape(p.code));if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"})})});
+}
+function sv2(tag,attrs,parent){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function affSet(v){const svg=$("afMap").querySelector("svg");const w=Math.min(Math.max(v[2],150),AFFMAP.w*1.2),h=v[3]*w/v[2];affVB=[Math.min(Math.max(v[0],-w/2),AFFMAP.w-w/2),Math.min(Math.max(v[1],-h/2),AFFMAP.h-h/2),w,h];svg.setAttribute("viewBox",affVB.join(" "));
+  const r=svg.getBoundingClientRect();const u=affVB[2]/(r.width||360);svg.querySelectorAll(".afPin").forEach(p=>p.setAttribute("transform",p.getAttribute("transform").replace(/scale\([^)]*\)/,"scale("+u+")")))}
+function affZoom(f,cx,cy,base){const svg=$("afMap").querySelector("svg");const r=svg.getBoundingClientRect();const px=base[0]+(cx-r.left)/r.width*base[2],py=base[1]+(cy-r.top)/r.height*base[3];
+  const w=base[2]*f,h=base[3]*f;affSet([px-(px-base[0])*f,py-(py-base[1])*f,w,h])}
+async function affPoser(code,ll){
+  D.affichage=D.affichage||{};D.affichage.positions=Object.assign({},D.affichage.positions,{[code]:ll});renderAffichage();
+  if(LIVE){const data={};SHARED.forEach(k=>data[k]=D[k]);try{await rpc("portail_config_maj",{p_data:data});const k=LS.get(".cache");if(k){k.conf=data;LS.set(".cache",k)}toast("Panneau "+code+" placé")}catch(e){toast("Enregistrement refusé : "+errTxt(e))}}
+}
+function fmtSem(s){const l=new Date(s.lundi+"T12:00:00Z"),d=new Date(l.getTime()+6*864e5);const o={day:"numeric",month:"short"};return "Semaine "+s.w+" · du "+l.toLocaleDateString("fr-FR",o)+" au "+d.toLocaleDateString("fr-FR",o)}
+function renderAffichage(){
+  if(!AFF||!location.hash.startsWith("#/affichage"))return;
+  const s=AFF.semaines[affI];const cur=lundiCourant();
+  $("afSem").textContent=s?fmtSem(s):"Aucune semaine";$("afQuand").textContent=!s?"":s.cle===cur?"Cette semaine":s.cle<cur?"Passé":"À venir";$("afQuand").className="afQuand "+(!s?"":s.cle===cur?"now":s.cle<cur?"past":"next");
+  $("afPrev").disabled=affI<=0;$("afNext").disabled=affI>=AFF.semaines.length-1;
+  const rg=$("afRange");rg.max=Math.max(0,AFF.semaines.length-1);rg.value=affI;
+  $("afInfo").textContent=AFF.panneaux.length?"":"Aucun panneau trouvé dans le planning.";
+  const L=$("afList");L.textContent="";
+  AFF.panneaux.forEach(p=>{const t=s&&p.aff[s.cle];const c=mk("div",{class:"card afP"+(affSel===p.code?" sel":""),id:"af-"+p.code},L);c.onclick=()=>{affSel=p.code;renderAffichage()};
+    const h=mk("div",{class:"afPH"},c);const b=mk("span",{class:"afCode",text:p.code},h);b.style.background=t?coulTheme(t):"#868e96";const hl=mk("div",{class:"afLieu"},h);mk("b",{text:affNom(p.code)},hl);mk("span",{text:p.lieu||""},hl);
+    const th=mk("div",{class:"afT"+(t?"":" vide"),text:t||"Rien de prévu"},c);if(t)th.style.borderColor=coulTheme(t);
+    // ce qui suit sur ce panneau
+    const nx=AFF.semaines.slice(affI+1).find(x=>p.aff[x.cle]&&p.aff[x.cle]!==t);if(nx)mk("div",{class:"note",text:"Ensuite : "+p.aff[nx.cle]+" (semaine "+nx.w+")"},c);
+    if(!affPos(p))mk("div",{class:"note",text:"Pas encore placé sur la carte."},c)});
+  $("afAdmin").hidden=!isAdmin();$("afPlacer").textContent=affPlacer?"Terminer":"Placer les panneaux";$("afAide").hidden=!affPlacer;
+  $("afAide").textContent=affPlacer?(affSel?"Touchez la carte à l'endroit du panneau "+affSel+".":"Choisissez un panneau dans la liste, puis touchez la carte."):"";
+  affMap();
+}
+$("afPrev").onclick=()=>{if(affI>0){affI--;renderAffichage()}};
+$("afNext").onclick=()=>{if(AFF&&affI<AFF.semaines.length-1){affI++;renderAffichage()}};
+$("afRange").oninput=e=>{affI=+e.target.value;renderAffichage()};
+$("afAuj").onclick=()=>{affI=-1;if(AFF){const cle=lundiCourant();affI=Math.max(0,AFF.semaines.findIndex(s=>s.cle>=cle));if(AFF.semaines.every(s=>s.cle<cle))affI=AFF.semaines.length-1;renderAffichage()}};
+$("afPlacer").onclick=()=>{affPlacer=!affPlacer;renderAffichage()};
+
 /* Nouveautés (nouveautes.js) */
 function renderNews(){
   const L=$("nwList");L.textContent="";const N=window.NOUVEAUTES||[];
@@ -857,6 +1008,8 @@ async function renderAides(load){
   const cats=[...new Set((AD||[]).map(a=>a.categorie||"Autres"))];const seg=$("adSeg");seg.textContent="";seg.hidden=cats.length<2;
   [["Toutes",""],...cats.map(c=>[catNom(c),c])].forEach(([t,c])=>{const b=mk("button",{type:"button",text:t,"aria-pressed":String(c===adCat)},seg);b.onclick=()=>{adCat=c;renderAides(false)}});
   const mots=normS($("adQ").value).split(/\s+/).filter(m=>m.length>1);L.textContent="";let n=0,cur=null;
+  const FQ=$("adFaq");FQ.textContent="";const fq=(D.faq||[]).filter(f=>!mots.some(m=>!normS(f.q+" "+f.a+" "+(f.tag||"")).includes(m)));
+  if(fq.length&&!adCat){mk("h3",{class:"annH",text:"Questions rapides"},FQ);fq.forEach(f=>{n++;const d=mk("details",{class:"q"},FQ);const sm=mk("summary",{},d);mk("span",{text:f.q},sm);mk("div",{class:"a",text:f.a},d)})}
   (AD||[]).forEach(a=>{const cat=a.categorie||"Autres";if(adCat&&cat!==adCat)return;const hay=normS(a.titre+" "+cat+" "+a.texte);if(mots.some(m=>!hay.includes(m)))return;n++;
     if(cat!==cur){cur=cat;mk("h3",{class:"annH",text:catNom(cat)},L)}
     const c=mk("div",{class:"card fiche",role:"link",tabindex:"0"},L);c.onkeydown=e=>{if(e.key==="Enter")ouvrirAide(a)};mk("b",{text:a.titre},c);
@@ -1090,7 +1243,7 @@ function setInit(){
   $("stProfile").hidden=LIVE;$("stReset").hidden=LIVE;themeSeg();
   $("stWho").textContent=LIVE&&ME?"Connecté : "+(ME.nom||ME.email)+(ME.admin?" (administrateur)":""):"Mode démo";
   $("stName").value=draft.profile.name;$("stRole").value=draft.profile.role;
-    $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;$("stAnnPdf").value=(draft.annuaire||{}).pdf||"";const dn=draft.nc||{};$("stNcActif").checked=!!dn.actif;$("stNcReserve").checked=dn.reserve!==false;$("stAides").value=(draft.aides||{}).dossier||"";
+    $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;$("stAnnPdf").value=(draft.annuaire||{}).pdf||"";const dn=draft.nc||{};$("stNcActif").checked=!!dn.actif;$("stNcReserve").checked=dn.reserve!==false;$("stAides").value=(draft.aides||{}).dossier||"";const da=draft.affichage||{};$("stAffF").value=da.fichier||"";$("stAffY").value=da.annee||"";
   listEditor($("stCals"),draft.cals,[["name","Nom"],["url","Code d'intégration ou lien public","area"]]);
   listEditor($("stFaq"),draft.faq,[["q","Question"],["a","Réponse","area"],["tag","Thème"]]);
   listEditor($("stLinks"),draft.links,[["name","Nom"],["desc","Sous-titre"],["url","Adresse","url"]]);
@@ -1102,7 +1255,10 @@ $("stSave").onclick=async()=>{
   draft.profile.name=$("stName").value.trim()||"Prénom Nom";draft.profile.role=$("stRole").value.trim();
   draft.mail={url:$("stMail").value.trim()||DEFAULTS.mail.url,server:$("stMailSrv").value.trim()};
   draft.cloud={url:$("stCloud").value.trim()||DEFAULTS.cloud.url};
-  draft.annuaire={pdf:$("stAnnPdf").value.trim()};draft.nc={actif:$("stNcActif").checked,reserve:$("stNcReserve").checked};let dos=$("stAides").value.trim();try{const u=new URL(dos);dos=u.searchParams.get("dir")||dos}catch(e){}draft.aides={dossier:decodeURIComponent(dos).replace(/^\/+|\/+$/g,"")};if(draft.annuaire.pdf&&!/^https:\/\//.test(draft.annuaire.pdf)){toast("Le lien du PDF doit commencer par https://");return}
+  draft.annuaire={pdf:$("stAnnPdf").value.trim()};draft.nc={actif:$("stNcActif").checked,reserve:$("stNcReserve").checked};let dos=$("stAides").value.trim();try{const u=new URL(dos);dos=u.searchParams.get("dir")||dos}catch(e){}draft.aides={dossier:decodeURIComponent(dos).replace(/^\/+|\/+$/g,"")};
+  let af=$("stAffF").value.trim();try{const u=new URL(af);af=(u.searchParams.get("dir")||"")+"/"+(u.searchParams.get("openfile")&&u.searchParams.get("scrollto")||"")||af}catch(e){}
+  af=decodeURIComponent(af).replace(/^\/+|\/+$/g,"");if(af&&!/\.xlsx$/i.test(af)){toast("Le planning doit être un fichier .xlsx (chemin complet, avec le nom du fichier)");return}
+  draft.affichage=Object.assign({},draft.affichage,{fichier:af,annee:+$("stAffY").value||null});if(draft.annuaire.pdf&&!/^https:\/\//.test(draft.annuaire.pdf)){toast("Le lien du PDF doit commencer par https://");return}
   draft.cals=draft.cals.filter(c=>c.name||c.url);draft.faq=draft.faq.filter(f=>f.q);draft.links=draft.links.filter(l=>l.url);
   const bad=draft.cals.find(c=>c.url&&!calEmbedUrl(c.url));if(bad){toast("Lien d'agenda non reconnu : "+(bad.name||"?"));return}
   if(LIVE){const data={};SHARED.forEach(k=>data[k]=draft[k]);
@@ -1163,7 +1319,7 @@ $("lgForm").onsubmit=async e=>{e.preventDefault();const c=normCode($("lgCode").v
   if(LIVE){LS.set(".code",c);await loadLive(true);b.disabled=false;if(!ME)return}
   else{b.disabled=false;LS.set(".session",{at:Date.now()})}
   $("lgCode").value="";toast("Bienvenue !");location.hash="#/";route()};
-$("stOut").onclick=()=>{LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".photos",null);LS.set(".deck",null);LS.set(".aides",null);LS.set(".session",null);ME=null;location.hash="#/";route()};
+$("stOut").onclick=()=>{LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".photos",null);LS.set(".deck",null);LS.set(".aides",null);LS.set(".affichage",null);LS.set(".session",null);ME=null;location.hash="#/";route()};
 
 /* ---------- Installation (Android : bouton ; iPhone : explication) ---------- */
 let deferred=null;

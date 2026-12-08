@@ -1,5 +1,10 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+2.0.0 — 9 décembre 2026
+- Tuile « Affichage » : planning Atria (Excel dans Nextcloud, onglet par mois, colonnes « Semaine NN [dates] », lignes code/lieu) sur la carte OSM des flyers ; frise des semaines, « Ensuite : … », panneaux placés par l'admin (positions dans portail_config.affichage.positions). Code 1B = panneau 1, face B.
+- FAQ : une seule tuile (questions rapides des Réglages + fiches Nextcloud).
+- À faire : relancer supabase-portail.sql, recoller index.ts (action affichage), régler le fichier + l'année dans Réglages.
+
 1.9.0 — 8 décembre 2026
 - Aides au format Nextcloud Texte (.md) : un dossier par thème (= catégorie), une note par aide (titre = nom du fichier). Affichage directement dans l'appli (titres, étapes, encadrés ::: info/warn, tableaux, images relatives chargées via le relais).
 - Ancien format (dossier par aide avec .docx/.pdf) encore lu, et le .docx est aussi affiché dans l'appli.

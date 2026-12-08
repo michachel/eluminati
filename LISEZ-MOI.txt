@@ -128,3 +128,12 @@ AIDES AU FORMAT NEXTCLOUD TEXTE (version 1.9.0) — remplace l'ancien rangement
 - Recoller supabase/functions/nextcloud/index.ts dans la fonction nextcloud (Deploy).
 - Pour écrire une aide : copier le modèle dans le dossier du thème, le renommer (= titre), rédiger dans Nextcloud.
   Les captures collées (Ctrl+V) dans la note s'affichent aussi dans l'appli.
+
+AFFICHAGE ATRIA (version 2.0.0)
+1. Déposer le fichier Excel d'Atria dans Nextcloud (ex. MAIRIE/00-RESSOURCES-TRANSVERSES/Affichage/cepet.xlsx) et le partager avec les élus.
+2. Relancer supabase-portail.sql et recoller supabase/functions/nextcloud/index.ts (Deploy).
+3. Réglages > Liaison Nextcloud : chemin complet du fichier (avec cepet.xlsx à la fin) et année du planning. Enregistrer.
+4. Tuile Affichage > « Placer les panneaux » : choisir un panneau dans la liste, toucher la carte à son emplacement.
+Format lu : un onglet par mois ; une ligne d'en-tête avec « Semaine NN » (les dates « 28/12 au 3/01 » sont prises en compte
+si elles sont dans la même case) ; une ligne par panneau : colonne A = code (1B = panneau 1, face B), colonne B = lieu,
+puis le nom de l'affiche dans la colonne de chaque semaine (cases fusionnées acceptées).
