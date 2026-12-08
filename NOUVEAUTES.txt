@@ -1,5 +1,11 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+1.9.0 — 8 décembre 2026
+- Aides au format Nextcloud Texte (.md) : un dossier par thème (= catégorie), une note par aide (titre = nom du fichier). Affichage directement dans l'appli (titres, étapes, encadrés ::: info/warn, tableaux, images relatives chargées via le relais).
+- Ancien format (dossier par aide avec .docx/.pdf) encore lu, et le .docx est aussi affiché dans l'appli.
+- 6 fiches converties et réécrites + modèle (_modele/Modèle d'aide.md) : aides-nextcloud.zip.
+- À faire : recoller index.ts dans la fonction nextcloud.
+
 1.8.0 — 8 décembre 2026
 - Tuile « Nouveautés » (dernière tuile, pastille « Nouveau » tant qu'on ne l'a pas ouverte) : texte simple pour les élus dans nouveautes.js, à compléter à chaque version.
 - Réglages > dossier des aides : on peut coller directement le lien Nextcloud du dossier.

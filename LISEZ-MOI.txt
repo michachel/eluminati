@@ -120,3 +120,11 @@ Plus besoin de lancer le .bat : une aide ajoutée dans Nextcloud apparaît à la
 NOUVEAUTÉS (version 1.8.0)
 À chaque mise en ligne : changer le numéro dans version.js ET ajouter en haut de nouveautes.js quelques phrases simples
 (ce que ça change pour l'élu). La tuile « Nouveautés » affiche une pastille « Nouveau » jusqu'à ce que l'élu l'ouvre.
+
+AIDES AU FORMAT NEXTCLOUD TEXTE (version 1.9.0) — remplace l'ancien rangement
+- Dézipper aides-nextcloud.zip et déposer le CONTENU du dossier Aides dans MAIRIE/00-RESSOURCES-TRANSVERSES/Aides
+  (un dossier par thème, une note .md par aide, _modele/Modèle d'aide.md pour en créer de nouvelles).
+- Retirer les anciens dossiers (un dossier par aide avec .docx/.pdf), ou les renommer en commençant par _ pour les cacher.
+- Recoller supabase/functions/nextcloud/index.ts dans la fonction nextcloud (Deploy).
+- Pour écrire une aide : copier le modèle dans le dossier du thème, le renommer (= titre), rédiger dans Nextcloud.
+  Les captures collées (Ctrl+V) dans la note s'affichent aussi dans l'appli.

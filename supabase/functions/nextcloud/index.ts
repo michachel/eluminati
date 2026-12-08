@@ -124,17 +124,31 @@ function paragraphes(xml: string, odt: boolean) {
   xml = odt ? xml.replace(/<text:(s|tab|line-break)\/>/g, " ") : xml.replace(/<w:(tab|br)\/>/g, " ");
   return xml.split(odt ? /<\/text:p>|<\/text:h>/ : /<\/w:p>/).map((m) => decode(m.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim()).filter(Boolean);
 }
+const mdTexte = (t: string) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^:::.*$/gm, " ")
+  .replace(/[#>*_`|~-]+/g, " ").replace(/\s+/g, " ").trim();
 async function aides(uid: string, pass: string, dossier: string) {
   const racine = await lister(uid, pass, dossier);
-  const liste = await Promise.all(racine.filter((x) => x.dossier && !/^[_.]/.test(x.nom)).slice(0, 80).map(async (d) => {
+  const lire = async (chemin: string) => { const r = await nc(davBase(uid) + "/" + encPath(chemin), uid, pass); return r.ok ? r : null; };
+  const unMd = async (cat: string, sous: string, f: any) => {
+    const r = await lire(dossier + "/" + (sous ? sous + "/" : "") + f.nom);
+    return { titre: f.nom.replace(/\.md$/i, ""), categorie: cat, texte: r ? mdTexte(await r.text()).slice(0, 6000) : "", modif: f.modif,
+      md: (sous ? sous + "/" : "") + f.nom, md_id: f.id || null };
+  };
+  const out: any[] = [];
+  // notes .md posées directement dans le dossier des aides
+  for (const f of racine.filter((x) => !x.dossier && /\.md$/i.test(x.nom) && !/^[_.]/.test(x.nom))) out.push(unMd("", "", f));
+  await Promise.all(racine.filter((x) => x.dossier && !/^[_.]/.test(x.nom)).slice(0, 80).map(async (d) => {
     const fichiers = await lister(uid, pass, dossier + "/" + d.nom).catch(() => []);
+    const mds = fichiers.filter((f) => !f.dossier && /\.md$/i.test(f.nom) && !/^[_.]/.test(f.nom));
+    if (mds.length) { for (const f of mds.slice(0, 80)) out.push(unMd(d.nom, d.nom, f)); return; }
+    // ancien format : un dossier par aide avec .docx et .pdf
     const pdf = fichiers.find((f) => !f.dossier && /\.pdf$/i.test(f.nom));
     const doc = fichiers.find((f) => !f.dossier && /\.(docx|odt)$/i.test(f.nom) && !/^(~\$|\.~lock)/.test(f.nom));
-    if (!pdf && !doc) return null;
+    if (!pdf && !doc) return;
     let categorie = "", texte = "";
     if (doc) try {
-      const r = await nc(davBase(uid) + "/" + encPath(dossier + "/" + d.nom + "/" + doc.nom), uid, pass);
-      if (r.ok) {
+      const r = await lire(dossier + "/" + d.nom + "/" + doc.nom);
+      if (r) {
         const odt = /\.odt$/i.test(doc.nom), x = await unzip(await r.arrayBuffer(), odt ? "content.xml" : "word/document.xml");
         if (x) {
           const p = paragraphes(x, odt);
@@ -143,9 +157,10 @@ async function aides(uid: string, pass: string, dossier: string) {
         }
       }
     } catch (_) { /* document illisible : on garde le titre */ }
-    return { titre: d.nom, categorie, texte, modif: d.modif, pdf: pdf ? pdf.nom : null, pdf_id: pdf?.id || null, doc_id: doc?.id || null };
+    out.push(Promise.resolve({ titre: d.nom, categorie, texte, modif: d.modif, pdf: pdf ? d.nom + "/" + pdf.nom : null, doc: doc ? d.nom + "/" + doc.nom : null, doc_id: doc?.id || null }));
   }));
-  return liste.filter(Boolean).sort((a: any, b: any) => (a.categorie || "~").localeCompare(b.categorie || "~", "fr") || a.titre.localeCompare(b.titre, "fr"));
+  const liste = await Promise.all(out);
+  return liste.sort((a: any, b: any) => (a.categorie || "~").localeCompare(b.categorie || "~", "fr") || a.titre.localeCompare(b.titre, "fr"));
 }
 
 export async function handle(req: Request): Promise<Response> {
@@ -203,13 +218,18 @@ export async function handle(req: Request): Promise<Response> {
       const pass = await dechiffrer(moi.secret);
       try {
         if (a === "aides") return json({ aides: await aides(moi.login, pass, dossier), lien: NC() + "/index.php/apps/files/?dir=/" + encPath(dossier) });
-        // fiche : renvoie le PDF d'une aide, seulement dans le dossier des aides
-        const t = String(body.titre || ""), f = String(body.pdf || "");
-        if (!t || !f || /[\/\\]|^\.\.?$/.test(t) || /[\/\\]/.test(f) || !/\.pdf$/i.test(f)) return json({ erreur: "Fiche invalide" }, 400);
-        const r = await nc(davBase(moi.login) + "/" + encPath(dossier + "/" + t + "/" + f), moi.login, pass);
+        // fiche : renvoie un fichier (note .md, image, PDF, Word) SITUÉ DANS le dossier des aides
+        const chemin = String(body.chemin || (body.titre && body.pdf ? body.titre + "/" + body.pdf : ""));
+        const parts = chemin.split("/");
+        if (!chemin || chemin.length > 400 || parts.some((x) => !x || x === "." || x === ".." || x.includes("\\")) || !/\.(md|pdf|docx|png|jpe?g|gif|webp)$/i.test(chemin))
+          return json({ erreur: "Fiche invalide" }, 400);
+        const r = await nc(davBase(moi.login) + "/" + encPath(dossier + "/" + chemin), moi.login, pass);
         if (r.status === 401) throw new Error("NC_REFUSE");
-        if (!r.ok) return json({ erreur: "Fiche introuvable (" + r.status + ")" }, 404);
-        return new Response(r.body, { headers: { ...CORS, "Content-Type": "application/pdf" } });
+        if (!r.ok) return json({ erreur: "Fichier introuvable (" + r.status + ")" }, 404);
+        const ext = (chemin.match(/\.(\w+)$/) || [])[1].toLowerCase();
+        const types: Record<string, string> = { md: "text/markdown; charset=utf-8", pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
+          docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
+        return new Response(r.body, { headers: { ...CORS, "Content-Type": types[ext] || "application/octet-stream", "Cache-Control": "private, max-age=300" } });
       } catch (e) {
         if ((e as Error).message === "NC_REFUSE") { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "NON_LIE" }, 403); }
         throw e;

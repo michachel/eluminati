@@ -2,6 +2,11 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "1.9", date: "8 décembre 2026", titre: "Les aides se lisent dans l'appli", points: [
+    "Touchez une aide : elle s'affiche directement, avec les étapes numérotées et les captures d'écran, sans ouvrir de fichier.",
+    "Les fiches ont été réécrites pour être plus courtes et plus claires.",
+    "Rangement par thème : Messagerie, Restauration scolaire, Enfance et jeunesse…"
+  ]},
   { v: "1.8", date: "8 décembre 2026", titre: "Les nouveautés en un coup d'œil", points: [
     "Cette tuile « Nouveautés » : ce qui change dans l'appli, version après version.",
     "Aides : les fiches s'affichent de nouveau sur tous les ordinateurs."
