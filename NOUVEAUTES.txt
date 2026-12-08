@@ -1,5 +1,10 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+1.4.0 — 8 décembre 2026
+- Nouvelle tuile Annuaire : recherche, rubriques (maire et adjoints, élus, listes de diffusion, services, périscolaire, bâtiments, comptes partagés), appel ou mail en un clic.
+- Les admins mettent l'annuaire à jour en choisissant le fichier Word (.docx) ; bouton « Télécharger l'annuaire (PDF) » vers le lien Nextcloud (Réglages > Liens).
+- À faire une fois : relancer supabase-portail.sql dans Supabase.
+
 1.3.0 — 8 décembre 2026
 - Flyers : petite annonce orange (et vibration) quand un autre élu valide une rue, uniquement quand la page Flyers est ouverte.
 

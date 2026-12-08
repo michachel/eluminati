@@ -73,3 +73,12 @@ TESTÉ
   la liste et les codes, ancien code coupé, blocage après 20 essais). Pas encore sur un vrai projet Supabase.
 - Appli : en mode en ligne avec un faux Supabase, sur écran de 360 px.
 - Sans config.js rempli, l'appli tourne en mode démo (tout reste sur le téléphone).
+
+ANNUAIRE (version 1.4.0)
+1. Une seule fois : relancer supabase-portail.sql dans Supabase > SQL Editor (ajoute la table de l'annuaire).
+2. Tuile Annuaire > « Choisir le fichier Word » : choisissez le .docx de l'annuaire. L'appli lit les tableaux
+   (une rubrique par tableau : 1re ligne = titre, 2e ligne = noms des colonnes) et remplace l'annuaire affiché.
+   À refaire à chaque nouvelle version du fichier. Les données restent dans Supabase, lisibles seulement avec un code d'élu.
+3. PDF : dans Nextcloud, partagez le PDF par lien, collez ce lien dans Réglages > Liens > « Annuaire PDF ».
+   Pour une nouvelle version, remplacez le fichier dans Nextcloud (même nom) : le lien et le bouton restent bons.
+Ne mettez jamais le fichier de l'annuaire dans le dépôt GitHub (il est public).

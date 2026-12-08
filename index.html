@@ -106,6 +106,18 @@ ol.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
 .cal{width:100%;height:min(70dvh,640px);border:1px solid var(--line);border-radius:var(--r);background:#fff}
 
 /* FAQ */
+.annH{margin:14px 2px 2px;font-size:1rem;color:var(--accent)}
+.annCommun{margin:0 2px}
+.annCard{gap:4px;padding:12px 14px}
+.annT{font-size:1rem}
+.annS{color:var(--muted);font-size:.88rem}
+.annC{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.annC small{color:var(--muted);min-width:64px;font-size:.78rem}
+.annC span,.annCommun{overflow-wrap:anywhere}
+.annC a,.annCommun a{color:var(--accent);font-weight:600;text-decoration:none;display:inline-block;padding:4px 0}
+.annC span{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 details.q{background:var(--surface);border:1px solid var(--line);border-radius:12px}
 details.q summary{list-style:none;padding:12px 14px;font-weight:600;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
 details.q summary::-webkit-details-marker{display:none}
@@ -257,6 +269,22 @@ body.live .demo{display:none}
       <p class="note" id="faqNone" hidden>Aucune question ne correspond. Demandez à la mairie, on l'ajoutera.</p>
     </section>
 
+    <!-- ANNUAIRE -->
+    <section class="view" id="v-annuaire" hidden>
+      <a class="btn primary block" id="annPdf" target="_blank" rel="noopener" hidden>Télécharger l'annuaire (PDF)</a>
+      <input type="search" id="annQ" placeholder="Nom, service, commission…" aria-label="Rechercher dans l'annuaire">
+      <div class="seg" id="annChips" role="group" aria-label="Rubriques"></div>
+      <div id="annList" class="view" style="gap:8px"></div>
+      <p class="note" id="annNone" hidden>Aucun contact ne correspond.</p>
+      <div class="card" id="annEmpty" hidden><p class="note">L'annuaire n'a pas encore été chargé. Un administrateur doit importer le fichier Word.</p></div>
+      <p class="note" id="annMaj"></p>
+      <div class="card" id="annAdmin" hidden>
+        <h3>Mettre à jour l'annuaire (administrateur)</h3>
+        <p class="note">Choisissez le fichier Word (.docx) de l'annuaire : l'appli lit ses tableaux et remplace l'annuaire affiché. Le lien du PDF se règle dans Réglages, rubrique Liens.</p>
+        <label class="btn filebtn">Choisir le fichier Word<input type="file" id="annFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+      </div>
+    </section>
+
     <!-- SIGNATURE -->
     <section class="view" id="v-sig" hidden>
       <div class="card">
@@ -317,6 +345,8 @@ body.live .demo{display:none}
         <div class="setrow"><label class="f">Webmail<input type="url" id="stMail"></label>
           <label class="f">Serveur Exchange (espace client OVH, ex. ex5.mail.ovh.net)<input type="text" id="stMailSrv" placeholder="exX.mail.ovh.net"></label></div>
         <div class="setrow"><label class="f">Nextcloud<input type="url" id="stCloud"></label></div>
+        <div class="setrow"><label class="f">Annuaire PDF (lien de partage Nextcloud)<input type="url" id="stAnnPdf" placeholder="https://espace-frontonnais.atd31.fr/s/…"></label></div>
+        <p class="note">Dans Nextcloud : Partager le PDF, puis « Partager par lien », copier le lien. Remplacez ensuite le fichier par la nouvelle version (même nom) : le lien reste le même.</p>
       </div>
       <div class="card adminOnly">
         <h3>Agendas (administrateur)</h3>
@@ -331,7 +361,7 @@ body.live .demo{display:none}
       </div>
       <div class="card adminOnly">
         <h3>Tuiles en plus (administrateur)</h3>
-        <p class="note">Pour le « etc. » : site de la mairie, annuaire, comptes rendus de conseil…</p>
+        <p class="note">Pour le « etc. » : site de la mairie, comptes rendus de conseil…</p>
         <div id="stLinks" class="view" style="gap:10px"></div>
         <button class="btn mini" id="stLinkAdd" type="button">+ Ajouter une tuile</button>
       </div>
@@ -359,6 +389,7 @@ const DEFAULTS={
   flyers:{url:"",name:"Marché de Noël, décembre 2026"},
   mail:{url:"https://www.ovhcloud.com/fr/mail/",server:""},
   cloud:{url:"https://espace-frontonnais.atd31.fr"},
+  annuaire:{pdf:""},
   cals:[{name:"Congés des agents",url:""},{name:"Salle des fêtes",url:""}],
   faq:[
     {q:"Qui contacter pour une question urgente le week-end ?",a:"L'élu d'astreinte de la semaine. Le planning des astreintes est dans Nextcloud, dossier « 01 Élus ».",tag:"Mairie"},
@@ -379,7 +410,7 @@ const sb=LIVE?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{
 if(LIVE){document.body.classList.add("live");Object.assign(DEFAULTS,{faq:[],links:[]});DEFAULTS.profile={name:"",role:"",tel:"",mail:""}}
 const LS={get:k=>{try{return JSON.parse(localStorage.getItem(KEY+k)||"null")}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(KEY+k):localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
 let D,ME=null;
-const SHARED=["flyers","mail","cloud","cals","faq","links"];
+const SHARED=["flyers","mail","cloud","annuaire","cals","faq","links"];
 function load(){try{D=Object.assign(structuredClone(DEFAULTS),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){D=structuredClone(DEFAULTS)}}
 function save(){
   if(!LIVE){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}return}
@@ -401,7 +432,7 @@ async function loadLive(fromLogin){
     const r=await rpc("portail_etat");
     applyLive(r.moi,r.config,r.flyers,r.flyers_nb);LS.set(".cache",{me:r.moi,conf:r.config,fly:r.flyers,nb:r.flyers_nb});
   }catch(e){
-    if(e.code==="CODE_INCONNU"){LS.set(".code",null);LS.set(".cache",null);ME=null;toast(fromLogin?"Code inconnu : vérifiez-le ou demandez-le à un administrateur":"Ce code ne marche plus : demandez-en un nouveau");return}
+    if(e.code==="CODE_INCONNU"){LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);ME=null;toast(fromLogin?"Code inconnu : vérifiez-le ou demandez-le à un administrateur":"Ce code ne marche plus : demandez-en un nouveau");return}
     if(/Trop d/.test(e.message||"")){ME=null;toast("Trop d'essais : réessayez dans 10 minutes");return}
     const k=LS.get(".cache");if(k&&k.me){applyLive(k.me,k.conf,k.fly,k.nb);toast("Hors connexion : dernières infos connues")}else{ME=null;toast("Serveur injoignable, réessayez")}
   }
@@ -426,6 +457,7 @@ const I={
  faq:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>',
  sig:'<path d="M3 17c3-4 5-9 7-9s-1 9 2 9 3-4 5-4 2 2 4 2"/><path d="M3 21h18"/>',
  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 1.9 5.3 4.9"/>',
+ book:'<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V4.5"/><circle cx="12" cy="8.5" r="2.2"/><path d="M8.5 14.5c.6-2 2-3 3.5-3s2.9 1 3.5 3"/>',
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
@@ -440,6 +472,7 @@ function tiles(){
     {id:"agenda/1",title:"Salle des fêtes",desc:"Réservations",ic:I.hall,c:"#7a4fb5"},
     {id:"mail",title:"Mes mails",desc:"Webmail OVH",ic:I.mail,c:"#c0532b",ext:1},
     {id:"cloud",title:"Nextcloud",desc:"Documents partagés",ic:I.cloud,c:"#1b6fae",ext:1},
+    {id:"annuaire",title:"Annuaire",desc:"Élus, services, contacts",ic:I.book,c:"#2f6f4e"},
     {id:"faq",title:"FAQ",desc:"Questions fréquentes",ic:I.faq,c:"#a07a12"},
     {id:"sig",title:"Signature",desc:"Pour vos mails",ic:I.sig,c:"#4b6358"}
   ];
@@ -452,7 +485,7 @@ function tiles(){
 }
 
 /* ---------- Vues ---------- */
-const VIEWS=["login","users","home","flyers","mail","cloud","agenda","faq","sig","link","set"];
+const VIEWS=["login","users","home","flyers","mail","cloud","agenda","annuaire","faq","sig","link","set"];
 function show(v,title){VIEWS.forEach(n=>$("v-"+n).hidden=n!==v);$("back").hidden=v==="home";$("hlogo").hidden=v!=="home";$("gear").hidden=v==="set";
   $("htitle").textContent=title||"Élu'minati";$("hsub").textContent="Les élus de Cépet";window.scrollTo(0,0)}
 
@@ -468,6 +501,7 @@ function route(){
     $("manual").textContent=srv?"Exchange : serveur "+srv+", nom d'utilisateur = adresse complète, domaine vide, SSL activé. Sinon en IMAP : serveur entrant "+srv+" port 993 (SSL), serveur sortant "+srv+" port 587 (STARTTLS), identifiant = adresse complète.":"Demandez les réglages à la mairie."}
   else if(v==="cloud"){show("cloud","Nextcloud");$("cloudGo").href=D.cloud.url;$("cloudHost").textContent=D.cloud.url.replace(/^https?:\/\//,"")}
   else if(v==="agenda"){const i=Math.min(+p[1]||0,D.cals.length-1);show("agenda",D.cals[i]?.name||"Agendas");renderCal(i)}
+  else if(v==="annuaire"){show("annuaire","Annuaire");renderAnn();annLoad().then(()=>{if(location.hash.startsWith("#/annuaire"))renderAnn()})}
   else if(v==="faq"){show("faq","FAQ");renderFaq()}
   else if(v==="sig"){show("sig","Signature mail");sigInit()}
   else if(v==="link"){const l=D.links[+p[1]];if(!l){location.hash="#/";return}show("link",l.name);$("linkTxt").textContent=l.desc||l.url;$("linkGo").href=l.url}
@@ -498,6 +532,96 @@ function renderFaq(){
 }
 $("faqQ").oninput=renderFaq;
 $("cpMail").onclick=async()=>{try{await navigator.clipboard.writeText($("myMail").textContent);toast("Adresse copiée")}catch(e){toast("Copie impossible")}};
+
+/* ---------- Annuaire : lecture du fichier Word (.docx) dans le navigateur, rien n'est envoyé ailleurs que dans Supabase ---------- */
+async function unzipEntry(buf,name){
+  const v=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error("Ce fichier n'est pas un document Word (.docx)");
+  let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true);
+  for(let k=0;k<n;k++){
+    if(v.getUint32(p,true)!==0x02014b50)break;
+    const meth=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
+    const nm=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));
+    if(nm===name){const st=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);const data=u8.subarray(st,st+cs);
+      if(meth===0)return new TextDecoder().decode(data);
+      if(meth!==8||!window.DecompressionStream)throw new Error("Navigateur trop ancien pour lire ce fichier");
+      return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()}
+    p+=46+nl+xl+cl}
+  throw new Error("Ce fichier n'est pas un document Word (.docx)");
+}
+function docxSections(xml){
+  const doc=new DOMParser().parseFromString(xml,"application/xml");const kids=(el,n)=>[...el.children].filter(c=>c.localName===n);
+  const att=(el,a)=>el&&(el.getAttribute("w:"+a)??el.getAttributeNS(el.namespaceURI,a));
+  const cellTxt=tc=>kids(tc,"p").map(p=>{let s="";p.querySelectorAll("*").forEach(x=>{if(x.localName==="t")s+=x.textContent;else if(x.localName==="tab")s+=" ";else if(x.localName==="br")s+="\n"});return s}).join("\n").replace(/[  ]+/g," ").replace(/ *\n */g,"\n").trim();
+  const out=[];
+  [...doc.getElementsByTagName("*")].filter(t=>t.localName==="tbl"&&!t.parentElement.closest("tbl")).forEach(tbl=>{
+    const grid=[];
+    kids(tbl,"tr").forEach((tr,ri)=>{const row=[];
+      kids(tr,"tc").forEach(tc=>{const pr=kids(tc,"tcPr")[0];const gs=pr&&kids(pr,"gridSpan")[0];const span=+att(gs,"val")||1;const vm=pr&&kids(pr,"vMerge")[0];
+        const cont=vm&&(att(vm,"val")||"continue")==="continue";const col=row.length;
+        for(let s=0;s<span;s++)row.push(cont&&ri>0?(grid[ri-1][col+s]??""):cellTxt(tc))});
+      grid.push(row)});
+    if(grid.length<3)return;
+    const title=(grid[0].find(x=>x)||"Contacts").replace(/\n/g," ");
+    const H=grid[1],groups=[];H.forEach((h,i)=>{h=(h||"").replace(/\n/g," ");const g=groups[groups.length-1];if(g&&g.h===h&&h)g.idx.push(i);else groups.push({h:h||"Info",idx:[i]})});
+    const rows=grid.slice(2).map(r=>groups.map(g=>[...new Set(g.idx.map(i=>(r[i]||"").trim()).filter(Boolean))].join(" · "))).filter(r=>r.some(Boolean));
+    if(rows.length)out.push({title,cols:groups.map(g=>g.h),rows});
+  });
+  return out;
+}
+async function lireAnnuaire(file){
+  if(!/\.docx$/i.test(file.name))throw new Error("Choisissez le fichier Word (.docx) de l'annuaire");
+  const secs=docxSections(await unzipEntry(await file.arrayBuffer(),"word/document.xml"));
+  if(!secs.length)throw new Error("Aucun tableau trouvé dans ce fichier");
+  return {sections:secs,source:file.name,le:new Date().toISOString()};
+}
+const ANN_CONTACT=/mail|fixe|portable|t[ée]l|astreinte/i;
+const MAIL_RE=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,TEL_RE=/(?:\+33 ?|0)[1-9](?:[ .\-]?\d{2}){4}/g;
+const normS=s=>String(s||"").toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
+function linkify(txt,box){
+  const re=new RegExp(MAIL_RE.source+"|"+TEL_RE.source,"gi");let last=0,m;
+  const txtOk=t=>!/^[\s·,;\/\-]*$/.test(t);
+  while((m=re.exec(txt))){if(m.index>last&&txtOk(txt.slice(last,m.index)))box.append(txt.slice(last,m.index).trim());const v=m[0];
+    mk("a",{href:v.includes("@")?"mailto:"+v:"tel:"+v.replace(/[^\d+]/g,""),text:v,class:v.includes("@")?"mailto":"tel"},box);last=m.index+v.length}
+  if(last<txt.length&&txtOk(txt.slice(last)))box.append(txt.slice(last).trim());
+}
+let ANN=null,annSec=-1;
+async function annLoad(){
+  if(!LIVE){ANN=LS.get(".annu");return}
+  try{const r=await rpc("portail_annuaire_lire");ANN=r&&r.sections?r:null;LS.set(".annu",ANN)}
+  catch(e){ANN=LS.get(".annu");if(ANN)toast("Hors connexion : dernière version connue")}
+}
+function annPdfUrl(){const u=String((D.annuaire||{}).pdf||"").trim();if(!/^https:\/\//.test(u))return "";return /\/s\/[A-Za-z0-9]+\/?$/.test(u)?u.replace(/\/?$/,"/download"):u}
+function renderAnn(){
+  const pdf=annPdfUrl();$("annPdf").hidden=!pdf;if(pdf)$("annPdf").href=pdf;
+  $("annAdmin").hidden=!isAdmin();
+  $("annMaj").textContent=ANN?"Mis à jour le "+new Date(ANN.le).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})+(ANN.source?" · "+ANN.source:""):"";
+  const chips=$("annChips");chips.textContent="";$("annEmpty").hidden=!!ANN;$("annQ").hidden=!ANN;chips.hidden=!ANN;
+  const L=$("annList");L.textContent="";if(!ANN)return;
+  [["Tout",-1],...ANN.sections.map((s,i)=>[s.title,i])].forEach(([t,i])=>{const b=mk("button",{type:"button",text:t,"aria-pressed":String(i===annSec)},chips);b.onclick=()=>{annSec=i;renderAnn()}});
+  const q=normS($("annQ").value.trim());let n=0;
+  ANN.sections.forEach((s,si)=>{if(annSec>=0&&si!==annSec)return;
+    const contact=s.cols.map(c=>ANN_CONTACT.test(c));const nameI=Math.max(0,s.cols.findIndex(c=>/nom|repr[ée]sentant/i.test(c)));
+    const commun=s.cols.map((c,i)=>contact[i]&&s.rows.length>1&&s.rows.every(r=>r[i]&&r[i]===s.rows[0][i]));
+    const rows=s.rows.filter(r=>!q||normS(r.join(" ")+" "+s.title).includes(q));if(!rows.length)return;
+    const h=mk("h3",{class:"annH",text:s.title},L);
+    s.cols.forEach((c,i)=>{if(commun[i]){const p=mk("p",{class:"note annCommun"},L);p.append(c+" : ");linkify(s.rows[0][i],p)}});
+    rows.forEach(r=>{n++;const card=mk("div",{class:"card annCard"},L);
+      mk("b",{class:"annT",text:(r[nameI]||"").replace(/\n/g," ")||"—"},card);
+      const sub=s.cols.map((c,i)=>i!==nameI&&!contact[i]&&r[i]?r[i].replace(/\n/g," "):"").filter(Boolean).join(" · ");if(sub)mk("span",{class:"annS",text:sub},card);
+      s.cols.forEach((c,i)=>{if(!contact[i]||commun[i]||!r[i])return;const d=mk("div",{class:"annC"},card);mk("small",{text:c},d);const v=mk("span",{},d);linkify(r[i],v)})});
+  });
+  $("annNone").hidden=!ANN||n>0;
+}
+$("annQ").oninput=renderAnn;
+$("annFile").onchange=async ev=>{
+  const f=ev.target.files[0];ev.target.value="";if(!f)return;
+  let a;try{a=await lireAnnuaire(f)}catch(e){toast(e.message||"Lecture impossible");return}
+  const nb=a.sections.reduce((t,s)=>t+s.rows.length,0);
+  if(LIVE){try{await rpc("portail_annuaire_maj",{p_data:a})}catch(e){toast("Enregistrement refusé : "+errTxt(e));return}}
+  ANN=a;LS.set(".annu",a);annSec=-1;renderAnn();toast("Annuaire mis à jour : "+a.sections.length+" rubriques, "+nb+" lignes");
+};
 
 /* Signature */
 const LOGO_URL=()=>new URL("logo.png",location.href).href;
@@ -544,7 +668,7 @@ function setInit(){
   $("stProfile").hidden=LIVE;$("stReset").hidden=LIVE;themeSeg();
   $("stWho").textContent=LIVE&&ME?"Connecté : "+(ME.nom||ME.email)+(ME.admin?" (administrateur)":""):"Mode démo";
   $("stName").value=draft.profile.name;$("stRole").value=draft.profile.role;
-    $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;
+    $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;$("stAnnPdf").value=(draft.annuaire||{}).pdf||"";
   listEditor($("stCals"),draft.cals,[["name","Nom"],["url","Code d'intégration ou lien public","area"]]);
   listEditor($("stFaq"),draft.faq,[["q","Question"],["a","Réponse","area"],["tag","Thème"]]);
   listEditor($("stLinks"),draft.links,[["name","Nom"],["desc","Sous-titre"],["url","Adresse","url"]]);
@@ -556,6 +680,7 @@ $("stSave").onclick=async()=>{
   draft.profile.name=$("stName").value.trim()||"Prénom Nom";draft.profile.role=$("stRole").value.trim();
   draft.mail={url:$("stMail").value.trim()||DEFAULTS.mail.url,server:$("stMailSrv").value.trim()};
   draft.cloud={url:$("stCloud").value.trim()||DEFAULTS.cloud.url};
+  draft.annuaire={pdf:$("stAnnPdf").value.trim()};if(draft.annuaire.pdf&&!/^https:\/\//.test(draft.annuaire.pdf)){toast("Le lien du PDF doit commencer par https://");return}
   draft.cals=draft.cals.filter(c=>c.name||c.url);draft.faq=draft.faq.filter(f=>f.q);draft.links=draft.links.filter(l=>l.url);
   const bad=draft.cals.find(c=>c.url&&!calEmbedUrl(c.url));if(bad){toast("Lien d'agenda non reconnu : "+(bad.name||"?"));return}
   if(LIVE){const data={};SHARED.forEach(k=>data[k]=draft[k]);
@@ -616,7 +741,7 @@ $("lgForm").onsubmit=async e=>{e.preventDefault();const c=normCode($("lgCode").v
   if(LIVE){LS.set(".code",c);await loadLive(true);b.disabled=false;if(!ME)return}
   else{b.disabled=false;LS.set(".session",{at:Date.now()})}
   $("lgCode").value="";toast("Bienvenue !");location.hash="#/";route()};
-$("stOut").onclick=()=>{LS.set(".code",null);LS.set(".cache",null);LS.set(".session",null);ME=null;location.hash="#/";route()};
+$("stOut").onclick=()=>{LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".session",null);ME=null;location.hash="#/";route()};
 
 /* ---------- Installation (Android : bouton ; iPhone : explication) ---------- */
 let deferred=null;

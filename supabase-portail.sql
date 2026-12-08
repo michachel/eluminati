@@ -267,6 +267,38 @@ begin
   return 'ok';
 end $$;
 
+-- 3 bis) Annuaire (v1.4.0) : contenu du fichier Word importé par un admin, lisible seulement avec un code d'élu
+create table if not exists public.portail_annuaire (
+  id         int primary key default 1 check (id = 1),
+  data       jsonb,
+  updated_at timestamptz not null default now(),
+  updated_by text
+);
+alter table public.portail_annuaire enable row level security;
+revoke all on public.portail_annuaire from anon, authenticated;
+
+create or replace function public.portail_annuaire_lire(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code);
+begin
+  if m.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  return (select data from portail_annuaire where id = 1);
+end $$;
+
+create or replace function public.portail_annuaire_maj(p_code text, p_data jsonb) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if jsonb_typeof(p_data) <> 'object' or jsonb_typeof(p_data->'sections') <> 'array' or length(p_data::text) > 500000 then
+    raise exception 'Annuaire invalide'; end if;
+  insert into portail_annuaire(id, data, updated_at, updated_by) values (1, p_data, now(), me.email)
+    on conflict (id) do update set data = excluded.data, updated_at = now(), updated_by = excluded.updated_by;
+  return 'ok';
+end $$;
+revoke all on function public.portail_annuaire_lire(text), public.portail_annuaire_maj(text, jsonb) from public;
+grant execute on function public.portail_annuaire_lire(text), public.portail_annuaire_maj(text, jsonb) to anon, authenticated;
+
 -- 4) Droits : l'appli (clé publique) n'a accès qu'à ces fonctions-là
 revoke all on function public.portail_norm(text), public.portail_hash(text), public.portail_ip(), public.portail_nouveau_code(),
   public.portail_qui(text), public.portail_admin(text), public.portail_campagne_en_cours(), public.portail_nb_campagnes() from public, anon, authenticated;
