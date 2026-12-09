@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+2.3.5 — 9 décembre 2026
+- Liaison Nextcloud (bug signalé par Bruno : on lui redemandait de relier) : le mot de passe d'application n'est accepté par Nextcloud qu'avec l'identifiant tapé à la connexion (loginName, souvent l'adresse mail), pas avec l'uid. Le relais garde désormais loginName chiffré avec le mot de passe ; un 401 isolé ne délie plus (revérification) ; la page Nextcloud relit l'état au serveur. Les comptes reliés avant doivent relier une dernière fois.
+
 2.3.4 — 9 décembre 2026
 - Demande Micha : plus de bandeau. Une seule grande tuile « Prochain événement » (affiche, titre, date), non cliquable, sur 2 lignes dans la dernière colonne (lignes 2-3), grille en placement dense. Prochain = premier événement qui commence aujourd'hui ou après.
 

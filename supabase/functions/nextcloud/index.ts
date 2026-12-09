@@ -48,11 +48,26 @@ async function dechiffrer(s: string) {
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await cle(), unb64(c)));
 }
 
+// Identifiant de connexion de chaque compte (uid -> loginName). Nextcloud n'accepte un mot de passe d'application
+// qu'avec l'identifiant tapé à la connexion (souvent l'adresse mail), pas avec l'identifiant interne (uid).
+const LOGINS = new Map<string, string>();
+async function secretDe(moi: any): Promise<string> {
+  const s = await dechiffrer(moi.secret);
+  try { const o = JSON.parse(s); if (o && typeof o.p === "string") { LOGINS.set(moi.login, o.l || moi.login); return o.p; } } catch (_) { /* ancien format : mot de passe seul */ }
+  return s;
+}
+// Un 401 isolé (Nextcloud limite parfois les essais) ne doit pas délier : on revérifie l'accès avant.
+async function vraimentRefuse(uid: string, pass: string) {
+  const r = await nc("/ocs/v2.php/cloud/user?format=json", uid, pass);
+  return r.status === 401;
+}
+
 async function nc(path: string, login: string, pass: string, init: RequestInit = {}) {
+  const user = LOGINS.get(login) || login;
   return fetch(NC() + path, {
     ...init,
     headers: {
-      Authorization: "Basic " + btoa(unescape(encodeURIComponent(login + ":" + pass))),
+      Authorization: "Basic " + btoa(unescape(encodeURIComponent(user + ":" + pass))),
       "OCS-APIRequest": "true", Accept: "application/json", "User-Agent": UA, ...(init.headers || {}),
     },
   });
@@ -204,13 +219,13 @@ export async function handle(req: Request): Promise<Response> {
       let uid = d.loginName;
       const u = await nc("/ocs/v2.php/cloud/user?format=json", d.loginName, d.appPassword);
       if (u.ok) uid = (await u.json())?.ocs?.data?.id || uid;
-      await rpc("portail_nc_lier", { p_email: moi.email, p_login: uid, p_secret: await chiffrer(d.appPassword) }, ip);
+      await rpc("portail_nc_lier", { p_email: moi.email, p_login: uid, p_secret: await chiffrer(JSON.stringify({ p: d.appPassword, l: d.loginName })) }, ip);
       return json({ lie: true, login: uid });
     }
 
     if (a === "delier") {
       if (moi.login && moi.secret) {
-        try { await nc("/ocs/v2.php/core/apppassword", moi.login, await dechiffrer(moi.secret), { method: "DELETE" }); } catch (_) { /* déjà révoqué */ }
+        try { await nc("/ocs/v2.php/core/apppassword", moi.login, await secretDe(moi), { method: "DELETE" }); } catch (_) { /* déjà révoqué */ }
       }
       await rpc("portail_nc_delier", { p_email: moi.email }, ip);
       return json({ lie: false });
@@ -220,7 +235,7 @@ export async function handle(req: Request): Promise<Response> {
       if (!moi.login) return json({ erreur: "NON_LIE" }, 403);
       const dossier = normDossier(moi.aides);
       if (!dossier) return json({ erreur: "Le dossier des aides n'est pas encore réglé (Réglages > Liaison Nextcloud)" }, 400);
-      const pass = await dechiffrer(moi.secret);
+      const pass = await secretDe(moi);
       try {
         if (a === "aides") return json({ aides: await aides(moi.login, pass, dossier), lien: NC() + "/index.php/apps/files/?dir=/" + encPath(dossier) });
         // fiche : renvoie un fichier (note .md, image, PDF, Word) SITUÉ DANS le dossier des aides
@@ -236,7 +251,8 @@ export async function handle(req: Request): Promise<Response> {
           docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
         return new Response(r.body, { headers: { ...CORS, "Content-Type": types[ext] || "application/octet-stream", "Cache-Control": "private, max-age=300" } });
       } catch (e) {
-        if ((e as Error).message === "NC_REFUSE") { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "NON_LIE" }, 403); }
+        if ((e as Error).message === "NC_REFUSE" && await vraimentRefuse(moi.login, pass)) { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "NON_LIE" }, 403); }
+        if ((e as Error).message === "NC_REFUSE") return json({ erreur: "Nextcloud refuse l'accès pour le moment, réessayez dans une minute" }, 503);
         throw e;
       }
     }
@@ -245,19 +261,22 @@ export async function handle(req: Request): Promise<Response> {
       if (!moi.login) return json({ erreur: "NON_LIE" }, 403);
       const f = normDossier(moi.affichage);
       if (!f || !/\.xlsx$/i.test(f)) return json({ erreur: "Le fichier du planning d'affichage n'est pas encore réglé (Réglages > Liaison Nextcloud)" }, 400);
-      const r = await nc(davBase(moi.login) + "/" + encPath(f), moi.login, await dechiffrer(moi.secret));
-      if (r.status === 401) { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "NON_LIE" }, 403); }
+      const pass = await secretDe(moi);
+      const r = await nc(davBase(moi.login) + "/" + encPath(f), moi.login, pass);
+      if (r.status === 401 && await vraimentRefuse(moi.login, pass)) { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "NON_LIE" }, 403); }
       if (!r.ok) return json({ erreur: "Planning introuvable dans votre Nextcloud (" + r.status + ")" }, 404);
       return new Response(r.body, { headers: { ...CORS, "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" } });
     }
 
     if (a === "deck") {
       if (!moi.login) return json({ erreur: "NON_LIE" }, 403);
-      const r = await deck(moi.login, await dechiffrer(moi.secret));
-      if (r.erreur === "NC_REFUSE") { // mot de passe d'application révoqué dans Nextcloud
+      const pass = await secretDe(moi);
+      const r = await deck(moi.login, pass);
+      if (r.erreur === "NC_REFUSE" && await vraimentRefuse(moi.login, pass)) { // mot de passe d'application révoqué dans Nextcloud
         await rpc("portail_nc_delier", { p_email: moi.email }, ip);
         return json({ erreur: "NON_LIE" }, 403);
       }
+      if (r.erreur === "NC_REFUSE") return json({ erreur: "Nextcloud refuse l'accès pour le moment, réessayez dans une minute" }, 503);
       return json(r);
     }
     return json({ erreur: "Action inconnue" }, 400);

@@ -796,7 +796,7 @@ function route(){
   else if(v==="aides"){if(!ncActif()){location.hash="#/";return}if(!NC.lie){location.replace("#/faq");return}show("aides","FAQ");renderAides(true)}
   else if(v==="deck"&&p[1]){if(!ncActif()){location.hash="#/";return}show("dkcard","Mes objectifs");dkCarte(p[1])}
   else if(v==="deck"){if(!ncActif()){location.hash="#/";return}show("deck","Mes objectifs");renderDeck(!DK||!dkCharge)}
-  else if(v==="cloud"){show("cloud","Nextcloud");ncRender();$("cloudGo").href=D.cloud.url;$("cloudHost").textContent=D.cloud.url.replace(/^https?:\/\//,"")}
+  else if(v==="cloud"){show("cloud","Nextcloud");ncRender();ncRelire();$("cloudGo").href=D.cloud.url;$("cloudHost").textContent=D.cloud.url.replace(/^https?:\/\//,"")}
   else if(v==="agenda"){const i=Math.min(+p[1]||0,D.cals.length-1);show("agenda",D.cals[i]?.name||"Agendas");renderCal(i)}
   else if(v==="annuaire"){show("annuaire","Annuaire");renderAnn();annLoad().then(()=>{if(location.hash.startsWith("#/annuaire"))renderAnn()})}
   else if(v==="faq"){if(ncActif()&&(D.aides||{}).dossier&&NC.lie){location.replace("#/aides");return}show("faq","FAQ");$("faqNc").hidden=!(ncActif()&&(D.aides||{}).dossier&&!NC.lie);renderFaq()}
@@ -984,6 +984,8 @@ function ncRender(){
     "Connectez-vous une fois sur la vraie page Nextcloud et autorisez Élu'minati. Votre mot de passe Nextcloud n'est jamais donné à l'appli : Nextcloud lui crée un accès à part, que vous pouvez retirer quand vous voulez (Nextcloud, Paramètres, Sécurité)."+(ncBloque()?" Tant que ce n'est pas fait, les agendas et le PDF de l'annuaire restent fermés.":"");
   $("ncLier").hidden=NC.lie||!!ncPoll;$("ncWait").hidden=!ncPoll;$("ncDelier").hidden=!NC.lie;
 }
+/* L'appli croit ne pas être reliée (liaison finie pendant que l'appli dormait, autre téléphone…) : on redemande au serveur */
+async function ncRelire(){if(!ncActif()||NC.lie||ncPoll)return;try{const d=await ncCall("etat");if(d.lie){NC={lie:true,login:d.login};ncCache();ncRender();tiles()}}catch(e){}}
 function ncStop(){clearInterval(ncPoll);ncPoll=null;ncRender()}
 async function ncSuivi(){
   if(Date.now()>ncFin){ncStop();toast("Délai dépassé : recommencez");return}
