@@ -1191,8 +1191,9 @@ function evQuand(e){if(!e.debut)return "";const a=new Date(e.debut),b=new Date(e
   const h=d=>d.getHours()||d.getMinutes()?d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}).replace(":","h"):"";
   if(a.toDateString()===b.toDateString())return j(a)+(h(a)?" · "+h(a)+(h(b)&&b>a?" à "+h(b):""):"");
   return "Du "+a.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})+" au "+b.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})}
-function evBadge(e){const a=new Date(e.debut),b=new Date(e.fin||e.debut),now=new Date();const auj=a<=now&&b>=now||a.toDateString()===now.toDateString();
-  const dem=new Date(now.getTime()+864e5).toDateString()===a.toDateString();return auj?"Aujourd'hui":dem?"Demain":""}
+function evBadge(e){const a=new Date(e.debut),b=new Date(e.fin||e.debut),now=new Date();
+  if(a.toDateString()===now.toDateString())return "Aujourd'hui";if(a<now&&b>=now)return "En cours · jusqu'au "+b.getDate()+" "+b.toLocaleDateString("fr-FR",{month:"short"}).replace(".","");
+  return new Date(now.getTime()+864e5).toDateString()===a.toDateString()?"Demain":""}
 function renderEvts(){const W=$("evW"),S=$("evS");const L=(EVTS&&EVTS.evenements)||[];W.hidden=!LIVE||!L.length;if(W.hidden)return;S.textContent="";
   L.forEach((e,i)=>{const a=mk("a",e.lien?{class:"evC",href:e.lien,target:"_blank",rel:"noopener"}:{class:"evC",href:"#/evt/"+encodeURIComponent(e.id)},S);const im=mk("div",{class:"evI"},a);a.style.setProperty("--h",String((i*47)%360));
     if(e.image){const g=mk("img",{src:e.image,alt:"",loading:"lazy",referrerpolicy:"no-referrer"},im);g.onerror=()=>{g.remove();im.classList.add("vide")}}else im.classList.add("vide");

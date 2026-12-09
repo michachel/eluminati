@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+2.3.3 — 9 décembre 2026
+- Lecture directe IntraMuros confirmée par Micha (affiches OK). Événement déjà commencé : « En cours · jusqu'au … » au lieu de « Aujourd'hui ».
+
 2.3.2 — 9 décembre 2026
 - IntraMuros refuse les serveurs Supabase (403 Forbidden) : les événements sont lus directement depuis le téléphone (adresse publique du widget), le relais reste en secours. Page IntraMuros (admins) : ligne d'état (nombre d'événements, affiches, liens, champs reçus).
 
