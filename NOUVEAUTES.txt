@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+2.3.2 — 9 décembre 2026
+- IntraMuros refuse les serveurs Supabase (403 Forbidden) : les événements sont lus directement depuis le téléphone (adresse publique du widget), le relais reste en secours. Page IntraMuros (admins) : ligne d'état (nombre d'événements, affiches, liens, champs reçus).
+
 2.3.1 — 9 décembre 2026
 - Bandeau des événements déplacé en bas de l'accueil ; une affiche ouvre l'événement sur IntraMuros (page détail seulement si IntraMuros ne donne pas de lien). Relais : en-têtes du widget + journaux d'erreur.
 

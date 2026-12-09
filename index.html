@@ -1180,6 +1180,9 @@ function renderOutil(id){const o=OUTILS[id],B=$("otBtns");B.textContent="";$("ot
     mk("span",{class:"otI",html:svg(I[b.ic]||I.link)},a);const t=mk("span",{class:"otT"},a);mk("b",{text:b.t},t);mk("small",{text:b.href?b.s:"Adresse à régler : Réglages, « Outils de la mairie »"},t);
     mk("span",{class:"otG","aria-hidden":"true",text:b.href?"↗":"⚙"},a)});
   if(!B.children.length)mk("p",{class:"note",text:"Pas encore disponible."},B);
+  if(id==="intramuros"&&isAdmin()){const n=((EVTS&&EVTS.evenements)||[]);const p=mk("p",{class:"note",style:"overflow-wrap:anywhere"},B);
+    p.textContent="Admin · bandeau de l'accueil : "+n.length+" événement(s) à venir, "+n.filter(e=>e.image).length+" avec affiche, "+n.filter(e=>e.lien).length+" avec lien. "+
+      (IM_INFO?(IM_INFO.ok?"Lecture directe OK ("+IM_INFO.n+" reçus). Champs : "+IM_INFO.cles:"Lecture directe impossible : "+IM_INFO.err):"Rouvrez l'accueil pour relire IntraMuros.")}
 }
 
 /* Événements IntraMuros de Cépet (relais Supabase « intramuros », données publiques) : bandeau d'affiches sur l'accueil */
@@ -1197,9 +1200,24 @@ function renderEvts(){const W=$("evW"),S=$("evS");const L=(EVTS&&EVTS.evenements
     if(e.debut){const d=new Date(e.debut);const dt=mk("span",{class:"evDt"},im);mk("b",{text:String(d.getDate())},dt);mk("small",{text:d.toLocaleDateString("fr-FR",{month:"short"}).replace(".","")},dt)}
     const bd=e.debut?evBadge(e):"";if(bd)mk("span",{class:"evB",text:bd},im);
     mk("span",{class:"evT",text:e.titre},a)})}
-async function evts(){renderEvts();if(!LIVE||Date.now()-evtsLe<10*60e3)return;evtsLe=Date.now();
-  try{const r=await fetch(CFG.supabaseUrl+"/functions/v1/intramuros",{headers:{apikey:CFG.supabaseAnonKey,Authorization:"Bearer "+CFG.supabaseAnonKey}});const d=await r.json();
-    if(d&&Array.isArray(d.evenements)){EVTS=d;LS.set(".evts",d);if(location.hash===""||location.hash==="#/")renderEvts()}}catch(e){}}
+/* IntraMuros refuse les serveurs (403) : on lit l'adresse publique du widget officiel directement depuis le téléphone,
+   le relais ne sert qu'en secours. Cépet = city-id 5448, agglo-id 614 (code du widget). */
+const IM_API="https://api.appli-intramuros.com/_public/events/?city-id=5448&agglo-id=614&source=widget";
+const imTxt=h=>String(h||"").replace(/<\s*br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h\d)>/gi,"\n").replace(/<[^>]*>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&#39;|&apos;|&rsquo;/g,"’").replace(/&quot;/g,'"').replace(/[ \t]+/g," ").replace(/ *\n */g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+const imHttps=v=>{try{const u=new URL(String(v));return u.protocol==="https:"?u.href:null}catch(e){return null}};
+function imAffiche(e){for(const k of["image","image_url","picture","photo","cover","thumbnail","illustration","poster","media","visual"]){const v=e&&e[k];const u=imHttps(v&&typeof v==="object"?(v.url||v.src||v.large||v.medium||v.original):v);if(u)return u}
+  for(const k of["images","pictures","photos","medias","attachments"]){const a=e&&e[k];if(Array.isArray(a)&&a.length){const v=a[0];const u=imHttps(typeof v==="object"?(v.url||v.src||v.image||v.file):v);if(u)return u}}return null}
+function imNorm(rep){const brut=Array.isArray(rep)?rep:(rep&&(rep.results||rep.data||rep.events))||[];const lim=Date.now()-12*3600e3;
+  return brut.map(e=>{const debut=e.start_date||e.date||null,fin=e.end_date||debut;return{id:String(e.id),titre:imTxt(e.title).slice(0,160)||"Événement",texte:imTxt(e.description).slice(0,1500),debut,fin,
+    lieu:imTxt(e.address_label||e.place||"").slice(0,160),image:imAffiche(e),lien:imHttps(e.url)||imHttps(e.link)||imHttps(e.share_url)||imHttps(e.web_url)}})
+    .filter(e=>e.id&&e.id!=="undefined"&&(!e.fin||Date.parse(e.fin)>=lim)).sort((a,b)=>String(a.debut||"9").localeCompare(String(b.debut||"9"))).slice(0,15)}
+let IM_INFO=null; // pour les admins : ce qu'IntraMuros a renvoyé (affiché sur la page IntraMuros)
+async function evts(){renderEvts();if(!LIVE||Date.now()-evtsLe<10*60e3)return;evtsLe=Date.now();let d=null;
+  try{const r=await fetch(IM_API,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error("HTTP "+r.status);const rep=await r.json();const b=Array.isArray(rep)?rep:(rep&&(rep.results||rep.data||rep.events))||[];
+    IM_INFO={ok:true,n:b.length,cles:(b[0]?Object.keys(b[0]):Object.keys(rep||{})).join(", ")};d={commune:"Cépet",evenements:imNorm(rep)}}
+  catch(e){IM_INFO={ok:false,err:String(e.message||e)};
+    try{const r=await fetch(CFG.supabaseUrl+"/functions/v1/intramuros",{headers:{apikey:CFG.supabaseAnonKey,Authorization:"Bearer "+CFG.supabaseAnonKey}});d=await r.json()}catch(e2){}}
+  if(d&&Array.isArray(d.evenements)){EVTS=d;LS.set(".evts",d);if(location.hash===""||location.hash==="#/")renderEvts()}}
 function renderEvt(id){const B=$("evD");B.textContent="";const e=((EVTS&&EVTS.evenements)||[]).find(x=>x.id===decodeURIComponent(id||""));
   if(!e){mk("p",{class:"note",text:"Événement introuvable : il est peut-être passé."},B);return}
   if(e.image)mk("img",{class:"evPoster",src:e.image,alt:"Affiche : "+e.titre,referrerpolicy:"no-referrer"},B);
