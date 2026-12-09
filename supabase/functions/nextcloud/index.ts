@@ -72,9 +72,14 @@ async function deck(uid: string, pass: string) {
       if (c.archived || c.deletedAt) continue;
       if (!(c.assignedUsers || []).some((a: any) => (a.participant?.uid || a.participant) === uid)) continue;
       cartes.push({
-        id: c.id, titre: c.title, description: String(c.description || "").slice(0, 400),
-        echeance: c.duedate || null, fait: !!c.done, colonne: st.title, tableau: b.title, couleur: b.color || "",
-        etiquettes: (c.labels || []).map((l: any) => l.title), lien: NC() + "/index.php/apps/deck/#/board/" + b.id + "/card/" + c.id,
+        id: c.id, titre: c.title, description: String(c.description || "").slice(0, 8000),
+        echeance: c.duedate || null, fait: !!c.done, colonne: st.title, tableau: b.title, tableauId: b.id, couleur: b.color || "",
+        etiquettes: (c.labels || []).map((l: any) => l.title),
+        labels: (c.labels || []).map((l: any) => ({ t: l.title, c: l.color || "" })),
+        personnes: (c.assignedUsers || []).map((a: any) => a.participant?.displayname || a.participant?.uid || "").filter(Boolean),
+        modifie: c.lastModified ? new Date(c.lastModified * 1000).toISOString() : null,
+        commentaires: c.commentsCount || 0, pieces: c.attachmentCount || 0,
+        lien: NC() + "/index.php/apps/deck/#/board/" + b.id + "/card/" + c.id,
       });
     }
   }));

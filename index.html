@@ -137,6 +137,17 @@ button.av::after{content:"📷";position:absolute;right:-2px;bottom:-2px;font-si
 .dkMeta{display:flex;gap:6px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
 .dkMeta span{background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:999px;padding:2px 8px}
 .dkMeta .retard{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);font-weight:700}
+.dkTab{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.dkTab>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:14px;cursor:pointer;border-left:6px solid var(--dkc,var(--accent))}
+.dkTab>summary::-webkit-details-marker{display:none}
+.dkTab>summary b{flex:1;font-family:var(--display);font-size:1.05rem}
+.dkTab>summary::after{content:"▾";transition:transform .2s;color:var(--muted)}.dkTab[open]>summary::after{transform:rotate(180deg)}
+.dkBadges{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.dkN{font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 8px;background:color-mix(in srgb,var(--ink) 8%,transparent)}.dkN.retard{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.dkCs{display:flex;flex-direction:column;gap:8px;padding:0 10px 10px}
+.dkFull{border-left:6px solid var(--dkc,var(--accent));gap:8px}.dkFil{color:var(--muted);font-weight:600}
+.dkTitre{margin:0;font-family:var(--display);font-size:1.3rem}.dkTitre.fait{text-decoration:line-through;color:var(--muted)}
+.dkDesc{margin-top:4px}
 .dkD{font-size:.85rem;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
 .tile.lock{opacity:.75}
 .mtab{width:100%;border-collapse:collapse;font-size:.88rem}.mtab th,.mtab td{text-align:left;padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}.mtab th{font-weight:600;width:42%}
@@ -184,6 +195,13 @@ button.av::after{content:"📷";position:absolute;right:-2px;bottom:-2px;font-si
 .afHead{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--accent),#0f5f8a);color:#fff;border-radius:18px;padding:12px 10px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
 .afArrow{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:2rem;line-height:1;font-weight:700;display:grid;place-items:center;padding-bottom:4px}
 .afArrow:disabled{opacity:.35}.afArrow:active{transform:scale(.94)}
+.afSemW{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:4px;border-radius:12px}.afSemW:active{background:rgba(255,255,255,.12)}
+.afQL{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}.afCh{font-size:.75rem;font-weight:700;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:0 8px}
+.afGrille{display:flex;flex-direction:column;gap:6px}.afGrille h4{margin:6px 0 0;font-family:var(--display)}
+.afGTop{display:flex;gap:8px;flex-wrap:wrap}
+.afGM{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.afGM button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:12px 4px;font:inherit;font-weight:600;cursor:pointer;text-transform:capitalize}
+.afGM button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}.afGM button.now{box-shadow:inset 0 0 0 2px #e8590c}
 .afSemW{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;min-width:0}
 .afSemW b{font-family:var(--display);font-size:1.35rem;line-height:1.15}
 .afMois{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
@@ -205,7 +223,10 @@ button.av::after{content:"📷";position:absolute;right:-2px;bottom:-2px;font-si
 .afCtl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .afCtl button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.2rem;font-weight:700}
 .afAttr{position:absolute;left:6px;bottom:4px;font-size:.65rem;background:rgba(255,255,255,.8);color:#333;padding:1px 5px;border-radius:4px}
-.afPin{cursor:pointer}.afPin.sel path{stroke:#000;stroke-width:4}
+.afRose{display:grid;grid-template-columns:repeat(3,52px);gap:6px;justify-content:center;margin-top:6px}
+.afRose button{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.4rem;cursor:pointer}
+.afRose button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.afPin{cursor:pointer}.afPin.sel path.afBody{stroke:#000;stroke-width:4}
 .afP{gap:6px;padding:12px 14px;cursor:pointer}.afP.sel{outline:2px solid var(--accent)}
 .afPH{display:flex;gap:10px;align-items:center}.afCode{color:#fff;font-weight:800;border-radius:8px;padding:3px 8px;font-size:.85rem}
 .afLieu{display:flex;flex-direction:column;font-size:.85rem;color:var(--muted);line-height:1.3}.afLieu b{color:var(--ink);font-size:.9rem}
@@ -229,6 +250,12 @@ details.q .a{padding:0 14px 14px 38px;white-space:pre-line}
 .mini{min-height:38px;padding:6px 10px;font-size:.88rem}
 .mb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;border-top:1px solid var(--line);padding-top:10px}
 .mb b{overflow-wrap:anywhere}.mb .note{grid-column:1/-1;overflow-wrap:anywhere;margin-top:-4px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:.88rem;margin:-2px 0 8px}
+.sgCols{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sgCols button{width:40px;height:40px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.sgCols button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.sgCols input[type=color]{width:40px;height:40px;border:0;border-radius:50%;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);padding:4px;cursor:pointer}
+.sgCols input[type=color]::-webkit-color-swatch-wrapper{padding:0}.sgCols input[type=color]::-webkit-color-swatch{border:2px solid #fff;border-radius:50%}.sgCols input[type=color]::-moz-color-swatch{border:2px solid #fff;border-radius:50%}
 .mb label.chk{display:flex;gap:6px;align-items:center;font-size:.88rem}
 .mb input[type=text]{grid-column:1/-1}
 .mb .codebox{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-radius:12px;padding:12px}
@@ -383,9 +410,10 @@ body.live .demo{display:none}
     <section class="view" id="v-affichage" hidden>
       <div class="afHead">
         <button class="afArrow" id="afPrev" type="button" aria-label="Semaine précédente">‹</button>
-        <div class="afSemW"><span id="afMois" class="afMois"></span><b id="afSem"></b><span id="afQuand" class="afQuand"></span></div>
+        <button class="afSemW" id="afPick" type="button" aria-expanded="false" aria-controls="afGrille" aria-label="Choisir un mois"><span id="afMois" class="afMois"></span><b id="afSem"></b><span class="afQL"><span id="afQuand" class="afQuand"></span><span class="afCh">Changer ▾</span></span></button>
         <button class="afArrow" id="afNext" type="button" aria-label="Semaine suivante">›</button>
       </div>
+      <div class="afGrille card" id="afGrille" hidden></div>
       <div class="afStrip" id="afStrip" role="listbox" aria-label="Choisir une semaine"></div>
       <div class="afMapW"><div id="afMap" class="afMap"></div>
         <div class="afCtl"><button type="button" id="afPlus" aria-label="Zoomer">+</button><button type="button" id="afMoins" aria-label="Dézoomer">−</button><button type="button" id="afCadre" aria-label="Recadrer">⤢</button></div>
@@ -429,6 +457,12 @@ body.live .demo{display:none}
       <a class="btn block" id="dkOpen" target="_blank" rel="noopener">Ouvrir Deck dans Nextcloud</a>
     </section>
 
+    <section class="view" id="v-dkcard" hidden>
+      <div id="dkcBody" class="view" style="gap:10px"></div>
+      <a class="btn primary block" id="dkcGo" target="_blank" rel="noopener">Modifier dans Nextcloud</a>
+      <a class="btn block" href="#/deck">← Toutes mes cartes</a>
+    </section>
+
     <!-- ANNUAIRE -->
     <section class="view" id="v-annuaire" hidden>
       <a class="btn primary block" id="annPdf" target="_blank" rel="noopener" hidden>Télécharger l'annuaire (PDF)</a>
@@ -457,6 +491,7 @@ body.live .demo{display:none}
         <label class="f">Téléphone<input type="tel" id="sgTel" autocomplete="tel"></label>
         <label class="f">Adresse mail<input type="email" id="sgMail" autocomplete="email"></label>
       </div>
+      <div class="card"><h3>Couleur</h3><div class="sgCols" id="sgCols"></div><p class="note">Bleu Cépet par défaut. Le rond arc-en-ciel permet de choisir n'importe quelle couleur.</p></div>
       <div class="sigprev" id="sgPrev"></div>
       <div class="row">
         <button class="btn primary" id="sgCopy" type="button">Copier la signature</button>
@@ -465,7 +500,13 @@ body.live .demo{display:none}
       <div class="card"><h3>Où la coller ?</h3>
         <ol class="steps"><li><b>Webmail OVH</b> : Paramètres, puis Signatures, puis collez.</li>
         <li><b>Thunderbird</b> : Paramètres des comptes, cochez « Utiliser HTML », collez le code HTML.</li>
-        <li><b>iPhone</b> : Réglages, Mail, Signature, puis collez (le blason n'y apparaît pas toujours).</li></ol></div>
+        <li><b>iPhone</b> : Réglages, Mail, Signature, puis collez (le blason n'y apparaît pas toujours).</li></ol>
+        <p class="note">« Copier la signature » copie le texte mis en forme avec le blason (l'image est chargée depuis Élu'minati), pas une simple image : on peut donc cliquer sur l'adresse mail. Si la messagerie n'accepte que du texte, elle garde seulement le texte.</p></div>
+    </section>
+
+    <!-- OUTIL WEB DE LA MAIRIE -->
+    <section class="view" id="v-outil" hidden>
+      <div class="card"><p class="note" id="otTxt"></p><div id="otBtns" class="view" style="gap:10px"></div></div>
     </section>
 
     <!-- LIEN PERSONNALISÉ -->
@@ -533,6 +574,14 @@ body.live .demo{display:none}
         <button class="btn mini" id="stFaqAdd" type="button">+ Ajouter une question</button>
       </div>
       <div class="card adminOnly">
+        <h3>Outils de la mairie (administrateur)</h3>
+        <p class="note">Une tuile par outil. Laissez vide pour la cacher. Cochez « admins seulement » pour la réserver aux administrateurs d'Élu'minati.</p>
+        <label class="f">Site de la mairie<input type="url" id="otSite" placeholder="https://www.cepet.fr"></label>
+        <label class="f">Administration du site (Ametys)<input type="url" id="otAmetys" placeholder="https://…"></label><label class="chk"><input type="checkbox" id="otAmetysA"> admins seulement</label>
+        <label class="f">Administration IntraMuros<input type="url" id="otIntra" placeholder="https://www.collectivite.fr/cepet-31620/auth"></label><label class="chk"><input type="checkbox" id="otIntraA"> admins seulement</label>
+        <label class="f">Panneau lumineux (Lumiplan)<input type="url" id="otLumi" placeholder="https://…"></label><label class="chk"><input type="checkbox" id="otLumiA"> admins seulement</label>
+      </div>
+      <div class="card adminOnly">
         <h3>Tuiles en plus (administrateur)</h3>
         <p class="note">Pour le « etc. » : site de la mairie, comptes rendus de conseil…</p>
         <div id="stLinks" class="view" style="gap:10px"></div>
@@ -574,8 +623,23 @@ const DEFAULTS={
     {q:"J'ai oublié le mot de passe de ma boîte mail",a:"Prévenez la mairie : le mot de passe est réinitialisé depuis l'espace OVH. Pensez ensuite à le changer sur votre téléphone.",tag:"Mails"},
     {q:"Le portail ne s'ouvre plus",a:"Votre lien personnel a peut-être été changé. Demandez-en un nouveau à la mairie.",tag:"Portail"}
   ],
-  links:[{name:"Site de la mairie",desc:"Actualités de la commune",url:""}]
+  links:[],
+  outils:{site:"https://www.cepet.fr",ametys:"",intramuros:"https://www.collectivite.fr/cepet-31620/auth",lumiplan:"",admin:{ametys:false,intramuros:false,lumiplan:false}}
 };
+/* Outils web de la mairie : une tuile chacun, ouverte sur une page avec le(s) bouton(s) */
+const OUTILS={
+  site:{titre:"Site de la mairie",desc:"Voir et gérer le site",ic:"globe",c:"#0e69bd",
+    texte:"Le site internet de la commune. Le bouton « Gérer le site » ouvre l'espace d'administration Ametys : il faut y avoir un compte.",
+    btn:[["site","Voir le site"],["ametys","Gérer le site (Ametys)"]]},
+  intramuros:{titre:"IntraMuros",desc:"Administration de l'appli",ic:"appli",c:"#e8590c",
+    texte:"L'espace d'administration d'IntraMuros, l'application des habitants : actualités, événements, alertes. Connectez-vous avec votre compte IntraMuros.",
+    btn:[["intramuros","Ouvrir l'administration IntraMuros"]]},
+  lumiplan:{titre:"Panneau lumineux",desc:"Messages du panneau",ic:"ecran",c:"#7048e8",
+    texte:"L'espace Lumiplan pour programmer les messages du panneau lumineux. Connectez-vous avec votre compte Lumiplan.",
+    btn:[["lumiplan","Ouvrir l'espace Lumiplan"]]}
+};
+const outilUrl=k=>{const u=String((D.outils||{})[k]||"").trim();return /^https:\/\//i.test(u)?u:""};
+const outilVisible=id=>{const o=OUTILS[id],adm=((D.outils||{}).admin)||{};const ks=o.btn.map(b=>b[0]).filter(k=>outilUrl(k)&&(!adm[k]||isAdmin()));return ks.length?ks:(isAdmin()?[]:null)};
 /* Mode en ligne (Supabase) si config.js est rempli, sinon mode démo (tout reste sur le téléphone) */
 const CFG=window.PORTAIL_CONFIG||window.FLYERS_CONFIG||{};
 CFG.supabaseUrl=String(CFG.supabaseUrl||"").trim().replace(/\/(rest\/v1)?\/*$/,"");CFG.supabaseAnonKey=String(CFG.supabaseAnonKey||"").trim();
@@ -587,7 +651,7 @@ const sb=LIVE?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{
 if(LIVE){document.body.classList.add("live");Object.assign(DEFAULTS,{faq:[],links:[]});DEFAULTS.profile={name:"",role:"",tel:"",mail:""}}
 const LS={get:k=>{try{return JSON.parse(localStorage.getItem(KEY+k)||"null")}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(KEY+k):localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
 let D,ME=null;
-const SHARED=["flyers","mail","cloud","annuaire","nc","aides","affichage","cals","faq","links"];
+const SHARED=["flyers","mail","cloud","annuaire","nc","aides","affichage","cals","faq","links","outils"];
 function load(){try{D=Object.assign(structuredClone(DEFAULTS),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){D=structuredClone(DEFAULTS)}}
 function save(){
   if(!LIVE){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}return}
@@ -642,6 +706,9 @@ const I={
  news:'<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>',
  aide:'<path d="M4 19.5V5a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2z"/><path d="M6 18h12v3H6a2 2 0 0 1 0-3z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2v.5M12 14.5v.01"/>',
  deck:'<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+ appli:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3M9 7h6M9 10.5h6M9 14h3"/>',
+ ecran:'<rect x="2.5" y="4" width="19" height="11" rx="1.5"/><path d="M6 8h.01M9 8h.01M12 8h.01M15 8h.01M18 8h.01M6 11h.01M9 11h.01M12 11h.01M12 15v6M8 21h8"/>',
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
@@ -660,10 +727,12 @@ function tiles(){
     {id:"sig",title:"Signature",desc:"Pour vos mails",ic:I.sig,c:"#4b6358"}
   ];
   if(ncActif()&&(D.aides||{}).dossier){const f=t.findIndex(x=>x.id==="faq");if(f>-1)t.splice(f,1,{id:NC.lie?"aides":"faq",title:"FAQ",desc:"Comment fait-on… ?",ic:I.faq,c:"#a07a12"})}
-  if(ncActif()&&(D.affichage||{}).fichier)t.splice(5,0,{id:"affichage",title:"Affichage",desc:NC.lie?"Panneaux et affiches":"Relier Nextcloud d'abord",ic:I.affiche,c:"#0b7285",nc:1,need:1});
+  if(ncActif()&&(D.affichage||{}).fichier)t.splice(5,0,{id:"affichage",title:"Affichage sur Cépet",desc:NC.lie?"Panneaux et affiches":"Relier Nextcloud d'abord",ic:I.affiche,c:"#0b7285",nc:1,need:1});
   if(ncActif())t.splice(5,0,{id:"deck",title:"Mes objectifs",desc:NC.lie?"Mes cartes Deck":"Relier Nextcloud d'abord",ic:I.deck,c:"#b5446e",nc:1});
   if(LIVE&&isAdmin())t.push({id:"users",title:"Élus",desc:"Accès et codes (admin)",ic:I.users,c:"#8a3b5c"});
-  D.cals.slice(2).forEach((c,i)=>t.splice(3+i,0,{id:"agenda/"+(i+2),title:c.name||"Agenda",desc:"Agenda",ic:I.cal,c:"#0f7a8a",nc:1}));
+  D.cals.slice(2).forEach((c,i)=>{if(/cong|agent/i.test(c.name||""))return;t.splice(3+i,0,{id:"agenda/"+(i+2),title:c.name||"Agenda",desc:"Agenda",ic:I.cal,c:"#0f7a8a",nc:1})});
+  Object.keys(OUTILS).forEach(id=>{const v=outilVisible(id);if(!v)return;const o=OUTILS[id];
+    const f=t.findIndex(x=>x.id==="sig");t.splice(f<0?t.length:f,0,{id:"outil/"+id,title:o.titre,desc:v.length?o.desc:"À régler (admin)",ic:I[o.ic],c:o.c})});
   if(ncActif()&&!NC.lie)t.forEach(x=>{if(x.need){x.desc="🔒 Relier Nextcloud d'abord";x.lock=1;x.id="cloud"}});
   if(ncBloque())t.forEach(x=>{if(x.nc){x.desc="🔒 Relier Nextcloud d'abord";x.lock=1;x.id="cloud"}});
   const vu=LS.get(".vuNews"),neuf=(window.NOUVEAUTES||[])[0];
@@ -675,7 +744,7 @@ function tiles(){
 }
 
 /* ---------- Vues ---------- */
-const VIEWS=["login","users","home","flyers","mail","cloud","agenda","deck","aides","fiche","news","affichage","annuaire","faq","sig","link","set"];
+const VIEWS=["outil","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","annuaire","faq","sig","link","set"];
 function show(v,title){VIEWS.forEach(n=>$("v-"+n).hidden=n!==v);$("back").hidden=v==="home";$("hlogo").hidden=v!=="home";$("gear").hidden=v==="set";
   $("htitle").textContent=title||"Élu'minati";$("hsub").textContent="Les élus de Cépet";window.scrollTo(0,0)}
 
@@ -691,16 +760,18 @@ function route(){
     {const m=$("manual");m.textContent="";mk("p",{class:"note",text:"Nom d'utilisateur : votre adresse complète. Mot de passe : celui du webmail."},m);
       const t=mk("table",{class:"mtab"},m);[["Exchange (conseillé)",srv+" · domaine vide · SSL"],["IMAP (entrant)",srv+" · port 993 · SSL"],["POP (entrant)",srv+" · port 995 · SSL"],["SMTP (sortant)",srv+" · port 587 · TLS (STARTTLS)"]].forEach(([a,b])=>{const r=mk("tr",{},t);mk("th",{text:a},r);mk("td",{text:b},r)})}}
   else if((v==="agenda"||v==="deck")&&ncBloque()){location.replace("#/cloud");return}
-  else if(v==="affichage"){if(!ncActif()){location.hash="#/";return}if(!NC.lie){location.replace("#/cloud");return}show("affichage","Affichage");if(!AFF)AFF=LS.get(".affichage");if(AFF)renderAffichage();chargerAffichage()}
+  else if(v==="affichage"){if(!ncActif()){location.hash="#/";return}if(!NC.lie){location.replace("#/cloud");return}show("affichage","Affichage sur Cépet");affI=-1;affGrille(false);if(!AFF)AFF=LS.get(".affichage");if(AFF)renderAffichage("vite");chargerAffichage()}
   else if(v==="news"){show("news","Nouveautés");renderNews()}
   else if(v==="fiche"){if(!NC.lie){location.replace("#/cloud");return}const t=decodeURIComponent(p.slice(1).join("/"));show("fiche","Aide");if(!AD)AD=LS.get(".aides");renderFiche(t)}
   else if(v==="aides"){if(!ncActif()){location.hash="#/";return}if(!NC.lie){location.replace("#/faq");return}show("aides","FAQ");renderAides(true)}
-  else if(v==="deck"){if(!ncActif()){location.hash="#/";return}show("deck","Mes objectifs");renderDeck(true)}
+  else if(v==="deck"&&p[1]){if(!ncActif()){location.hash="#/";return}show("dkcard","Mes objectifs");dkCarte(p[1])}
+  else if(v==="deck"){if(!ncActif()){location.hash="#/";return}show("deck","Mes objectifs");renderDeck(!DK||!dkCharge)}
   else if(v==="cloud"){show("cloud","Nextcloud");ncRender();$("cloudGo").href=D.cloud.url;$("cloudHost").textContent=D.cloud.url.replace(/^https?:\/\//,"")}
   else if(v==="agenda"){const i=Math.min(+p[1]||0,D.cals.length-1);show("agenda",D.cals[i]?.name||"Agendas");renderCal(i)}
   else if(v==="annuaire"){show("annuaire","Annuaire");renderAnn();annLoad().then(()=>{if(location.hash.startsWith("#/annuaire"))renderAnn()})}
   else if(v==="faq"){if(ncActif()&&(D.aides||{}).dossier&&NC.lie){location.replace("#/aides");return}show("faq","FAQ");$("faqNc").hidden=!(ncActif()&&(D.aides||{}).dossier&&!NC.lie);renderFaq()}
   else if(v==="sig"){show("sig","Signature mail");sigInit()}
+  else if(v==="outil"){const o=OUTILS[p[1]];if(!o){location.hash="#/";return}show("outil",o.titre);renderOutil(p[1])}
   else if(v==="link"){const l=D.links[+p[1]];if(!l){location.hash="#/";return}show("link",l.name);$("linkTxt").textContent=l.desc||l.url;$("linkGo").href=l.url}
   else if(v==="users"&&LIVE&&isAdmin()){show("users","Élus et codes");loadMembers()}
   else if(v==="set"){show("set","Réglages");setInit()}
@@ -713,7 +784,7 @@ $("gear").onclick=()=>{location.hash="#/set"};
 /* Agendas */
 function renderCal(i){
   const seg=$("calSeg");seg.textContent="";
-  D.cals.forEach((c,j)=>{if(j===0&&/cong/i.test(c.name||""))return;const b=mk("button",{type:"button",text:c.name||"Agenda","aria-pressed":String(j===i)},seg);b.onclick=()=>{location.hash="#/agenda/"+j}});
+  D.cals.forEach((c,j)=>{if(/cong|agent/i.test(c.name||""))return;const b=mk("button",{type:"button",text:c.name||"Agenda","aria-pressed":String(j===i)},seg);b.onclick=()=>{location.hash="#/agenda/"+j}});
   const u=calEmbedUrl(D.cals[i]?.url);const f=$("calFrame");
   $("calEmpty").hidden=!!u;f.hidden=!u;$("calOpen").hidden=!u;
   if(u){if(f.src!==u)f.src=u;$("calOpen").href=u}else f.removeAttribute("src");
@@ -943,7 +1014,6 @@ async function chargerAffichage(){
     if(!r.ok){let d={};try{d=await r.json()}catch(e){}if(d.erreur==="NON_LIE"){NC={lie:false,login:null};ncCache();location.replace("#/cloud");return}throw new Error(d.erreur||"Planning illisible")}
     AFF=await lireXlsx(await r.arrayBuffer(),+((D.affichage||{}).annee)||new Date().getFullYear());LS.set(".affichage",AFF)}
   catch(e){AFF=AFF||LS.get(".affichage");toast(e.message);if(!AFF){L.textContent=e.message;return}}
-  if(affI<0||affI>=AFF.semaines.length){const cle=lundiCourant();affI=AFF.semaines.findIndex(s=>s.cle>=cle);if(affI<0)affI=AFF.semaines.length-1}
   renderAffichage("vite");
 }
 function affMap(){
@@ -969,7 +1039,12 @@ function affMap(){
   const labels=[];
   AFF.panneaux.forEach(p=>{const c=affPos(p);if(!c)return;const [x,y]=affPx(c.lat,c.lon);const t=s&&p.aff[s.cle];const col=t?coulTheme(t):"#868e96";
     const pin=sv2("g",{class:"afPin"+(affSel===p.code?" sel":""),transform:"translate("+x+" "+y+") scale("+u+")"},g);
-    sv2("path",{d:"M0 0 C-6 -12 -16 -16 -16 -28 A16 16 0 1 1 16 -28 C16 -16 6 -12 0 0Z",fill:col,stroke:"#fff","stroke-width":"2.5"},pin);
+    if(Number.isFinite(+c.dir)&&c.dir!==null&&c.dir!==""){ // sens de lecture : cône + flèche partant du pied du repère
+      const v=sv2("g",{class:"afVue",transform:"rotate("+(+c.dir)+")"},pin);
+      sv2("path",{d:"M0 0 L-24 -62 A66 66 0 0 1 24 -62 Z",fill:col,"fill-opacity":".28",stroke:col,"stroke-width":"1.5","stroke-opacity":".7"},v);
+      sv2("path",{d:"M0 -4 L0 -58 M-8 -48 L0 -60 L8 -48",fill:"none",stroke:"#fff","stroke-width":"6","stroke-linecap":"round","stroke-linejoin":"round"},v);
+      sv2("path",{d:"M0 -4 L0 -58 M-8 -48 L0 -60 L8 -48",fill:"none",stroke:col,"stroke-width":"3","stroke-linecap":"round","stroke-linejoin":"round"},v)}
+    sv2("path",{class:"afBody",d:"M0 0 C-6 -12 -16 -16 -16 -28 A16 16 0 1 1 16 -28 C16 -16 6 -12 0 0Z",fill:col,stroke:"#fff","stroke-width":"2.5"},pin);
     const tx=sv2("text",{x:0,y:-23,"text-anchor":"middle","font-size":"12","font-weight":"700",fill:"#fff"},pin);tx.textContent=p.code.slice(0,3);
     pin.addEventListener("click",ev=>{ev.stopPropagation();affSel=p.code;if(!affPlacer)toast(affNom(p.code)+" · "+(p.lieu||""));renderAffichage(false)});
     // étiquette : nom de l'affiche (et la suivante)
@@ -1006,17 +1081,33 @@ function affSet(v){const svg=$("afMap").querySelector("svg");const w=Math.min(Ma
 function affZoom(f,cx,cy,base){const svg=$("afMap").querySelector("svg");const r=svg.getBoundingClientRect();const px=base[0]+(cx-r.left)/r.width*base[2],py=base[1]+(cy-r.top)/r.height*base[3];
   const w=base[2]*f,h=base[3]*f;affSet([px-(px-base[0])*f,py-(py-base[1])*f,w,h])}
 async function affPoser(code,ll){
-  D.affichage=D.affichage||{};D.affichage.positions=Object.assign({},D.affichage.positions,{[code]:ll});renderAffichage();
-  if(LIVE){const data={};SHARED.forEach(k=>data[k]=D[k]);try{await rpc("portail_config_maj",{p_data:data});const k=LS.get(".cache");if(k){k.conf=data;LS.set(".cache",k)}toast("Panneau "+code+" placé")}catch(e){toast("Enregistrement refusé : "+errTxt(e))}}
+  D.affichage=D.affichage||{};const avant=(D.affichage.positions||{})[code]||AFF_DEFAUT[code]||{};D.affichage.positions=Object.assign({},D.affichage.positions,{[code]:Object.assign({},avant,ll)});renderAffichage(false);
+  if(LIVE){const data={};SHARED.forEach(k=>data[k]=D[k]);try{await rpc("portail_config_maj",{p_data:data});const k=LS.get(".cache");if(k){k.conf=data;LS.set(".cache",k)}toast(ll.dir!==undefined?"Sens du "+affNom(code)+" enregistré":"Panneau "+code+" placé")}catch(e){toast("Enregistrement refusé : "+errTxt(e))}}
 }
 const MOIS_C=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
 function semDates(s){const l=new Date(s.lundi+"T12:00:00Z"),d=new Date(l.getTime()+6*864e5);return [l,d]}
+const semJeudi=s=>new Date(semDates(s)[0].getTime()+3*864e5); // le mois d'une semaine = celui de son jeudi
 function fmtSem(s){const [l,d]=semDates(s);return l.getUTCMonth()===d.getUTCMonth()?"Du "+l.getUTCDate()+" au "+d.getUTCDate()+" "+MOIS_C[d.getUTCMonth()]:"Du "+l.getUTCDate()+" "+MOIS_C[l.getUTCMonth()]+" au "+d.getUTCDate()+" "+MOIS_C[d.getUTCMonth()]}
+function affIndexAuj(){const cle=lundiCourant();const i=AFF.semaines.findIndex(s=>s.cle>=cle);return i<0?AFF.semaines.length-1:i}
+const MOIS_L=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+/* Choix rapide du mois : grille par année, touche = 1re semaine du mois */
+function affGrille(ouvrir){const G=$("afGrille");if(!G)return;G.hidden=!ouvrir;$("afPick").setAttribute("aria-expanded",String(!!ouvrir));if(!ouvrir||!AFF)return;
+  G.textContent="";const cur=AFF.semaines[affI];const curM=cur?semJeudi(cur):null;const auj=new Date();const ans=new Map();
+  AFF.semaines.forEach((w,k)=>{const d=semJeudi(w);const key=d.getUTCFullYear()*12+d.getUTCMonth();if(!ans.has(d.getUTCFullYear()))ans.set(d.getUTCFullYear(),new Map());const m=ans.get(d.getUTCFullYear());if(!m.has(key))m.set(key,k)});
+  const top=mk("div",{class:"afGTop"},G);const bA=mk("button",{type:"button",class:"btn mini primary",text:"Revenir à cette semaine"},top);bA.onclick=()=>{affGrille(false);affAller(affIndexAuj())};
+  const bF=mk("button",{type:"button",class:"btn mini",text:"Fermer"},top);bF.onclick=()=>affGrille(false);
+  ans.forEach((m,an)=>{mk("h4",{text:String(an)},G);const row=mk("div",{class:"afGM"},G);
+    m.forEach((k,key)=>{const mo=key%12;const b=mk("button",{type:"button",text:MOIS_L[mo]},row);
+      if(curM&&curM.getUTCFullYear()===an&&curM.getUTCMonth()===mo)b.setAttribute("aria-pressed","true");
+      if(auj.getFullYear()===an&&auj.getMonth()===mo)b.classList.add("now");
+      b.onclick=()=>{affGrille(false);affAller(k)}})});
+}
 function affAller(i,centrer){if(!AFF)return;affI=Math.max(0,Math.min(AFF.semaines.length-1,i));renderAffichage(centrer!==false)}
 function renderAffichage(centrer){
   if(!AFF||!location.hash.startsWith("#/affichage"))return;
+  if(affI<0||affI>=AFF.semaines.length)affI=affIndexAuj();
   const s=AFF.semaines[affI];const cur=lundiCourant();
-  if(s){const [l,d]=semDates(s);$("afMois").textContent=(MOIS[d.getUTCMonth()]==="fevrier"?"février":MOIS[d.getUTCMonth()]==="aout"?"août":MOIS[d.getUTCMonth()]==="decembre"?"décembre":MOIS[d.getUTCMonth()])+" "+d.getUTCFullYear()+" · semaine "+s.w;$("afSem").textContent=fmtSem(s)}
+  if(s){const [l,d]=semDates(s);const j=semJeudi(s);$("afMois").textContent=MOIS_L[j.getUTCMonth()]+" "+j.getUTCFullYear()+" · semaine "+s.w;$("afSem").textContent=fmtSem(s)}
   $("afQuand").textContent=!s?"":s.cle===cur?"Cette semaine":s.cle<cur?"Passée":"À venir";$("afQuand").className="afQuand"+(s&&s.cle===cur?" now":"");
   $("afPrev").disabled=affI<=0;$("afNext").disabled=affI>=AFF.semaines.length-1;
   // frise des semaines
@@ -1031,12 +1122,22 @@ function renderAffichage(centrer){
   $("afAdmin").hidden=!isAdmin();$("afPlacer").textContent=affPlacer?"Terminer":"Placer les panneaux";$("afAide").hidden=!affPlacer;$("afList").hidden=!affPlacer;
   $("afAide").textContent=affPlacer?(affSel?"Touchez la carte à l'endroit du "+affNom(affSel)+".":"Choisissez un panneau ci-dessous, puis touchez la carte."):"";
   const L=$("afList");L.textContent="";
+  if(affPlacer&&affSel){const c=affPos({code:affSel});
+    if(c){const bx=mk("div",{class:"card afSens"},L);mk("b",{text:"Sens du "+affNom(affSel)},bx);mk("p",{class:"note",text:"Vers où regarde l'affiche ? La flèche part du panneau vers les gens qui la lisent."},bx);
+      const gr=mk("div",{class:"afRose"},bx);[["↖",315],["↑",0],["↗",45],["←",270],["∅",null],["→",90],["↙",225],["↓",180],["↘",135]].forEach(([t,d])=>{
+        const b=mk("button",{type:"button",text:t,"aria-label":d===null?"Sans sens":"Direction "+d+"°","aria-pressed":String((c.dir??null)===d)},gr);b.onclick=()=>affPoser(affSel,{dir:d})})}}
   if(affPlacer)AFF.panneaux.forEach(p=>{const c=mk("button",{type:"button",class:"btn"+(affSel===p.code?" primary":""),text:affNom(p.code)+" · "+(p.lieu||"")},L);c.onclick=()=>{affSel=p.code;renderAffichage(false)}});
   affMap();
 }
 $("afPrev").onclick=()=>affAller(affI-1);
+$("afPick").onclick=()=>affGrille($("afGrille").hidden);
 $("afNext").onclick=()=>affAller(affI+1);
 $("afPlacer").onclick=()=>{affPlacer=!affPlacer;renderAffichage(false)};
+
+function renderOutil(id){const o=OUTILS[id],B=$("otBtns");B.textContent="";$("otTxt").textContent=o.texte;const adm=((D.outils||{}).admin)||{};let n=0;
+  o.btn.forEach(([k,lib],i)=>{const u=outilUrl(k);if(!u||(adm[k]&&!isAdmin()))return;n++;mk("a",{class:"btn block"+(n===1?" primary":""),href:u,target:"_blank",rel:"noopener",html:esc(lib)+" "+EXT},B)});
+  if(!n)mk("p",{class:"note",text:isAdmin()?"Adresse pas encore réglée : Réglages, puis « Outils de la mairie ».":"Pas encore disponible."},B);
+  if(isAdmin()&&!n){const a=mk("a",{class:"btn block",href:"#/set",text:"Ouvrir les réglages"},B)}}
 
 /* Nouveautés (nouveautes.js) */
 function renderNews(){
@@ -1231,42 +1332,78 @@ async function renderFiche(titre){
 }
 
 /* Mes objectifs : cartes Deck attribuées à l'élu */
-let DK=null,dkF="afaire";
+let DK=null,dkF="afaire",dkCharge=false;
 async function renderDeck(load){
   $("dkOpen").href=D.cloud.url.replace(/\/+$/,"")+"/index.php/apps/deck/";
   document.querySelectorAll("#dkSeg button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.f===dkF));b.onclick=()=>{dkF=b.dataset.f;renderDeck(false)}});
   const L=$("dkList"),none=$("dkNone");
   if(load){if(!DK){L.textContent="";none.hidden=false;none.textContent="Chargement de vos cartes…"}
-    try{DK=(await ncCall("deck")).cartes||[];LS.set(".deck",DK)}
+    try{DK=(await ncCall("deck")).cartes||[];LS.set(".deck",DK);dkCharge=true;setTimeout(()=>{dkCharge=false},60000)}
     catch(e){if(e.code==="NON_LIE"){ncCache();location.replace("#/cloud");toast("Reliez d'abord votre Nextcloud");return}DK=DK||LS.get(".deck");toast(e.message)}}
   if(!location.hash.startsWith("#/deck"))return;
   L.textContent="";const list=(DK||[]).filter(c=>dkF==="tout"||!c.fait);const today=new Date().toISOString().slice(0,10);
   none.hidden=list.length>0;none.textContent=DK?(dkF==="afaire"&&DK.length?"Tout est fait, bravo ! 🎉":"Aucune carte ne vous est attribuée dans Deck."):"Impossible de lire Deck pour le moment.";
-  let cur="";
-  list.forEach(c=>{if(c.tableau!==cur){cur=c.tableau;mk("h3",{class:"annH",text:cur},L)}
-    const a=mk("a",{class:"card dk"+(c.fait?" fait":""),href:c.lien,target:"_blank",rel:"noopener"},L);if(/^[0-9a-f]{6}$/i.test(c.couleur))a.style.setProperty("--dkc","#"+c.couleur);
+  // un bloc repliable par espace (tableau Deck), ouvert/fermé mémorisé
+  const tabs=new Map();list.forEach(c=>{if(!tabs.has(c.tableau))tabs.set(c.tableau,[]);tabs.get(c.tableau).push(c)});
+  const ouv=LS.get(".dkOuv")||{};
+  [...tabs.keys()].sort((a,b)=>a.localeCompare(b,"fr")).forEach(tb=>{const cs=tabs.get(tb);
+    const det=mk("details",{class:"dkTab"},L);det.open=ouv[tb]!==undefined?ouv[tb]:tabs.size===1;
+    det.ontoggle=()=>{const o=LS.get(".dkOuv")||{};o[tb]=det.open;LS.set(".dkOuv",o)};
+    const sm=mk("summary",{},det);if(/^[0-9a-f]{6}$/i.test(cs[0].couleur))sm.style.setProperty("--dkc","#"+cs[0].couleur);
+    mk("b",{text:tb},sm);const af=cs.filter(c=>!c.fait).length,rt=cs.filter(c=>!c.fait&&c.echeance&&c.echeance.slice(0,10)<today).length;
+    const bd=mk("span",{class:"dkBadges"},sm);mk("span",{class:"dkN",text:af+" à faire"},bd);if(rt)mk("span",{class:"dkN retard",text:rt+" en retard"},bd);
+    const box=mk("div",{class:"dkCs"},det);
+    cs.forEach(c=>{
+    const a=mk("a",{class:"card dk"+(c.fait?" fait":""),href:"#/deck/"+c.id},box);if(/^[0-9a-f]{6}$/i.test(c.couleur))a.style.setProperty("--dkc","#"+c.couleur);
     mk("b",{text:c.titre},a);const m=mk("div",{class:"dkMeta"},a);mk("span",{text:c.colonne},m);
     if(c.echeance){const d=c.echeance.slice(0,10);mk("span",{class:!c.fait&&d<today?"retard":"",text:"📅 "+new Date(c.echeance).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})},m)}
     if(c.fait)mk("span",{text:"✓ Fait"},m);(c.etiquettes||[]).forEach(t=>mk("span",{text:t},m));
-    if(c.description)mk("div",{class:"dkD",text:c.description.length>160?c.description.slice(0,160)+"…":c.description},a)});
+    if(c.description){const d=c.description.replace(/[#*_`>\[\]]/g,"").trim();mk("div",{class:"dkD",text:d.length>120?d.slice(0,120)+"…":d},a)}
+    if(c.commentaires||c.pieces){const x=mk("div",{class:"dkMeta"},a);if(c.commentaires)mk("span",{text:"💬 "+c.commentaires},x);if(c.pieces)mk("span",{text:"📎 "+c.pieces},x)}})});
+}
+/* Une carte Deck en entier, avec un bouton pour la modifier dans Nextcloud */
+async function dkCarte(id){
+  const B=$("dkcBody");B.textContent="";
+  if(!DK){DK=LS.get(".deck");if(!DK){B.textContent="Chargement…";await renderDeck(true);DK=DK||[]}}
+  const c=(DK||[]).find(x=>String(x.id)===String(id));if(!c){B.textContent="Carte introuvable. Elle a peut-être été supprimée ou ne vous est plus attribuée.";$("dkcGo").hidden=true;return}
+  $("dkcGo").hidden=false;$("dkcGo").href=c.lien;
+  const h=mk("div",{class:"card dkFull"},B);if(/^[0-9a-f]{6}$/i.test(c.couleur))h.style.setProperty("--dkc","#"+c.couleur);
+  mk("small",{class:"dkFil",text:c.tableau+"  ›  "+c.colonne},h);mk("h2",{class:"dkTitre"+(c.fait?" fait":""),text:c.titre},h);
+  const m=mk("div",{class:"dkMeta"},h);const today=new Date().toISOString().slice(0,10);
+  if(c.fait)mk("span",{text:"✓ Fait"},m);
+  if(c.echeance){const d=c.echeance.slice(0,10);mk("span",{class:!c.fait&&d<today?"retard":"",text:"📅 À faire pour le "+new Date(c.echeance).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})},m)}
+  (c.labels||(c.etiquettes||[]).map(t=>({t}))).forEach(l=>{const e=mk("span",{text:l.t},m);if(/^[0-9a-f]{6}$/i.test(l.c||"")){e.style.background="#"+l.c;e.style.color="#fff"}});
+  if((c.personnes||[]).length)mk("p",{class:"note",text:"👥 "+c.personnes.join(", ")},h);
+  const d=mk("div",{class:"fBody dkDesc"},h);
+  if(c.description)mdBlocs(c.description,d,(src,alt,parent)=>{if(/^https:\/\//i.test(src))mk("img",{src,alt:alt||"",class:"fImg",loading:"lazy"},parent);else mk("em",{class:"note",text:"(image visible dans Nextcloud)"},parent)});
+  else mk("p",{class:"note",text:"Pas de description."},d);
+  const x=[];if(c.commentaires)x.push(c.commentaires+" commentaire"+(c.commentaires>1?"s":""));if(c.pieces)x.push(c.pieces+" pièce"+(c.pieces>1?"s":"")+" jointe"+(c.pieces>1?"s":""));
+  if(x.length)mk("p",{class:"note",text:x.join(" · ")+" : à voir dans Nextcloud."},h);
+  if(c.modifie)mk("p",{class:"note",text:"Modifiée le "+new Date(c.modifie).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})},h);
 }
 
 /* Signature */
 const LOGO_URL=()=>new URL("logo.png",location.href).href;
+const SIG_COULS=[["#0e69bd","Bleu Cépet"],["#0e5a43","Vert"],["#c60d0d","Rouge du blason"],["#b08d00","Or du blason"],["#1d2b24","Gris foncé"]];
+const sigCoul=()=>{const c=(LS.get(".sigCoul")||"#0e69bd");return /^#[0-9a-f]{6}$/i.test(c)?c:"#0e69bd"};
+function sigFonce(h,k){const n=parseInt(h.slice(1),16);const f=x=>Math.round(x*k).toString(16).padStart(2,"0");return "#"+f(n>>16)+f((n>>8)&255)+f(n&255)}
+function sigCouls(){const B=$("sgCols");B.textContent="";const cur=sigCoul();
+  SIG_COULS.forEach(([c,n])=>{const b=mk("button",{type:"button","aria-label":n,title:n,"aria-pressed":String(c===cur)},B);b.style.background=c;b.onclick=()=>{LS.set(".sigCoul",c);sigCouls();sigPrev()}});
+  const i=mk("input",{type:"color","aria-label":"Autre couleur",title:"Autre couleur"},B);i.value=cur;i.oninput=()=>{LS.set(".sigCoul",i.value);sigPrev()};i.onchange=()=>sigCouls()}
 function sigHtml(){
   const n=esc($("sgName").value||"Prénom Nom"),r=esc($("sgRole").value),t=esc($("sgTel").value),m=esc($("sgMail").value);
   return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#222;line-height:1.4">'+
-   '<tr><td style="padding-right:14px;border-right:3px solid #16795a;vertical-align:top"><img src="'+esc(LOGO_URL())+'" width="48" alt="Blason de Cépet" style="display:block;border:0"></td>'+
-   '<td style="padding-left:14px;vertical-align:top"><div style="font-size:15px;font-weight:bold;color:#0e5a43">'+n+'</div>'+
+   '<tr><td style="padding-right:14px;border-right:3px solid '+sigCoul()+';vertical-align:top"><img src="'+esc(LOGO_URL())+'" width="48" alt="Blason de Cépet" style="display:block;border:0"></td>'+
+   '<td style="padding-left:14px;vertical-align:top"><div style="font-size:15px;font-weight:bold;color:'+sigFonce(sigCoul(),.85)+'">'+n+'</div>'+
    (r?'<div>'+r+'</div>':'')+'<div style="color:#555">Mairie de Cépet</div>'+
-   (t?'<div style="margin-top:4px">Tél. '+t+'</div>':'')+(m?'<div><a href="mailto:'+m+'" style="color:#0f5f8a;text-decoration:none">'+m+'</a></div>':'')+
+   (t?'<div style="margin-top:4px">Tél. '+t+'</div>':'')+(m?'<div><a href="mailto:'+m+'" style="color:'+sigCoul()+';text-decoration:none">'+m+'</a></div>':'')+
    '</td></tr></table>';
 }
 let sigReady=false;
 function sigInit(){
   if(!sigReady){sigReady=true;$("sgName").value=D.profile.name;$("sgRole").value=D.profile.role;$("sgTel").value=D.profile.tel||"";$("sgMail").value=D.profile.mail||"";
     ["sgName","sgRole","sgTel","sgMail"].forEach(id=>$(id).addEventListener("input",()=>{sigPrev();D.profile.tel=$("sgTel").value;D.profile.mail=$("sgMail").value;save()}))}
-  sigPrev();
+  sigCouls();sigPrev();
 }
 function sigPrev(){$("sgPrev").innerHTML=sigHtml()}
 async function copyRich(html){
@@ -1299,6 +1436,8 @@ function setInit(){
     $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;$("stAnnPdf").value=(draft.annuaire||{}).pdf||"";const dn=draft.nc||{};$("stNcActif").checked=!!dn.actif;$("stNcReserve").checked=dn.reserve!==false;$("stAides").value=(draft.aides||{}).dossier||"";const da=draft.affichage||{};$("stAffF").value=da.fichier||"";$("stAffY").value=da.annee||"";
   listEditor($("stCals"),draft.cals,[["name","Nom"],["url","Code d'intégration ou lien public","area"]]);
   listEditor($("stFaq"),draft.faq,[["q","Question"],["a","Réponse","area"],["tag","Thème"]]);
+  const ot=Object.assign({},DEFAULTS.outils,draft.outils||{}),oa=ot.admin||{};$("otSite").value=ot.site||"";$("otAmetys").value=ot.ametys||"";$("otIntra").value=ot.intramuros||"";$("otLumi").value=ot.lumiplan||"";
+  $("otAmetysA").checked=!!oa.ametys;$("otIntraA").checked=!!oa.intramuros;$("otLumiA").checked=!!oa.lumiplan;
   listEditor($("stLinks"),draft.links,[["name","Nom"],["desc","Sous-titre"],["url","Adresse","url"]]);
 }
 $("stCalAdd").onclick=()=>{draft.cals.push({name:"",url:""});listEditor($("stCals"),draft.cals,[["name","Nom"],["url","Code d'intégration ou lien public","area"]])};
@@ -1312,6 +1451,8 @@ $("stSave").onclick=async()=>{
   let af=$("stAffF").value.trim();try{const u=new URL(af);af=(u.searchParams.get("dir")||"")+"/"+(u.searchParams.get("openfile")&&u.searchParams.get("scrollto")||"")||af}catch(e){}
   af=decodeURIComponent(af).replace(/^\/+|\/+$/g,"");if(af&&!/\.xlsx$/i.test(af)){toast("Le planning doit être un fichier .xlsx (chemin complet, avec le nom du fichier)");return}
   draft.affichage=Object.assign({},draft.affichage,{fichier:af,annee:+$("stAffY").value||null});if(draft.annuaire.pdf&&!/^https:\/\//.test(draft.annuaire.pdf)){toast("Le lien du PDF doit commencer par https://");return}
+  draft.outils={site:$("otSite").value.trim(),ametys:$("otAmetys").value.trim(),intramuros:$("otIntra").value.trim(),lumiplan:$("otLumi").value.trim(),admin:{ametys:$("otAmetysA").checked,intramuros:$("otIntraA").checked,lumiplan:$("otLumiA").checked}};
+  {const b=["site","ametys","intramuros","lumiplan"].find(k=>draft.outils[k]&&!/^https:\/\//i.test(draft.outils[k]));if(b){toast("Les adresses des outils doivent commencer par https://");return}}
   draft.cals=draft.cals.filter(c=>c.name||c.url);draft.faq=draft.faq.filter(f=>f.q);draft.links=draft.links.filter(l=>l.url);
   const bad=draft.cals.find(c=>c.url&&!calEmbedUrl(c.url));if(bad){toast("Lien d'agenda non reconnu : "+(bad.name||"?"));return}
   if(LIVE){const data={};SHARED.forEach(k=>data[k]=draft[k]);

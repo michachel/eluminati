@@ -1,5 +1,12 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+2.2.0 — 9 décembre 2026
+- Tuiles « outils » (config.outils, réglées dans Réglages > Outils de la mairie, case « admins seulement ») : Site de la mairie + Ametys, IntraMuros (défaut collectivite.fr/cepet-31620/auth), Panneau lumineux Lumiplan. Adresse vide = tuile cachée (visible « À régler » pour les admins).
+- Agendas dont le nom contient « congé » ou « agent » : plus affichés (ni tuile, ni onglet).
+- Affichage → « Affichage sur Cépet » ; sens de lecture par panneau (positions[code].dir en degrés, rose des vents en mode « Placer ») dessiné en cône + flèche ; grille des mois (mois d'une semaine = celui de son jeudi) ; ouverture toujours sur la semaine en cours.
+- Mes objectifs : blocs repliables par tableau Deck (état mémorisé), compteurs à faire / en retard, page carte (#/deck/<id>) avec description Markdown complète, étiquettes colorées, personnes, commentaires/pièces, bouton « Modifier dans Nextcloud ». Relais : description jusqu'à 8000 caractères + labels, personnes, modifie, commentaires, pieces.
+- Signature : couleur au choix (bleu Cépet #0e69bd par défaut, mémorisée sur le téléphone).
+
 2.1.1 — 9 décembre 2026
 - Annuaire : une case « nom » à plusieurs lignes = plusieurs personnes → une fiche chacune. Une case qui a autant de lignes que de personnes est répartie dans l'ordre (2 noms + 2 portables) ; sinon elle est reprise pour chacune (mail de service, fixe commun). Fait à l'affichage : pas besoin de réimporter le fichier.
 

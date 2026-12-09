@@ -2,6 +2,13 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "2.2", date: "9 décembre 2026", titre: "Objectifs, affichage et nouveaux raccourcis", points: [
+    "Mes objectifs : les cartes sont rangées par espace, dans des blocs qu'on ouvre et qu'on ferme. Touchez une carte pour la lire en entier, puis « Modifier dans Nextcloud » pour la changer.",
+    "Affichage sur Cépet : une flèche montre de quel côté se lit chaque panneau. Touchez le mois en haut pour sauter directement à un autre mois. La tuile s'ouvre toujours sur la semaine en cours.",
+    "Nouvelles tuiles : Site de la mairie (avec l'administration Ametys), IntraMuros et Panneau lumineux.",
+    "Signature : choisissez sa couleur. Le bleu de Cépet est mis par défaut.",
+    "Les agendas des agents ne sont plus affichés pour le moment."
+  ]},
   { v: "2.1", date: "9 décembre 2026", titre: "Une carte de l'affichage plus claire", points: [
     "Le nom de l'affiche est écrit directement à côté de chaque panneau sur la carte.",
     "Choix de la semaine plus grand et plus simple : grosses flèches, et une frise de semaines à faire glisser. La semaine en cours est repérée par un point orange.",
