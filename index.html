@@ -250,6 +250,15 @@ details.q .a{padding:0 14px 14px 38px;white-space:pre-line}
 .mini{min-height:38px;padding:6px 10px;font-size:.88rem}
 .mb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;border-top:1px solid var(--line);padding-top:10px}
 .mb b{overflow-wrap:anywhere}.mb .note{grid-column:1/-1;overflow-wrap:anywhere;margin-top:-4px}
+.otCard{border-radius:18px;padding:16px;background:linear-gradient(135deg,var(--otc),color-mix(in srgb,var(--otc) 60%,#000));color:#fff}
+.otCard p{margin:0;font-size:.95rem;line-height:1.45}
+.otList{display:flex;flex-direction:column;gap:10px}
+.otA{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.otA:active{transform:scale(.99)}.otA.off{opacity:.65;border-style:dashed}
+.otI{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--otc) 14%,transparent);color:var(--otc)}
+#v-outil{--otc:#0e69bd}.otI svg{width:24px;height:24px}
+.otT{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.otT b{font-size:1rem}.otT small{color:var(--muted);font-size:.82rem;line-height:1.3}
+.otG{flex:none;font-size:1.1rem;color:var(--muted)}
 label.chk{display:flex;gap:8px;align-items:center;font-size:.88rem;margin:-2px 0 8px}
 .sgCols{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .sgCols button{width:40px;height:40px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer}
@@ -506,7 +515,7 @@ body.live .demo{display:none}
 
     <!-- OUTIL WEB DE LA MAIRIE -->
     <section class="view" id="v-outil" hidden>
-      <div class="card"><p class="note" id="otTxt"></p><div id="otBtns" class="view" style="gap:10px"></div></div>
+      <div class="otCard"><p id="otTxt"></p></div><div id="otBtns" class="otList"></div>
     </section>
 
     <!-- LIEN PERSONNALISÉ -->
@@ -578,7 +587,7 @@ body.live .demo{display:none}
         <p class="note">Une tuile par outil. Laissez vide pour la cacher. Cochez « admins seulement » pour la réserver aux administrateurs d'Élu'minati.</p>
         <label class="f">Site de la mairie<input type="url" id="otSite" placeholder="https://www.cepet.fr"></label>
         <label class="f">Administration du site (Ametys)<input type="url" id="otAmetys" placeholder="https://…"></label><label class="chk"><input type="checkbox" id="otAmetysA"> admins seulement</label>
-        <label class="f">Administration IntraMuros<input type="url" id="otIntra" placeholder="https://www.collectivite.fr/cepet-31620/auth"></label><label class="chk"><input type="checkbox" id="otIntraA"> admins seulement</label>
+        <label class="f">Administration IntraMuros<input type="url" id="otIntra" placeholder="https://www.appli-intramuros.com/"></label><label class="chk"><input type="checkbox" id="otIntraA"> admins seulement</label>
         <label class="f">Panneau lumineux (Lumiplan)<input type="url" id="otLumi" placeholder="https://…"></label><label class="chk"><input type="checkbox" id="otLumiA"> admins seulement</label>
       </div>
       <div class="card adminOnly">
@@ -624,22 +633,27 @@ const DEFAULTS={
     {q:"Le portail ne s'ouvre plus",a:"Votre lien personnel a peut-être été changé. Demandez-en un nouveau à la mairie.",tag:"Portail"}
   ],
   links:[],
-  outils:{site:"https://www.cepet.fr",ametys:"",intramuros:"https://www.collectivite.fr/cepet-31620/auth",lumiplan:"",admin:{ametys:false,intramuros:false,lumiplan:false}}
+  outils:{site:"https://www.cepet.fr",ametys:"",intramuros:"https://www.appli-intramuros.com/",lumiplan:"",admin:{ametys:false,intramuros:false,lumiplan:false}}
 };
 /* Outils web de la mairie : une tuile chacun, ouverte sur une page avec le(s) bouton(s) */
 const OUTILS={
   site:{titre:"Site de la mairie",desc:"Voir et gérer le site",ic:"globe",c:"#0e69bd",
-    texte:"Le site internet de la commune. Le bouton « Gérer le site » ouvre l'espace d'administration Ametys : il faut y avoir un compte.",
-    btn:[["site","Voir le site"],["ametys","Gérer le site (Ametys)"]]},
-  intramuros:{titre:"IntraMuros",desc:"Administration de l'appli",ic:"appli",c:"#e8590c",
-    texte:"L'espace d'administration d'IntraMuros, l'application des habitants : actualités, événements, alertes. Connectez-vous avec votre compte IntraMuros.",
-    btn:[["intramuros","Ouvrir l'administration IntraMuros"]]},
+    texte:"Le site internet de la commune, et son espace d'administration (Ametys) pour publier des pages et des actualités.",
+    btn:[{k:"site",t:"Voir le site",s:"cepet.fr, comme les habitants le voient",ic:"globe"},
+         {k:"ametys",t:"Gérer le site",s:"Administration Ametys : il faut y avoir un compte",ic:"crayon"}]},
+  intramuros:{titre:"IntraMuros",desc:"L'appli des habitants",ic:"appli",c:"#e8590c",
+    texte:"IntraMuros est l'application des habitants : actualités, agenda, alertes de Cépet.",
+    btn:[{k:"intramuros",t:"Gérer IntraMuros",s:"Espace d'administration : publier une actualité, un événement, une alerte",ic:"crayon"},
+         {url:"https://apps.apple.com/fr/app/id1312850573",t:"Télécharger sur iPhone",s:"App Store, puis choisir Cépet",ic:"appli"},
+         {url:"https://play.google.com/store/search?q=IntraMuros%20info%20du%20territoire&c=apps",t:"Télécharger sur Android",s:"Google Play, puis choisir Cépet",ic:"appli"}]},
   lumiplan:{titre:"Panneau lumineux",desc:"Messages du panneau",ic:"ecran",c:"#7048e8",
-    texte:"L'espace Lumiplan pour programmer les messages du panneau lumineux. Connectez-vous avec votre compte Lumiplan.",
-    btn:[["lumiplan","Ouvrir l'espace Lumiplan"]]}
+    texte:"L'espace Lumiplan pour programmer les messages du panneau lumineux.",
+    btn:[{k:"lumiplan",t:"Gérer le panneau",s:"Espace Lumiplan : il faut y avoir un compte",ic:"crayon"}]}
 };
 const outilUrl=k=>{const u=String((D.outils||{})[k]||"").trim();return /^https:\/\//i.test(u)?u:""};
-const outilVisible=id=>{const o=OUTILS[id],adm=((D.outils||{}).admin)||{};const ks=o.btn.map(b=>b[0]).filter(k=>outilUrl(k)&&(!adm[k]||isAdmin()));return ks.length?ks:(isAdmin()?[]:null)};
+/* boutons d'un outil : adresse fixe, ou adresse réglée (et pas réservée aux admins si on ne l'est pas) */
+const outilBtns=id=>{const adm=((D.outils||{}).admin)||{};return OUTILS[id].btn.map(b=>Object.assign({},b,{href:b.url||outilUrl(b.k)})).filter(b=>b.url||(!adm[b.k]||isAdmin()))};
+const outilVisible=id=>{const v=outilBtns(id).filter(b=>b.href);return v.length?v:(isAdmin()?[]:null)};
 /* Mode en ligne (Supabase) si config.js est rempli, sinon mode démo (tout reste sur le téléphone) */
 const CFG=window.PORTAIL_CONFIG||window.FLYERS_CONFIG||{};
 CFG.supabaseUrl=String(CFG.supabaseUrl||"").trim().replace(/\/(rest\/v1)?\/*$/,"");CFG.supabaseAnonKey=String(CFG.supabaseAnonKey||"").trim();
@@ -709,6 +723,7 @@ const I={
  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
  appli:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3M9 7h6M9 10.5h6M9 14h3"/>',
  ecran:'<rect x="2.5" y="4" width="19" height="11" rx="1.5"/><path d="M6 8h.01M9 8h.01M12 8h.01M15 8h.01M18 8h.01M6 11h.01M9 11h.01M12 11h.01M12 15v6M8 21h8"/>',
+ crayon:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
@@ -771,7 +786,7 @@ function route(){
   else if(v==="annuaire"){show("annuaire","Annuaire");renderAnn();annLoad().then(()=>{if(location.hash.startsWith("#/annuaire"))renderAnn()})}
   else if(v==="faq"){if(ncActif()&&(D.aides||{}).dossier&&NC.lie){location.replace("#/aides");return}show("faq","FAQ");$("faqNc").hidden=!(ncActif()&&(D.aides||{}).dossier&&!NC.lie);renderFaq()}
   else if(v==="sig"){show("sig","Signature mail");sigInit()}
-  else if(v==="outil"){const o=OUTILS[p[1]];if(!o){location.hash="#/";return}show("outil",o.titre);renderOutil(p[1])}
+  else if(v==="outil"){const o=OUTILS[p[1]];if(!o){location.hash="#/";return}show("outil",o.titre);$("v-outil").style.setProperty("--otc",o.c);renderOutil(p[1])}
   else if(v==="link"){const l=D.links[+p[1]];if(!l){location.hash="#/";return}show("link",l.name);$("linkTxt").textContent=l.desc||l.url;$("linkGo").href=l.url}
   else if(v==="users"&&LIVE&&isAdmin()){show("users","Élus et codes");loadMembers()}
   else if(v==="set"){show("set","Réglages");setInit()}
@@ -1134,10 +1149,13 @@ $("afPick").onclick=()=>affGrille($("afGrille").hidden);
 $("afNext").onclick=()=>affAller(affI+1);
 $("afPlacer").onclick=()=>{affPlacer=!affPlacer;renderAffichage(false)};
 
-function renderOutil(id){const o=OUTILS[id],B=$("otBtns");B.textContent="";$("otTxt").textContent=o.texte;const adm=((D.outils||{}).admin)||{};let n=0;
-  o.btn.forEach(([k,lib],i)=>{const u=outilUrl(k);if(!u||(adm[k]&&!isAdmin()))return;n++;mk("a",{class:"btn block"+(n===1?" primary":""),href:u,target:"_blank",rel:"noopener",html:esc(lib)+" "+EXT},B)});
-  if(!n)mk("p",{class:"note",text:isAdmin()?"Adresse pas encore réglée : Réglages, puis « Outils de la mairie ».":"Pas encore disponible."},B);
-  if(isAdmin()&&!n){const a=mk("a",{class:"btn block",href:"#/set",text:"Ouvrir les réglages"},B)}}
+function renderOutil(id){const o=OUTILS[id],B=$("otBtns");B.textContent="";$("otTxt").textContent=o.texte;
+  outilBtns(id).forEach(b=>{if(!b.href&&!isAdmin())return;
+    const a=mk("a",b.href?{class:"otA",href:b.href,target:"_blank",rel:"noopener"}:{class:"otA off",href:"#/set"},B);
+    mk("span",{class:"otI",html:svg(I[b.ic]||I.link)},a);const t=mk("span",{class:"otT"},a);mk("b",{text:b.t},t);mk("small",{text:b.href?b.s:"Adresse à régler : Réglages, « Outils de la mairie »"},t);
+    mk("span",{class:"otG","aria-hidden":"true",text:b.href?"↗":"⚙"},a)});
+  if(!B.children.length)mk("p",{class:"note",text:"Pas encore disponible."},B);
+}
 
 /* Nouveautés (nouveautes.js) */
 function renderNews(){

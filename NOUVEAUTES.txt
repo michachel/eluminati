@@ -1,5 +1,9 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+2.2.1 — 9 décembre 2026
+- Pages des outils refaites (bandeau de couleur + lignes d'action avec icône, plus de grosse flèche) ; un bouton dont l'adresse manque reste visible pour les admins (« Adresse à régler »).
+- IntraMuros : administration = https://www.appli-intramuros.com/ (corrigé aussi dans la base) + liens de téléchargement iPhone / Android.
+
 2.2.0 — 9 décembre 2026
 - Tuiles « outils » (config.outils, réglées dans Réglages > Outils de la mairie, case « admins seulement ») : Site de la mairie + Ametys, IntraMuros (défaut collectivite.fr/cepet-31620/auth), Panneau lumineux Lumiplan. Adresse vide = tuile cachée (visible « À régler » pour les admins).
 - Agendas dont le nom contient « congé » ou « agent » : plus affichés (ni tuile, ni onglet).
