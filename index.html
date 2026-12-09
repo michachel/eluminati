@@ -181,14 +181,27 @@ button.av::after{content:"📷";position:absolute;right:-2px;bottom:-2px;font-si
 .fTbl th{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .fTbl p{margin:0}
 .fNote{font-size:.8rem;margin-top:8px}
-.afBar{display:flex;align-items:center;gap:8px}
-.afBar .btn{font-size:1.4rem;min-width:44px;padding:4px 0}
-.afSemW{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.afHead{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,var(--accent),#0f5f8a);color:#fff;border-radius:18px;padding:12px 10px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.afArrow{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:2rem;line-height:1;font-weight:700;display:grid;place-items:center;padding-bottom:4px}
+.afArrow:disabled{opacity:.35}.afArrow:active{transform:scale(.94)}
+.afSemW{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;min-width:0}
+.afSemW b{font-family:var(--display);font-size:1.35rem;line-height:1.15}
+.afMois{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
+.afStrip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 8px;scrollbar-width:none}
+.afStrip::-webkit-scrollbar{display:none}
+.afW{flex:none;scroll-snap-align:center;width:74px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.afW small{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.afW b{font-size:1.25rem;line-height:1}
+.afW span{font-size:.72rem;color:var(--muted)}
+.afW i{display:flex;gap:3px;margin-top:3px}.afW i em{width:7px;height:7px;border-radius:50%}
+.afW[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.afW[aria-selected="true"] small,.afW[aria-selected="true"] span{color:#fff}
+.afW.now::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#e8590c}
+.afLbl rect{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 .afQuand{font-size:.75rem;font-weight:700;border-radius:999px;padding:1px 8px}
-.afQuand.now{background:var(--accent);color:#fff}.afQuand.past{background:color-mix(in srgb,var(--ink) 10%,transparent)}.afQuand.next{background:color-mix(in srgb,#1971c2 18%,transparent);color:#1971c2}
-#afRange{width:100%;accent-color:var(--accent)}
+.afQuand{background:rgba(255,255,255,.22)}.afQuand.now{background:#e8590c;color:#fff}
 .afMapW{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#e9ecef}
-.afMap{height:min(58vh,460px)}.afMap svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.afMap{height:min(62vh,520px)}.afMap svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .afCtl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .afCtl button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.2rem;font-weight:700}
 .afAttr{position:absolute;left:6px;bottom:4px;font-size:.65rem;background:rgba(255,255,255,.8);color:#333;padding:1px 5px;border-radius:4px}
@@ -368,19 +381,18 @@ body.live .demo{display:none}
 
     <!-- AFFICHAGE (planning Atria) -->
     <section class="view" id="v-affichage" hidden>
-      <div class="afBar">
-        <button class="btn mini" id="afPrev" type="button" aria-label="Semaine précédente">‹</button>
-        <div class="afSemW"><b id="afSem"></b><span id="afQuand" class="afQuand"></span></div>
-        <button class="btn mini" id="afNext" type="button" aria-label="Semaine suivante">›</button>
+      <div class="afHead">
+        <button class="afArrow" id="afPrev" type="button" aria-label="Semaine précédente">‹</button>
+        <div class="afSemW"><span id="afMois" class="afMois"></span><b id="afSem"></b><span id="afQuand" class="afQuand"></span></div>
+        <button class="afArrow" id="afNext" type="button" aria-label="Semaine suivante">›</button>
       </div>
-      <input type="range" id="afRange" min="0" max="0" value="0" aria-label="Voyager dans les semaines">
+      <div class="afStrip" id="afStrip" role="listbox" aria-label="Choisir une semaine"></div>
       <div class="afMapW"><div id="afMap" class="afMap"></div>
         <div class="afCtl"><button type="button" id="afPlus" aria-label="Zoomer">+</button><button type="button" id="afMoins" aria-label="Dézoomer">−</button><button type="button" id="afCadre" aria-label="Recadrer">⤢</button></div>
         <span class="afAttr">© contributeurs OpenStreetMap</span></div>
-      <button class="btn mini" id="afAuj" type="button">Revenir à cette semaine</button>
       <p class="note" id="afInfo">Lecture du planning…</p>
-      <div id="afList" class="view" style="gap:8px"></div>
       <div class="card" id="afAdmin" hidden><h3>Panneaux (administrateur)</h3><button class="btn" id="afPlacer" type="button">Placer les panneaux</button><p class="note" id="afAide" hidden></p>
+        <div id="afList" class="view" style="gap:8px"></div>
         <p class="note">Le planning se modifie dans Nextcloud (fichier Excel réglé dans Réglages). Les positions sont enregistrées pour tout le monde.</p></div>
     </section>
 
@@ -640,7 +652,6 @@ function tiles(){
   const t=[
     LIVE?{id:"flyers",href:"flyers/",title:"Flyers",live:!!FLY,desc:FLY?"« "+(FLY.name||"Campagne")+" » en cours":(isAdmin()?"Gérer les campagnes":FLYN?"Pas de campagne en cours · voir les anciennes":"Pas de campagne en cours"),off:!FLY&&!FLYN&&!isAdmin(),ic:I.flyers,c:"#16795a"}
         :{id:"flyers",title:"Flyers",desc:D.flyers.url?D.flyers.name:"Pas de campagne en cours",ic:I.flyers,c:"#16795a"},
-    {id:"agenda/0",title:"Congés agents",desc:"Qui est absent",ic:I.cal,c:"#0f5f8a",nc:1},
     {id:"agenda/1",title:"Salle des fêtes",desc:"Réservations",ic:I.hall,c:"#7a4fb5",nc:1},
     {id:"mail",title:"Mes mails",desc:"Webmail OVH",ic:I.mail,c:"#c0532b",ext:1},
     {id:"cloud",title:"Nextcloud",desc:ncActif()?(NC.lie?"Relié · documents":"À relier · documents"):"Documents partagés",ic:I.cloud,c:"#1b6fae",ext:1},
@@ -702,7 +713,7 @@ $("gear").onclick=()=>{location.hash="#/set"};
 /* Agendas */
 function renderCal(i){
   const seg=$("calSeg");seg.textContent="";
-  D.cals.forEach((c,j)=>{const b=mk("button",{type:"button",text:c.name||"Agenda","aria-pressed":String(j===i)},seg);b.onclick=()=>{location.hash="#/agenda/"+j}});
+  D.cals.forEach((c,j)=>{if(j===0&&/cong/i.test(c.name||""))return;const b=mk("button",{type:"button",text:c.name||"Agenda","aria-pressed":String(j===i)},seg);b.onclick=()=>{location.hash="#/agenda/"+j}});
   const u=calEmbedUrl(D.cals[i]?.url);const f=$("calFrame");
   $("calEmpty").hidden=!!u;f.hidden=!u;$("calOpen").hidden=!u;
   if(u){if(f.src!==u)f.src=u;$("calOpen").href=u}else f.removeAttribute("src");
@@ -923,18 +934,18 @@ async function chargerAffichage(){
     AFF=await lireXlsx(await r.arrayBuffer(),+((D.affichage||{}).annee)||new Date().getFullYear());LS.set(".affichage",AFF)}
   catch(e){AFF=AFF||LS.get(".affichage");toast(e.message);if(!AFF){L.textContent=e.message;return}}
   if(affI<0||affI>=AFF.semaines.length){const cle=lundiCourant();affI=AFF.semaines.findIndex(s=>s.cle>=cle);if(affI<0)affI=AFF.semaines.length-1}
-  renderAffichage();
+  renderAffichage("vite");
 }
 function affMap(){
   const box=$("afMap");let svg=box.querySelector("svg");
   if(!svg){svg=sv2("svg",{"aria-label":"Carte des panneaux"},box);sv2("image",{href:AFFMAP.img,x:0,y:0,width:AFFMAP.w,height:AFFMAP.h,preserveAspectRatio:"none"},svg);sv2("g",{class:"afPins"},svg);
     const pts=new Map();let start=null;
     const toSvg=(cx,cy)=>{const r=svg.getBoundingClientRect();return [affVB[0]+(cx-r.left)/r.width*affVB[2],affVB[1]+(cy-r.top)/r.height*affVB[3]]};
-    svg.addEventListener("pointerdown",e=>{svg.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);start={vb:[...affVB],pts:new Map(pts),moved:false}});
+    svg.addEventListener("pointerdown",e=>{affSet.bouge=1;svg.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);start={vb:[...affVB],pts:new Map(pts),moved:false}});
     svg.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId)||!start)return;pts.set(e.pointerId,[e.clientX,e.clientY]);const r=svg.getBoundingClientRect();const k=start.vb[2]/r.width;
       if(pts.size===1){const [a]=start.pts.values();const [b]=pts.values();if(Math.hypot(b[0]-a[0],b[1]-a[1])>6)start.moved=true;affSet([start.vb[0]-(b[0]-a[0])*k,start.vb[1]-(b[1]-a[1])*k,start.vb[2],start.vb[3]])}
       else if(pts.size===2&&start.pts.size===2){start.moved=true;const [a1,a2]=[...start.pts.values()],[b1,b2]=[...pts.values()];const f=Math.hypot(a1[0]-a2[0],a1[1]-a2[1])/Math.max(20,Math.hypot(b1[0]-b2[0],b1[1]-b2[1]));affZoom(f,(a1[0]+a2[0])/2,(a1[1]+a2[1])/2,start.vb)}});
-    const up=e=>{const tap=start&&!start.moved&&pts.size===1;pts.delete(e.pointerId);if(tap&&affPlacer&&affSel){const [x,y]=toSvg(e.clientX,e.clientY);affPoser(affSel,affLL(x,y))}if(!pts.size)start=null;else start={vb:[...affVB],pts:new Map(pts),moved:true}};
+    const up=e=>{const tap=start&&!start.moved&&pts.size===1;pts.delete(e.pointerId);if(tap&&affPlacer&&affSel){const [x,y]=toSvg(e.clientX,e.clientY);affPoser(affSel,affLL(x,y))}if(!pts.size){start=null;affSet.bouge=0;clearTimeout(affSet.t);affSet.t=setTimeout(()=>{if(svg.isConnected&&!affSet.bouge)affMap()},350)}else start={vb:[...affVB],pts:new Map(pts),moved:true}};
     svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",up);
     svg.addEventListener("wheel",e=>{e.preventDefault();affZoom(e.deltaY>0?1.2:1/1.2,e.clientX,e.clientY,affVB)},{passive:false});
     $("afPlus").onclick=()=>{const r=svg.getBoundingClientRect();affZoom(1/1.5,r.left+r.width/2,r.top+r.height/2,affVB)};
@@ -945,45 +956,77 @@ function affMap(){
     let x0=Math.min(...ps.map(p=>p[0])),x1=Math.max(...ps.map(p=>p[0])),y0=Math.min(...ps.map(p=>p[1])),y1=Math.max(...ps.map(p=>p[1]));if(!ps.length){x0=600;x1=1400;y0=900;y1=1900}
     let w=Math.max(x1-x0,250)*1.5,h=Math.max(y1-y0,250)*1.5;if(w/h<asp)w=h*asp;else h=w/asp;affSet([(x0+x1)/2-w/2,(y0+y1)/2-h/2,w,h])}
   const g=svg.querySelector(".afPins");g.textContent="";const s=AFF.semaines[affI];const r=svg.getBoundingClientRect();const u=affVB[2]/(r.width||360);
+  const labels=[];
   AFF.panneaux.forEach(p=>{const c=affPos(p);if(!c)return;const [x,y]=affPx(c.lat,c.lon);const t=s&&p.aff[s.cle];const col=t?coulTheme(t):"#868e96";
     const pin=sv2("g",{class:"afPin"+(affSel===p.code?" sel":""),transform:"translate("+x+" "+y+") scale("+u+")"},g);
     sv2("path",{d:"M0 0 C-6 -12 -16 -16 -16 -28 A16 16 0 1 1 16 -28 C16 -16 6 -12 0 0Z",fill:col,stroke:"#fff","stroke-width":"2.5"},pin);
     const tx=sv2("text",{x:0,y:-23,"text-anchor":"middle","font-size":"12","font-weight":"700",fill:"#fff"},pin);tx.textContent=p.code.slice(0,3);
-    pin.addEventListener("click",ev=>{ev.stopPropagation();affSel=p.code;renderAffichage();const el=document.getElementById("af-"+CSS.escape(p.code));if(el)el.scrollIntoView({block:"nearest",behavior:"smooth"})})});
+    pin.addEventListener("click",ev=>{ev.stopPropagation();affSel=p.code;if(!affPlacer)toast(affNom(p.code)+" · "+(p.lieu||""));renderAffichage(false)});
+    // étiquette : nom de l'affiche (et la suivante)
+    const nx=AFF.semaines.slice(affI+1).find(x=>p.aff[x.cle]&&p.aff[x.cle]!==t);
+    labels.push({x,y,u,t:t||"Rien de prévu",sub:nx?"puis "+p.aff[nx.cle]:"",col,vide:!t,code:p.code})});
+  affLabels(g,labels);
+}
+function affLabels(g,labels){
+  const boxes=[];const lay=sv2("g",{class:"afLbls"});g.insertBefore(lay,g.firstChild); // sous les repères : un panneau n'est jamais caché
+  labels.sort((a,b)=>a.y-b.y).forEach(l=>{const u=l.u;const lg=sv2("g",{class:"afLbl"},lay);
+    const r=sv2("rect",{rx:9,ry:9,fill:l.vide?"#ffffff":l.col,stroke:l.vide?"#adb5bd":"#ffffff","stroke-width":1.5},lg);
+    const t1=sv2("text",{"font-size":13,"font-weight":800,fill:l.vide?"#495057":"#fff"},lg);t1.textContent=l.t.length>26?l.t.slice(0,25)+"…":l.t;
+    let t2=null;if(l.sub){t2=sv2("text",{"font-size":10.5,fill:l.vide?"#495057":"#fff",opacity:.92},lg);t2.textContent=l.sub.length>30?l.sub.slice(0,29)+"…":l.sub}
+    const w=Math.max(t1.getComputedTextLength(),t2?t2.getComputedTextLength():0)+16,h=t2?36:22;
+    // place à droite du repère, sinon à gauche, sinon au-dessus/dessous : sans chevaucher les autres étiquettes
+    const cands=[[20,-34-h/2],[-20-w,-34-h/2],[-w/2,-72-h],[-w/2,10]];let best=cands[0];
+    // visible = dans la carte affichée, sans passer sous les boutons de zoom (bande de 56 px à droite)
+    const vb=affVB,dans=bx=>bx[0]>=vb[0]+4*u&&bx[0]+bx[2]<=vb[0]+vb[2]-56*u&&bx[1]>=vb[1]+4*u&&bx[1]+bx[3]<=vb[1]+vb[3]-4*u;
+    const libre=bx=>!boxes.some(o=>bx[0]<o[0]+o[2]&&o[0]<bx[0]+bx[2]&&bx[1]<o[1]+o[3]&&o[1]<bx[1]+bx[3]);
+    const B=c=>[l.x+c[0]*u,l.y+c[1]*u,w*u,h*u];
+    best=cands.find(c=>libre(B(c))&&dans(B(c)))||cands.find(c=>libre(B(c)))||cands.find(c=>dans(B(c)))||cands[0];
+    boxes.push([l.x+best[0]*u,l.y+best[1]*u,w*u,h*u]);
+    { // trait qui relie l'étiquette à son panneau (évite de confondre quand deux panneaux sont proches)
+      const px=-best[0],py=-34-best[1],cx=Math.max(0,Math.min(w,px)),cy=Math.max(0,Math.min(h,py));
+      if(Math.hypot(px-cx,py-cy)>4){const ln=sv2("line",{x1:cx,y1:cy,x2:px,y2:py,stroke:l.vide?"#868e96":l.col,"stroke-width":2.5,"stroke-linecap":"round"});lg.insertBefore(ln,r)}}
+    r.setAttribute("width",w);r.setAttribute("height",h);t1.setAttribute("x",8);t1.setAttribute("y",t2?15:15.5);if(t2){t2.setAttribute("x",8);t2.setAttribute("y",29)}
+    lg.setAttribute("transform","translate("+(l.x+best[0]*u)+" "+(l.y+best[1]*u)+") scale("+u+")");lg.dataset.ax=l.x;lg.dataset.ay=l.y;lg.dataset.ox=best[0];lg.dataset.oy=best[1]});
 }
 function sv2(tag,attrs,parent){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
 function affSet(v){const svg=$("afMap").querySelector("svg");const w=Math.min(Math.max(v[2],150),AFFMAP.w*1.2),h=v[3]*w/v[2];affVB=[Math.min(Math.max(v[0],-w/2),AFFMAP.w-w/2),Math.min(Math.max(v[1],-h/2),AFFMAP.h-h/2),w,h];svg.setAttribute("viewBox",affVB.join(" "));
-  const r=svg.getBoundingClientRect();const u=affVB[2]/(r.width||360);svg.querySelectorAll(".afPin").forEach(p=>p.setAttribute("transform",p.getAttribute("transform").replace(/scale\([^)]*\)/,"scale("+u+")")))}
+  const r=svg.getBoundingClientRect();const u=affVB[2]/(r.width||360);svg.querySelectorAll(".afPin").forEach(p=>p.setAttribute("transform",p.getAttribute("transform").replace(/scale\([^)]*\)/,"scale("+u+")")));
+  svg.querySelectorAll(".afLbl").forEach(l=>l.setAttribute("transform","translate("+(+l.dataset.ax+l.dataset.ox*u)+" "+(+l.dataset.ay+l.dataset.oy*u)+") scale("+u+")"));
+  clearTimeout(affSet.t);affSet.t=setTimeout(()=>{if(svg.isConnected&&!affSet.bouge)affMap()},350)}
 function affZoom(f,cx,cy,base){const svg=$("afMap").querySelector("svg");const r=svg.getBoundingClientRect();const px=base[0]+(cx-r.left)/r.width*base[2],py=base[1]+(cy-r.top)/r.height*base[3];
   const w=base[2]*f,h=base[3]*f;affSet([px-(px-base[0])*f,py-(py-base[1])*f,w,h])}
 async function affPoser(code,ll){
   D.affichage=D.affichage||{};D.affichage.positions=Object.assign({},D.affichage.positions,{[code]:ll});renderAffichage();
   if(LIVE){const data={};SHARED.forEach(k=>data[k]=D[k]);try{await rpc("portail_config_maj",{p_data:data});const k=LS.get(".cache");if(k){k.conf=data;LS.set(".cache",k)}toast("Panneau "+code+" placé")}catch(e){toast("Enregistrement refusé : "+errTxt(e))}}
 }
-function fmtSem(s){const l=new Date(s.lundi+"T12:00:00Z"),d=new Date(l.getTime()+6*864e5);const o={day:"numeric",month:"short"};return "Semaine "+s.w+" · du "+l.toLocaleDateString("fr-FR",o)+" au "+d.toLocaleDateString("fr-FR",o)}
-function renderAffichage(){
+const MOIS_C=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+function semDates(s){const l=new Date(s.lundi+"T12:00:00Z"),d=new Date(l.getTime()+6*864e5);return [l,d]}
+function fmtSem(s){const [l,d]=semDates(s);return l.getUTCMonth()===d.getUTCMonth()?"Du "+l.getUTCDate()+" au "+d.getUTCDate()+" "+MOIS_C[d.getUTCMonth()]:"Du "+l.getUTCDate()+" "+MOIS_C[l.getUTCMonth()]+" au "+d.getUTCDate()+" "+MOIS_C[d.getUTCMonth()]}
+function affAller(i,centrer){if(!AFF)return;affI=Math.max(0,Math.min(AFF.semaines.length-1,i));renderAffichage(centrer!==false)}
+function renderAffichage(centrer){
   if(!AFF||!location.hash.startsWith("#/affichage"))return;
   const s=AFF.semaines[affI];const cur=lundiCourant();
-  $("afSem").textContent=s?fmtSem(s):"Aucune semaine";$("afQuand").textContent=!s?"":s.cle===cur?"Cette semaine":s.cle<cur?"Passé":"À venir";$("afQuand").className="afQuand "+(!s?"":s.cle===cur?"now":s.cle<cur?"past":"next");
+  if(s){const [l,d]=semDates(s);$("afMois").textContent=(MOIS[d.getUTCMonth()]==="fevrier"?"février":MOIS[d.getUTCMonth()]==="aout"?"août":MOIS[d.getUTCMonth()]==="decembre"?"décembre":MOIS[d.getUTCMonth()])+" "+d.getUTCFullYear()+" · semaine "+s.w;$("afSem").textContent=fmtSem(s)}
+  $("afQuand").textContent=!s?"":s.cle===cur?"Cette semaine":s.cle<cur?"Passée":"À venir";$("afQuand").className="afQuand"+(s&&s.cle===cur?" now":"");
   $("afPrev").disabled=affI<=0;$("afNext").disabled=affI>=AFF.semaines.length-1;
-  const rg=$("afRange");rg.max=Math.max(0,AFF.semaines.length-1);rg.value=affI;
-  $("afInfo").textContent=AFF.panneaux.length?"":"Aucun panneau trouvé dans le planning.";
+  // frise des semaines
+  const st=$("afStrip");if(st.childElementCount!==AFF.semaines.length){st.textContent="";AFF.semaines.forEach((w,k)=>{const [l]=semDates(w);
+    const b=mk("button",{type:"button",class:"afW"+(w.cle===cur?" now":""),role:"option"},st);mk("small",{text:"Sem."},b);mk("b",{text:String(w.w)},b);mk("span",{text:l.getUTCDate()+" "+MOIS_C[l.getUTCMonth()]},b);mk("i",{},b);
+    b.onclick=()=>affAller(k,false)})}
+  [...st.children].forEach((b,k)=>{b.setAttribute("aria-selected",String(k===affI));const w=AFF.semaines[k];const dots=b.querySelector("i");dots.textContent="";
+    [...new Set(AFF.panneaux.map(p=>p.aff[w.cle]).filter(Boolean))].slice(0,4).forEach(t=>{const e=mk("em",{},dots);e.style.background=coulTheme(t)})});
+  if(centrer!==false){const b=st.children[affI];if(b)st.scrollTo({left:b.offsetLeft-st.clientWidth/2+b.offsetWidth/2,behavior:centrer==="vite"?"auto":"smooth"})}
+  $("afInfo").textContent=AFF.panneaux.length?"Touchez un panneau pour voir son adresse.":"Aucun panneau trouvé dans le planning.";
+  // liste (administrateurs, pour placer les panneaux)
+  $("afAdmin").hidden=!isAdmin();$("afPlacer").textContent=affPlacer?"Terminer":"Placer les panneaux";$("afAide").hidden=!affPlacer;$("afList").hidden=!affPlacer;
+  $("afAide").textContent=affPlacer?(affSel?"Touchez la carte à l'endroit du "+affNom(affSel)+".":"Choisissez un panneau ci-dessous, puis touchez la carte."):"";
   const L=$("afList");L.textContent="";
-  AFF.panneaux.forEach(p=>{const t=s&&p.aff[s.cle];const c=mk("div",{class:"card afP"+(affSel===p.code?" sel":""),id:"af-"+p.code},L);c.onclick=()=>{affSel=p.code;renderAffichage()};
-    const h=mk("div",{class:"afPH"},c);const b=mk("span",{class:"afCode",text:p.code},h);b.style.background=t?coulTheme(t):"#868e96";const hl=mk("div",{class:"afLieu"},h);mk("b",{text:affNom(p.code)},hl);mk("span",{text:p.lieu||""},hl);
-    const th=mk("div",{class:"afT"+(t?"":" vide"),text:t||"Rien de prévu"},c);if(t)th.style.borderColor=coulTheme(t);
-    // ce qui suit sur ce panneau
-    const nx=AFF.semaines.slice(affI+1).find(x=>p.aff[x.cle]&&p.aff[x.cle]!==t);if(nx)mk("div",{class:"note",text:"Ensuite : "+p.aff[nx.cle]+" (semaine "+nx.w+")"},c);
-    if(!affPos(p))mk("div",{class:"note",text:"Pas encore placé sur la carte."},c)});
-  $("afAdmin").hidden=!isAdmin();$("afPlacer").textContent=affPlacer?"Terminer":"Placer les panneaux";$("afAide").hidden=!affPlacer;
-  $("afAide").textContent=affPlacer?(affSel?"Touchez la carte à l'endroit du panneau "+affSel+".":"Choisissez un panneau dans la liste, puis touchez la carte."):"";
+  if(affPlacer)AFF.panneaux.forEach(p=>{const c=mk("button",{type:"button",class:"btn"+(affSel===p.code?" primary":""),text:affNom(p.code)+" · "+(p.lieu||"")},L);c.onclick=()=>{affSel=p.code;renderAffichage(false)}});
   affMap();
 }
-$("afPrev").onclick=()=>{if(affI>0){affI--;renderAffichage()}};
-$("afNext").onclick=()=>{if(AFF&&affI<AFF.semaines.length-1){affI++;renderAffichage()}};
-$("afRange").oninput=e=>{affI=+e.target.value;renderAffichage()};
-$("afAuj").onclick=()=>{affI=-1;if(AFF){const cle=lundiCourant();affI=Math.max(0,AFF.semaines.findIndex(s=>s.cle>=cle));if(AFF.semaines.every(s=>s.cle<cle))affI=AFF.semaines.length-1;renderAffichage()}};
-$("afPlacer").onclick=()=>{affPlacer=!affPlacer;renderAffichage()};
+$("afPrev").onclick=()=>affAller(affI-1);
+$("afNext").onclick=()=>affAller(affI+1);
+$("afPlacer").onclick=()=>{affPlacer=!affPlacer;renderAffichage(false)};
 
 /* Nouveautés (nouveautes.js) */
 function renderNews(){

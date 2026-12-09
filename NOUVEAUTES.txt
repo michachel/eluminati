@@ -1,5 +1,10 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+2.1.0 — 9 décembre 2026
+- Affichage : étiquettes (nom de l'affiche + « puis … ») dessinées sur la carte à côté des repères, placées sans se chevaucher et dans la zone visible (replacées après zoom/déplacement) ; plus de liste sous la carte (la liste ne sert qu'à l'admin pour placer les panneaux).
+- Sélecteur de semaine : bandeau avec grosses flèches, mois + n° de semaine + dates, badge « Cette semaine / À venir / Passée » ; frise de semaines défilante (points de couleur par affiche, point orange = semaine en cours).
+- Tuile « Congés agents » retirée (un outil spécifique viendra plus tard). L'agenda congés reste réglable mais n'est plus affiché.
+
 2.0.0 — 9 décembre 2026
 - Tuile « Affichage » : planning Atria (Excel dans Nextcloud, onglet par mois, colonnes « Semaine NN [dates] », lignes code/lieu) sur la carte OSM des flyers ; frise des semaines, « Ensuite : … », panneaux placés par l'admin (positions dans portail_config.affichage.positions). Code 1B = panneau 1, face B.
 - FAQ : une seule tuile (questions rapides des Réglages + fiches Nextcloud).

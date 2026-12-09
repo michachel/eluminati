@@ -2,6 +2,11 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "2.1", date: "9 décembre 2026", titre: "Une carte de l'affichage plus claire", points: [
+    "Le nom de l'affiche est écrit directement à côté de chaque panneau sur la carte.",
+    "Choix de la semaine plus grand et plus simple : grosses flèches, et une frise de semaines à faire glisser. La semaine en cours est repérée par un point orange.",
+    "La tuile « Congés agents » est retirée pour l'instant : un outil dédié viendra plus tard."
+  ]},
   { v: "2.0", date: "9 décembre 2026", titre: "La carte de l'affichage", points: [
     "Nouvelle tuile Affichage : une carte de Cépet avec les panneaux, et ce que chacun affiche.",
     "Passez d'une semaine à l'autre avec les flèches ou la frise pour voir l'affichage évoluer.",
