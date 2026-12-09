@@ -801,8 +801,18 @@ async function annLoad(){
 }
 function annPdfUrl(){const u=String((D.annuaire||{}).pdf||"").trim();if(!/^https:\/\//.test(u))return "";return /\/s\/[A-Za-z0-9]+\/?$/.test(u)?u.replace(/\/?$/,"/download"):u}
 /* Une rubrique avec une colonne « Groupe » à 2-3 valeurs (Majorité / Opposition) est séparée en rubriques distinctes */
+/* Une case « nom » qui contient plusieurs personnes (une par ligne) donne une fiche par personne :
+   si une autre case a autant de lignes que de personnes, chaque ligne va à sa personne (2 noms + 2 portables) ;
+   sinon la case entière est reprise pour chacune (un seul mail de service, un seul fixe…). */
+function annSeparer(s){
+  const nameI=s.cols.findIndex(c=>/nom|repr[ée]sentant/i.test(c));if(nameI<0)return s;
+  const rows=[];s.rows.forEach(r=>{const noms=String(r[nameI]||"").split("\n").map(x=>x.trim()).filter(Boolean);
+    if(noms.length<2){rows.push(r);return}
+    noms.forEach((n,k)=>rows.push(r.map((v,i)=>{if(i===nameI)return n;const l=String(v||"").split("\n").map(x=>x.trim()).filter(Boolean);return l.length===noms.length?l[k]:v})))});
+  return {...s,rows};
+}
 function annVue(a){
-  const out=[];a.sections.forEach(s=>{const g=s.cols.findIndex(c=>/^groupe$/i.test(c.trim()));const vals=g<0?[]:[...new Set(s.rows.map(r=>(r[g]||"").trim()))];
+  const out=[];a.sections.map(annSeparer).forEach(s=>{const g=s.cols.findIndex(c=>/^groupe$/i.test(c.trim()));const vals=g<0?[]:[...new Set(s.rows.map(r=>(r[g]||"").trim()))];
     if(g<0||vals.length<2||vals.length>3){out.push(s);return}
     vals.forEach(v=>{const t=/majorit/i.test(v)?"Élus de la majorité":/opposition/i.test(v)?"Élus de l'opposition":s.title+" · "+(v||"autres");
       out.push({title:t,cols:s.cols.filter((c,i)=>i!==g),rows:s.rows.filter(r=>(r[g]||"").trim()===v).map(r=>r.filter((x,i)=>i!==g))})})});

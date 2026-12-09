@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+2.1.1 — 9 décembre 2026
+- Annuaire : une case « nom » à plusieurs lignes = plusieurs personnes → une fiche chacune. Une case qui a autant de lignes que de personnes est répartie dans l'ordre (2 noms + 2 portables) ; sinon elle est reprise pour chacune (mail de service, fixe commun). Fait à l'affichage : pas besoin de réimporter le fichier.
+
 2.1.0 — 9 décembre 2026
 - Affichage : étiquettes (nom de l'affiche + « puis … ») dessinées sur la carte à côté des repères, placées sans se chevaucher et dans la zone visible (replacées après zoom/déplacement) ; plus de liste sous la carte (la liste ne sert qu'à l'admin pour placer les panneaux).
 - Sélecteur de semaine : bandeau avec grosses flèches, mois + n° de semaine + dates, badge « Cette semaine / À venir / Passée » ; frise de semaines défilante (points de couleur par affiche, point orange = semaine en cours).
