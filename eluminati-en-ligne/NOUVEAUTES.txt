@@ -1,0 +1,82 @@
+ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
+
+2.1.0 — 9 décembre 2026
+- Affichage : étiquettes (nom de l'affiche + « puis … ») dessinées sur la carte à côté des repères, placées sans se chevaucher et dans la zone visible (replacées après zoom/déplacement) ; plus de liste sous la carte (la liste ne sert qu'à l'admin pour placer les panneaux).
+- Sélecteur de semaine : bandeau avec grosses flèches, mois + n° de semaine + dates, badge « Cette semaine / À venir / Passée » ; frise de semaines défilante (points de couleur par affiche, point orange = semaine en cours).
+- Tuile « Congés agents » retirée (un outil spécifique viendra plus tard). L'agenda congés reste réglable mais n'est plus affiché.
+
+2.0.0 — 9 décembre 2026
+- Tuile « Affichage » : planning Atria (Excel dans Nextcloud, onglet par mois, colonnes « Semaine NN [dates] », lignes code/lieu) sur la carte OSM des flyers ; frise des semaines, « Ensuite : … », panneaux placés par l'admin (positions dans portail_config.affichage.positions). Code 1B = panneau 1, face B.
+- FAQ : une seule tuile (questions rapides des Réglages + fiches Nextcloud).
+- À faire : relancer supabase-portail.sql, recoller index.ts (action affichage), régler le fichier + l'année dans Réglages.
+
+1.9.0 — 8 décembre 2026
+- Aides au format Nextcloud Texte (.md) : un dossier par thème (= catégorie), une note par aide (titre = nom du fichier). Affichage directement dans l'appli (titres, étapes, encadrés ::: info/warn, tableaux, images relatives chargées via le relais).
+- Ancien format (dossier par aide avec .docx/.pdf) encore lu, et le .docx est aussi affiché dans l'appli.
+- 6 fiches converties et réécrites + modèle (_modele/Modèle d'aide.md) : aides-nextcloud.zip.
+- À faire : recoller index.ts dans la fonction nextcloud.
+
+1.8.0 — 8 décembre 2026
+- Tuile « Nouveautés » (dernière tuile, pastille « Nouveau » tant qu'on ne l'a pas ouverte) : texte simple pour les élus dans nouveautes.js, à compléter à chaque version.
+- Réglages > dossier des aides : on peut coller directement le lien Nextcloud du dossier.
+
+1.7.1 — 8 décembre 2026
+- Aides : les fiches n'apparaissaient pas avec un bloqueur de publicité (classe « ad ») ; bouton « Ouvrir le dossier dans Nextcloud » retiré.
+
+1.7.0 — 8 décembre 2026
+- Nouvelle tuile « Aides » (Comment fait-on… ?) : les fiches de l'ancien intranet, lues dans un dossier Nextcloud avec le compte de l'élu. Recherche dans le texte des fiches, catégories, « Lire la fiche » (PDF), « Modifier » pour les admins.
+- Réglages > Liaison Nextcloud : dossier des aides.
+- À faire une fois : relancer supabase-portail.sql, recoller index.ts dans la fonction nextcloud.
+
+1.6.2 — 8 décembre 2026
+- Mes mails : serveur ex4.mail.ovh.net par défaut, tableau des réglages manuels (Exchange, IMAP 993, POP 995, SMTP 587), pas-à-pas « Changer mon mot de passe » (d'après la doc webmail de la mairie).
+
+1.6.1 — 8 décembre 2026
+- Relais Nextcloud : nom d'application sans accents (le Nextcloud de l'ATD répondait « erreur 500 »). Recoller index.ts dans Supabase.
+
+1.6.0 — 8 décembre 2026
+- Liaison Nextcloud : chaque élu relie son compte depuis la tuile Nextcloud (vraie page de connexion Nextcloud, accès d'application révocable).
+- Nouvelle tuile « Mes objectifs » : les cartes Deck attribuées à l'élu (à faire / tout, échéances en retard en orange).
+- Option admin : agendas et PDF de l'annuaire réservés aux élus reliés.
+- À faire une fois : relancer supabase-portail.sql, installer le relais « nextcloud » (LISEZ-MOI).
+
+1.5.1 — 8 décembre 2026
+- Annuaire : élus de la majorité et élus de l'opposition dans deux rubriques séparées (d'après la colonne « Groupe » du fichier Word).
+
+1.5.0 — 8 décembre 2026
+- Annuaire plus visuel : pastille avec photo ou initiales, boutons ronds Appeler / Écrire, détails en dessous.
+- Admins : « Ajouter des photos » dans l'annuaire (photo recadrée et réduite à 192 px, enregistrée dans Supabase).
+- À faire une fois : relancer supabase-portail.sql dans Supabase.
+
+1.4.0 — 8 décembre 2026
+- Nouvelle tuile Annuaire : recherche, rubriques (maire et adjoints, élus, listes de diffusion, services, périscolaire, bâtiments, comptes partagés), appel ou mail en un clic.
+- Les admins mettent l'annuaire à jour en choisissant le fichier Word (.docx) ; bouton « Télécharger l'annuaire (PDF) » vers le lien Nextcloud (Réglages > Liens).
+- À faire une fois : relancer supabase-portail.sql dans Supabase.
+
+1.3.0 — 8 décembre 2026
+- Flyers : petite annonce orange (et vibration) quand un autre élu valide une rue, uniquement quand la page Flyers est ouverte.
+
+1.2.0 — 8 décembre 2026
+- Pied de page avec le numéro de version.
+- Apparence : automatique, clair ou sombre (Réglages), aussi appliquée aux flyers.
+- Tuile « Élus » (admins) pour gérer les accès et les codes, sortie des Réglages.
+- Mes mails : votre adresse affichée, pas-à-pas Outlook, Mail d'Apple et Gmail en mode Exchange (adresse + mot de passe).
+
+1.1.1 — 8 décembre 2026
+- Tuile Flyers mise en avant quand une campagne est en cours : pleine largeur, liseré orange qui « respire », pastille « En cours ».
+
+1.1.0 — 8 décembre 2026
+- Flyers : plus de lien ni de numéro à partager. Tous les élus entrent avec leur code Élu'minati.
+- Les élus voient toutes les campagnes (les anciennes en consultation seulement) ; seuls les admins ont les Réglages.
+
+1.0.2 — 8 décembre 2026
+- config.js n'est plus dans le zip (modèle : config.exemple.js) : une mise à jour ne l'écrase plus.
+
+1.0.1 — 8 décembre 2026
+- Adresse Supabase acceptée même avec un « / » final ; message clair si config.js n'est pas reconnu (au lieu du mode démo silencieux).
+- Plus de réglage flyers dans les Réglages d'Élu'minati : tout se gère dans l'appli flyers (tuile Flyers).
+
+1.0.0 — 8 décembre 2026
+- Première version : accueil à tuiles, connexion par code personnel, gestion des élus et des codes (admin).
+- Flyers reliés : la tuile ouvre la campagne en cours (élus) ou la gestion des campagnes (admins), sans mot de passe.
+- Agendas Nextcloud intégrés (congés, salle des fêtes), FAQ, générateur de signature, liens mails et Nextcloud.

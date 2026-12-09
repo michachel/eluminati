@@ -1,0 +1,408 @@
+-- Élu'minati (appli des élus de Cépet) : base Supabase, même projet que l'appli flyers
+-- À coller dans Supabase > SQL Editor > New query, puis « Run ». On peut le relancer sans risque.
+-- Ce fichier ne contient AUCUNE donnée personnelle : la liste des élus est dans donnees-elus-NE-PAS-PUBLIER.sql.
+--
+-- Principe (choix de Micha, 07/12/2026) : pas de mail, pas de mot de passe.
+--   * chaque élu a un CODE PERSONNEL (ex. K7P3-M9QX), donné par l'admin (SMS, WhatsApp, en main propre) ;
+--   * l'élu le tape une fois dans l'appli, qui le garde sur le téléphone ;
+--   * toutes les lectures/écritures passent par les fonctions portail_* ci-dessous, qui vérifient le code ;
+--   * régénérer le code ou retirer l'élu coupe son accès immédiatement ;
+--   * seul un HASH du code est stocké : personne ne peut relire un code, il faut en générer un nouveau.
+
+-- 0) Nettoyage d'une ancienne version (connexion par mail, jamais mise en service)
+do $$ begin
+  if to_regclass('auth.users') is not null then
+    execute 'drop trigger if exists portail_filtre_inscription on auth.users';
+  end if;
+end $$;
+drop function if exists public.portail_filtre_inscription() cascade;
+drop function if exists public.portail_retrait() cascade;
+drop function if exists public.portail_garde_admin() cascade;
+drop function if exists public.portail_moi();
+drop function if exists public.portail_is_admin();
+drop function if exists public.portail_is_membre();
+
+create extension if not exists citext;
+
+-- 1) Tables (aucun accès direct depuis l'appli : tout passe par les fonctions)
+create table if not exists public.portail_membres (
+  email      citext primary key check (email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  nom        text not null default '',
+  fonction   text not null default '',
+  groupe     text not null default '',
+  admin      boolean not null default false,
+  code_hash  text unique,
+  code_le    timestamptz,
+  vu_le      timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.portail_membres add column if not exists code_hash text unique;
+alter table public.portail_membres add column if not exists code_le timestamptz;
+alter table public.portail_membres add column if not exists vu_le timestamptz;
+
+create table if not exists public.portail_config (
+  id         int primary key default 1 check (id = 1),
+  data       jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+insert into public.portail_config(id) values (1) on conflict do nothing;
+
+create table if not exists public.portail_echecs (ip text not null, at timestamptz not null default now());
+create index if not exists portail_echecs_ip on public.portail_echecs(ip, at);
+
+do $$ declare t text; begin
+  foreach t in array array['portail_membres','portail_config','portail_echecs'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('drop policy if exists membres_lire on public.%I', t);
+    execute format('drop policy if exists membres_admin on public.%I', t);
+    execute format('drop policy if exists config_lire on public.%I', t);
+    execute format('drop policy if exists config_ecrire on public.%I', t);
+  end loop;
+end $$;
+
+-- 2) Outils internes
+create or replace function public.portail_norm(p text) returns text
+language sql immutable as $$ select upper(regexp_replace(coalesce(p,''), '[^A-Za-z0-9]', '', 'g')) $$;
+
+create or replace function public.portail_hash(p text) returns text
+language sql immutable as $$ select encode(sha256(convert_to('eluminati:' || public.portail_norm(p), 'UTF8')), 'hex') $$;
+
+create or replace function public.portail_ip() returns text
+language sql stable as $$
+  select coalesce(
+    nullif(trim(split_part(coalesce(current_setting('request.headers', true)::json->>'x-forwarded-for', ''), ',', 1)), ''),
+    current_setting('request.headers', true)::json->>'x-real-ip', 'inconnue') $$;
+
+-- Nouveau code : 8 caractères sans 0/O/1/I, présenté XXXX-XXXX (environ 1 000 milliards de possibilités)
+create or replace function public.portail_nouveau_code() returns text
+language plpgsql volatile as $$
+declare a text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; h text := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''); r text := ''; i int;
+begin
+  for i in 0..7 loop
+    r := r || substr(a, (('x' || substr(h, i*2 + 1, 2))::bit(8)::int % 32) + 1, 1);
+  end loop;
+  return substr(r,1,4) || '-' || substr(r,5,4);
+end $$;
+
+-- Vérifie le code (fiche vide si code inconnu) ; bloque une adresse IP après 20 codes faux en 10 minutes (pendant 10 minutes).
+create or replace function public.portail_qui(p_code text) returns public.portail_membres
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres; v_ip text := portail_ip();
+begin
+  if (select count(*) from portail_echecs where ip = v_ip and at > now() - interval '10 minutes') >= 20 then
+    raise exception 'Trop d''essais : réessayez dans 10 minutes' using errcode = 'P0001';
+  end if;
+  select * into m from portail_membres where code_hash is not null and code_hash = portail_hash(p_code);
+  if m.email is null then -- pas d'exception ici, sinon l'essai raté ne serait pas compté
+    insert into portail_echecs(ip) values (v_ip);
+    delete from portail_echecs where at < now() - interval '1 day';
+    return m;
+  end if;
+  update portail_membres set vu_le = now() where email = m.email and (vu_le is null or vu_le < now() - interval '1 hour');
+  return m;
+end $$;
+
+create or replace function public.portail_admin(p_code text) returns public.portail_membres
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code);
+begin
+  if m.email is null then return m; end if;
+  if not m.admin then raise exception 'Réservé aux administrateurs' using errcode = 'P0003'; end if;
+  return m;
+end $$;
+
+-- Campagne flyers en cours (la plus récente non archivée), avec son numéro, pour ouvrir l'appli flyers sans lien
+create or replace function public.portail_campagne_en_cours() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare r jsonb;
+begin
+  select jsonb_build_object('id', split_part(path, '/', 2), 'k', data->>'code', 'name', data->>'name') into r
+    from kv where parent = 'campaigns' and not coalesce((data->>'archived')::boolean, false)
+    order by data->>'createdAt' desc nulls last limit 1;
+  return r;
+exception when undefined_table then return null; -- appli flyers pas installée
+end $$;
+
+create or replace function public.portail_nb_campagnes() returns int
+language plpgsql stable security definer set search_path = public as $$
+begin
+  return (select count(*) from kv where parent = 'campaigns');
+exception when undefined_table then return 0;
+end $$;
+
+-- 3) Fonctions appelées par l'appli
+-- Connexion / ouverture : ma fiche + les réglages partagés
+create or replace function public.portail_etat(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code);
+begin
+  if m.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  return jsonb_build_object(
+    'moi', jsonb_build_object('email', m.email, 'nom', m.nom, 'fonction', m.fonction, 'admin', m.admin),
+    'config', (select data from portail_config where id = 1),
+    'flyers', portail_campagne_en_cours(),
+    'flyers_nb', portail_nb_campagnes(),
+    'nc', case when to_regclass('public.portail_nc') is not null then portail_nc_etat(m.email) end);
+end $$;
+
+-- Admin : enregistrer les réglages partagés (liens, agendas, FAQ, tuiles)
+create or replace function public.portail_config_maj(p_code text, p_data jsonb) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if jsonb_typeof(p_data) <> 'object' or length(p_data::text) > 200000 then raise exception 'Réglages invalides'; end if;
+  update portail_config set data = p_data, updated_at = now() where id = 1;
+  return 'ok';
+end $$;
+
+-- Admin : liste des élus (sans les codes)
+create or replace function public.portail_membres_liste(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('email', email, 'nom', nom, 'fonction', fonction, 'groupe', groupe,
+    'admin', admin, 'a_code', code_hash is not null, 'code_le', code_le, 'vu_le', vu_le) order by nom) from portail_membres), '[]'::jsonb);
+end $$;
+
+-- Admin : ajouter ou modifier un élu
+create or replace function public.portail_membre_maj(p_code text, p_email text, p_nom text, p_fonction text, p_admin boolean) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code); e citext := lower(trim(p_email));
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Adresse mail invalide'; end if;
+  if e = me.email and not coalesce(p_admin, true) then raise exception 'Vous ne pouvez pas retirer vos propres droits d''administrateur'; end if;
+  insert into portail_membres(email, nom, fonction, groupe, admin)
+    values (e, left(coalesce(p_nom,''),100), left(coalesce(p_fonction,''),150), 'Majorité', coalesce(p_admin,false))
+  on conflict (email) do update set
+    nom = coalesce(left(p_nom,100), portail_membres.nom),
+    fonction = coalesce(left(p_fonction,150), portail_membres.fonction),
+    admin = coalesce(p_admin, portail_membres.admin);
+  return 'ok';
+end $$;
+
+-- Admin : retirer un élu (accès coupé tout de suite)
+create or replace function public.portail_membre_retirer(p_code text, p_email text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if lower(trim(p_email))::citext = me.email then raise exception 'Vous ne pouvez pas supprimer votre propre accès'; end if;
+  delete from portail_membres where email = lower(trim(p_email))::citext;
+  return 'ok';
+end $$;
+
+-- Admin : (re)générer le code d'un élu. L'ancien code ne marche plus. Le nouveau n'est affiché qu'une fois.
+create or replace function public.portail_code_generer(p_code text, p_email text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code); c text := portail_nouveau_code();
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  update portail_membres set code_hash = portail_hash(c), code_le = now() where email = lower(trim(p_email))::citext;
+  if not found then raise exception 'Élu inconnu'; end if;
+  return c;
+end $$;
+
+-- Flyers : un admin d'Élu'minati gère les flyers avec son code (sans mot de passe)
+create or replace function public.portail_kv_lire(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('path', path, 'data', data)) from kv), '[]'::jsonb);
+end $$;
+
+create or replace function public.portail_kv_ecrire(p_code text, p_path text, p_data jsonb) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if p_path !~ '^[A-Za-z0-9_/-]{1,200}$' or p_path like '%//%' or p_path like '/%' or p_path like '%/' then raise exception 'Chemin invalide'; end if;
+  insert into kv(path, parent, data) values (p_path, case when position('/' in p_path) = 0 then '' else regexp_replace(p_path, '/[^/]*$', '') end, p_data)
+    on conflict (path) do update set data = excluded.data;
+  return 'ok';
+end $$;
+
+create or replace function public.portail_kv_supprimer(p_code text, p_path text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  delete from kv where path = p_path;
+  return 'ok';
+end $$;
+
+-- Flyers pour tous les élus (code personnel) : lire rues, groupes, campagnes (sans numéro) et rues faites
+create or replace function public.portail_flyers_lire(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code);
+begin
+  if m.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('path', path, 'data', case when parent = 'campaigns' then data - 'code' else data end))
+    from kv where parent in ('config', 'campaigns') or parent like 'campaigns/%/done'), '[]'::jsonb);
+end $$;
+
+-- Cocher / décocher une rue : seulement sur une campagne en cours (pas archivée)
+create or replace function public.portail_flyers_cocher(p_code text, p_camp text, p_street text, p_done boolean, p_group text) returns text
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code); c jsonb;
+begin
+  if m.email is null then return 'CODE_INCONNU'; end if;
+  if p_street !~ '^[A-Za-z0-9_-]{1,80}$' or p_camp !~ '^[A-Za-z0-9_-]{1,80}$' then raise exception 'Rue ou campagne invalide'; end if;
+  select data into c from kv where path = 'campaigns/' || p_camp;
+  if c is null then raise exception 'Campagne inconnue'; end if;
+  if coalesce((c->>'archived')::boolean, false) then raise exception 'Campagne terminée : consultation seulement'; end if;
+  if p_done then
+    insert into kv(path, parent, data) values (
+      'campaigns/' || p_camp || '/done/' || p_street, 'campaigns/' || p_camp || '/done',
+      jsonb_build_object('by', '', 'at', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+        'zone', coalesce((select data->'assign'->>p_street from kv where path = 'config/zones'), ''),
+        'byGroup', left(coalesce(p_group, ''), 40)))
+    on conflict (path) do nothing;
+  else
+    delete from kv where path = 'campaigns/' || p_camp || '/done/' || p_street;
+  end if;
+  return 'ok';
+end $$;
+
+-- 3 bis) Annuaire (v1.4.0) : contenu du fichier Word importé par un admin, lisible seulement avec un code d'élu
+create table if not exists public.portail_annuaire (
+  id         int primary key default 1 check (id = 1),
+  data       jsonb,
+  updated_at timestamptz not null default now(),
+  updated_by text
+);
+alter table public.portail_annuaire enable row level security;
+revoke all on public.portail_annuaire from anon, authenticated;
+
+create or replace function public.portail_annuaire_lire(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code);
+begin
+  if m.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  return (select data from portail_annuaire where id = 1);
+end $$;
+
+create or replace function public.portail_annuaire_maj(p_code text, p_data jsonb) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if jsonb_typeof(p_data) <> 'object' or jsonb_typeof(p_data->'sections') <> 'array' or length(p_data::text) > 500000 then
+    raise exception 'Annuaire invalide'; end if;
+  insert into portail_annuaire(id, data, updated_at, updated_by) values (1, p_data, now(), me.email)
+    on conflict (id) do update set data = excluded.data, updated_at = now(), updated_by = excluded.updated_by;
+  return 'ok';
+end $$;
+-- Photos de l'annuaire (v1.5.0) : petites images JPEG (192 px) ajoutées par un admin, clé = nom simplifié
+create table if not exists public.portail_photos (
+  cle        text primary key,
+  img        text not null check (img like 'data:image/jpeg;base64,%' and length(img) < 80000),
+  updated_at timestamptz not null default now()
+);
+alter table public.portail_photos enable row level security;
+revoke all on public.portail_photos from anon, authenticated;
+
+create or replace function public.portail_photos_lire(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code);
+begin
+  if m.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  return coalesce((select jsonb_object_agg(cle, img) from portail_photos), '{}'::jsonb);
+end $$;
+
+create or replace function public.portail_photo_maj(p_code text, p_cle text, p_img text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if coalesce(trim(p_cle), '') = '' or length(p_cle) > 200 then raise exception 'Nom invalide'; end if;
+  if coalesce(p_img, '') = '' then delete from portail_photos where cle = p_cle; return 'ok'; end if;
+  if p_img not like 'data:image/jpeg;base64,%' or length(p_img) >= 80000 then raise exception 'Image trop grande ou invalide'; end if;
+  insert into portail_photos(cle, img) values (p_cle, p_img)
+    on conflict (cle) do update set img = excluded.img, updated_at = now();
+  return 'ok';
+end $$;
+revoke all on function public.portail_photos_lire(text), public.portail_photo_maj(text, text, text) from public;
+grant execute on function public.portail_photos_lire(text), public.portail_photo_maj(text, text, text) to anon, authenticated;
+revoke all on function public.portail_annuaire_lire(text), public.portail_annuaire_maj(text, jsonb) from public;
+grant execute on function public.portail_annuaire_lire(text), public.portail_annuaire_maj(text, jsonb) to anon, authenticated;
+
+-- 3 ter) Liaison Nextcloud (v1.6.0) : utilisée UNIQUEMENT par le relais « nextcloud » (Edge Function, clé service_role)
+create table if not exists public.portail_nc (
+  email         citext primary key references public.portail_membres(email) on delete cascade,
+  login         text,
+  secret        text,            -- mot de passe d'application Nextcloud, chiffré par le relais (secret NC_CLE)
+  lie_le        timestamptz,
+  flux_token    text,            -- connexion en cours (Login Flow v2), effacée une fois reliée
+  flux_endpoint text,
+  flux_le       timestamptz
+);
+alter table public.portail_nc enable row level security;
+revoke all on public.portail_nc from anon, authenticated;
+
+create or replace function public.portail_nc_qui(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code); n public.portail_nc;
+begin
+  if m.email is null then return null; end if;
+  select * into n from portail_nc where email = m.email;
+  return jsonb_build_object('email', m.email, 'nom', m.nom, 'login', n.login, 'secret', n.secret,
+    'aides', (select data->'aides'->>'dossier' from portail_config where id = 1),
+    'affichage', (select data->'affichage'->>'fichier' from portail_config where id = 1),
+    'flux_token', case when n.flux_le > now() - interval '20 minutes' then n.flux_token end, 'flux_endpoint', n.flux_endpoint);
+end $$;
+create or replace function public.portail_nc_flux(p_email text, p_token text, p_endpoint text) returns text
+language sql security definer set search_path = public as $$
+  insert into portail_nc(email, flux_token, flux_endpoint, flux_le) values (p_email::citext, p_token, p_endpoint, now())
+    on conflict (email) do update set flux_token = excluded.flux_token, flux_endpoint = excluded.flux_endpoint, flux_le = now()
+  returning 'ok' $$;
+create or replace function public.portail_nc_lier(p_email text, p_login text, p_secret text) returns text
+language sql security definer set search_path = public as $$
+  insert into portail_nc(email, login, secret, lie_le) values (p_email::citext, p_login, p_secret, now())
+    on conflict (email) do update set login = excluded.login, secret = excluded.secret, lie_le = now(), flux_token = null, flux_endpoint = null
+  returning 'ok' $$;
+create or replace function public.portail_nc_delier(p_email text) returns text
+language sql security definer set search_path = public as $$
+  delete from portail_nc where email = p_email::citext returning 'ok' $$;
+revoke all on function public.portail_nc_qui(text), public.portail_nc_flux(text, text, text), public.portail_nc_lier(text, text, text),
+  public.portail_nc_delier(text) from public, anon, authenticated;
+grant execute on function public.portail_nc_qui(text), public.portail_nc_flux(text, text, text), public.portail_nc_lier(text, text, text),
+  public.portail_nc_delier(text) to service_role;
+
+-- État de la liaison, renvoyé à l'appli (sans le secret)
+create or replace function public.portail_nc_etat(p_email citext) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('lie', n.login is not null, 'login', n.login) from (select 1) x left join portail_nc n on n.email = p_email $$;
+revoke all on function public.portail_nc_etat(citext) from public, anon, authenticated;
+
+-- 4) Droits : l'appli (clé publique) n'a accès qu'à ces fonctions-là
+revoke all on function public.portail_norm(text), public.portail_hash(text), public.portail_ip(), public.portail_nouveau_code(),
+  public.portail_qui(text), public.portail_admin(text), public.portail_campagne_en_cours(), public.portail_nb_campagnes() from public, anon, authenticated;
+revoke all on function public.portail_flyers_lire(text), public.portail_flyers_cocher(text, text, text, boolean, text) from public;
+grant execute on function public.portail_flyers_lire(text), public.portail_flyers_cocher(text, text, text, boolean, text) to anon, authenticated;
+revoke all on function public.portail_kv_lire(text), public.portail_kv_ecrire(text, text, jsonb), public.portail_kv_supprimer(text, text) from public;
+grant execute on function public.portail_kv_lire(text), public.portail_kv_ecrire(text, text, jsonb), public.portail_kv_supprimer(text, text) to anon, authenticated;
+revoke all on function public.portail_etat(text), public.portail_config_maj(text, jsonb), public.portail_membres_liste(text),
+  public.portail_membre_maj(text, text, text, text, boolean), public.portail_membre_retirer(text, text), public.portail_code_generer(text, text) from public;
+grant execute on function public.portail_etat(text), public.portail_config_maj(text, jsonb), public.portail_membres_liste(text),
+  public.portail_membre_maj(text, text, text, text, boolean), public.portail_membre_retirer(text, text), public.portail_code_generer(text, text) to anon, authenticated;
+
+-- 5) Code du PREMIER administrateur, à générer une seule fois depuis le SQL Editor (voir donnees-elus-NE-PAS-PUBLIER.sql) :
+-- Variante : portail_code_initial('adresse', 'ABCD-1234') impose un code choisi (8 lettres ou chiffres).
+drop function if exists public.portail_code_initial(text);
+create or replace function public.portail_code_initial(p_email text, p_choisi text default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text := coalesce(nullif(trim(p_choisi), ''), portail_nouveau_code());
+begin
+  if length(portail_norm(c)) <> 8 then raise exception 'Le code doit faire 8 lettres ou chiffres'; end if;
+  if exists (select 1 from portail_membres where code_hash = portail_hash(c) and email <> lower(trim(p_email))::citext) then
+    raise exception 'Ce code est déjà pris'; end if;
+  update portail_membres set code_hash = portail_hash(c), code_le = now() where email = lower(trim(p_email))::citext;
+  if not found then raise exception 'Adresse absente de la liste des élus'; end if;
+  return c;
+end $$;
+revoke all on function public.portail_code_initial(text, text) from public, anon, authenticated;

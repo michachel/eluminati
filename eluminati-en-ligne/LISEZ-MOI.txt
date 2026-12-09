@@ -1,0 +1,139 @@
+ÉLU'MINATI — l'appli des élus de Cépet — version à mettre en ligne (7 décembre 2026)
+Appli web installable sur téléphone (« Ajouter à l'écran d'accueil »), sans store.
+Hébergement : GitHub Pages (gratuit). Données : Supabase (le même projet que l'appli flyers).
+
+CONTENU DU DOSSIER (c'est le dépôt GitHub entier)
+- index.html, manifest.webmanifest, sw.js, icônes ....... le portail
+- version.js .............................................. numéro de version (X.Y.Z), à changer à chaque mise en ligne
+- NOUVEAUTES.txt .......................................... historique des versions
+- config.exemple.js ....................................... modèle de config.js (à créer une fois sur GitHub, hors zip)
+- supabase.js ............................................. bibliothèque Supabase
+- flyers/ ................................................. l'appli flyers (ouverte depuis la tuile Flyers)
+- supabase-flyers.sql ..................................... base de l'appli flyers (à lancer en premier)
+- supabase-portail.sql .................................... structure de la base du portail (sans données personnelles)
+- .github/workflows/reveil-supabase.yml ................... réveil nocturne de la base gratuite
+La liste des élus est À PART (donnees-elus-NE-PAS-PUBLIER.sql) : elle ne doit jamais aller sur GitHub.
+
+1) SUPABASE : LA BASE
+  Un seul projet Supabase pour tout (portail + flyers), par ex. « cepet » (le gratuit est limité à 2 projets).
+  a. SQL Editor > New query : coller supabase-flyers.sql, Run.
+  b. Nouvelle requête : coller supabase-portail.sql, Run.
+  c. Nouvelle requête : coller donnees-elus-NE-PAS-PUBLIER.sql, Run.
+     → 15 élus (maire, adjoints, conseillère déléguée, majorité). Administrateur : Micha (seul pour l'instant).
+     → Le résultat affiche votre code personnel d'administrateur.
+  Rien d'autre à régler dans Supabase : pas de mail, pas de mot de passe, pas de SMTP.
+
+2) CONFIG.JS (une seule fois, directement sur GitHub)
+  config.js n'est PAS dans le zip, exprès : renvoyer le zip lors d'une mise à jour ne l'écrase jamais.
+  Sur GitHub, dans le dépôt : Add file > Create new file, nom : config.js, coller le contenu de config.exemple.js,
+  remplacer l'adresse et la clé, puis « Commit changes ».
+  Adresse et clé : Supabase > Project Settings > API (ou Data API) : « Project URL » (https://xxxx.supabase.co)
+  et la clé « anon public » (ou « publishable »). Jamais la clé « service_role » (ou « secret »).
+  Pour corriger plus tard : ouvrir config.js sur GitHub, icône crayon, modifier, « Commit changes ».
+
+3) GITHUB PAGES
+  Nouveau dépôt, Add file > Upload files : tout le contenu de ce dossier (y compris le dossier .github,
+  parfois masqué sur l'ordinateur). Settings > Pages > Source : Deploy from a branch, main, / (root).
+  L'adresse s'affiche après 1 à 2 minutes.
+
+4) PREMIÈRE CONNEXION (Micha)
+  Ouvrir l'adresse sur le téléphone, taper votre code personnel.
+  iPhone : Safari > Partager > Sur l'écran d'accueil, PUIS ouvrir l'appli depuis l'icône et taper le code
+  (sur iPhone, l'appli installée ne voit pas ce qui a été tapé dans Safari).
+  Android : bouton « Installer » ou menu > Installer l'appli.
+  Roue dentée : coller le lien de la campagne flyers, les agendas Nextcloud, la FAQ.
+
+5) DONNER LEUR CODE AUX ÉLUS (roue dentée > Élus autorisés)
+  « Générer un code » à côté de l'élu → le code s'affiche UNE SEULE FOIS → « Copier le message à envoyer »
+  (ou « Ouvrir un SMS ») et l'envoyer par SMS / WhatsApp, ou le donner en main propre.
+  La liste indique ensuite « pas encore utilisé » ou « connecté le … ».
+  Code perdu : « Nouveau code » (l'ancien ne marche plus). Départ d'un élu : « Retirer » (accès coupé tout de suite).
+  Ajouter un élu : en bas de la liste. Cocher « Administrateur » pour donner les droits.
+  Sécurité : seul un hash des codes est stocké ; 20 codes faux en 10 minutes bloquent l'appareil 10 minutes.
+
+FLYERS (reliés à Élu'minati, rien à configurer)
+- Plus de lien ni de numéro : tous les élus ouvrent les flyers depuis la tuile, avec leur code Élu'minati.
+- Élu : tournée et avancement, choix de la campagne (les anciennes, « terminées », en consultation seulement).
+- Administrateur : en plus, l'onglet Réglages (rues, groupes, campagnes : créer, renommer, archiver).
+- Tuile grisée seulement s'il n'y a encore jamais eu de campagne. Bouton « ← Élu'minati » pour revenir.
+
+VERSIONS ET MISES À JOUR
+- La version (X.Y.Z) est dans version.js et s'affiche en bas de l'accueil et dans les Réglages.
+- À chaque mise en ligne : changer le numéro dans version.js (1.0.1 pour une correction, 1.1.0 pour une
+  nouveauté, 2.0.0 pour un gros changement) et noter le changement dans NOUVEAUTES.txt.
+  Les téléphones installent la nouvelle version à l'ouverture suivante et l'annoncent.
+
+AGENDAS NEXTCLOUD
+- Nextcloud > Agenda > « … » de l'agenda > Partager le lien > Copier le code d'intégration, à coller dans les réglages.
+- Vérifié le 07/12/2026 : la page d'intégration du Nextcloud ATD31 accepte d'être affichée dans le portail.
+- Conseil RGPD : agenda des congés = « Prénom N. – absent », sans motif.
+
+TESTÉ
+- Base : sur PostgreSQL 16 avec une imitation de Supabase (code faux refusé, élu sans droits d'admin, admin qui gère
+  la liste et les codes, ancien code coupé, blocage après 20 essais). Pas encore sur un vrai projet Supabase.
+- Appli : en mode en ligne avec un faux Supabase, sur écran de 360 px.
+- Sans config.js rempli, l'appli tourne en mode démo (tout reste sur le téléphone).
+
+ANNUAIRE (version 1.4.0)
+1. Une seule fois : relancer supabase-portail.sql dans Supabase > SQL Editor (ajoute la table de l'annuaire).
+2. Tuile Annuaire > « Choisir le fichier Word » : choisissez le .docx de l'annuaire. L'appli lit les tableaux
+   (une rubrique par tableau : 1re ligne = titre, 2e ligne = noms des colonnes) et remplace l'annuaire affiché.
+   À refaire à chaque nouvelle version du fichier. Les données restent dans Supabase, lisibles seulement avec un code d'élu.
+3. PDF : dans Nextcloud, partagez le PDF par lien, collez ce lien dans Réglages > Liens > « Annuaire PDF ».
+   Pour une nouvelle version, remplacez le fichier dans Nextcloud (même nom) : le lien et le bouton restent bons.
+4. Photos (1.5.0) : tuile Annuaire > « Ajouter des photos », puis touchez la pastille d'une personne.
+Ne mettez jamais le fichier de l'annuaire dans le dépôt GitHub (il est public).
+
+LIAISON NEXTCLOUD ET « MES OBJECTIFS » (version 1.6.0)
+Nextcloud refuse les appels directs depuis une page web : un petit relais tourne dans Supabase (Edge Function, gratuit).
+1. Relancer supabase-portail.sql dans Supabase > SQL Editor.
+2. Supabase > Edge Functions > Secrets : ajouter
+     NC_CLE = une longue phrase au hasard (30 caractères ou plus, à garder dans Vaultwarden ; si elle change,
+              chaque élu devra relier son Nextcloud à nouveau)
+     NC_URL = https://espace-frontonnais.atd31.fr   (facultatif : c'est déjà la valeur par défaut)
+3. Supabase > Edge Functions > « Deploy a new function » > « Via Editor » :
+     nom de la fonction : nextcloud   (exactement)
+     effacer le code d'exemple, coller tout le fichier supabase/functions/nextcloud/index.ts, puis « Deploy function ».
+4. Dans les réglages de la fonction « nextcloud » : DÉSACTIVER la vérification JWT (« Verify JWT » / « Enforce JWT verification »).
+   C'est normal : la fonction vérifie elle-même le code personnel de l'élu.
+5. Dans Élu'minati : Réglages > « Liaison Nextcloud » > cocher « Le relais est installé ». Enregistrer.
+   La 2e case (cochée par défaut) réserve les agendas et le PDF de l'annuaire aux élus reliés.
+6. Chaque élu : tuile Nextcloud > « Relier mon Nextcloud » > se connecter sur la page Nextcloud > « Autoriser l'accès ».
+   Son mot de passe Nextcloud n'est jamais donné à l'appli. Il peut retirer l'accès dans Nextcloud > Paramètres > Sécurité,
+   ou avec « Délier mon Nextcloud » dans l'appli.
+Mes objectifs = les cartes Deck attribuées à l'élu (tableaux qu'il peut voir). La clé service_role n'est JAMAIS à mettre
+dans config.js : Supabase la donne tout seul à la fonction.
+
+AIDES « COMMENT FAIT-ON… ? » (version 1.7.0)
+Les fiches de l'ancien intranet vivent maintenant dans Nextcloud ; Élu'minati les lit avec le compte Nextcloud de chaque élu
+(donc seulement s'il a accès au dossier).
+1. Dans Nextcloud, créer un dossier (à Cépet : MAIRIE/00-RESSOURCES-TRANSVERSES/Aides) et y déposer les dossiers d'aides tels quels :
+   un sous-dossier par aide, avec le .docx et le .pdf du même nom. Les dossiers qui commencent par _ sont ignorés
+   (_modele : le garder ; _site, index.html et « Mettre à jour la page.bat » ne servent plus).
+2. Partager ce dossier (lecture) avec les élus et les agents ; en modification pour ceux qui rédigent les aides.
+   Le dossier doit apparaître au MÊME chemin pour tout le monde (partage d'un dossier racine, ou dossier d'équipe).
+3. Réglages > Liaison Nextcloud > « Dossier des aides » : MAIRIE/00-RESSOURCES-TRANSVERSES/Aides (ou coller le lien Nextcloud du dossier). Enregistrer.
+4. Relancer supabase-portail.sql et recoller supabase/functions/nextcloud/index.ts dans la fonction nextcloud (Deploy).
+Titre affiché = nom du sous-dossier ; catégorie = 1re ligne en MAJUSCULES du .docx (modèle Cépet) ; la recherche lit le .docx.
+Plus besoin de lancer le .bat : une aide ajoutée dans Nextcloud apparaît à la prochaine ouverture de la tuile.
+
+NOUVEAUTÉS (version 1.8.0)
+À chaque mise en ligne : changer le numéro dans version.js ET ajouter en haut de nouveautes.js quelques phrases simples
+(ce que ça change pour l'élu). La tuile « Nouveautés » affiche une pastille « Nouveau » jusqu'à ce que l'élu l'ouvre.
+
+AIDES AU FORMAT NEXTCLOUD TEXTE (version 1.9.0) — remplace l'ancien rangement
+- Dézipper aides-nextcloud.zip et déposer le CONTENU du dossier Aides dans MAIRIE/00-RESSOURCES-TRANSVERSES/Aides
+  (un dossier par thème, une note .md par aide, _modele/Modèle d'aide.md pour en créer de nouvelles).
+- Retirer les anciens dossiers (un dossier par aide avec .docx/.pdf), ou les renommer en commençant par _ pour les cacher.
+- Recoller supabase/functions/nextcloud/index.ts dans la fonction nextcloud (Deploy).
+- Pour écrire une aide : copier le modèle dans le dossier du thème, le renommer (= titre), rédiger dans Nextcloud.
+  Les captures collées (Ctrl+V) dans la note s'affichent aussi dans l'appli.
+
+AFFICHAGE ATRIA (version 2.0.0)
+1. Déposer le fichier Excel d'Atria dans Nextcloud (ex. MAIRIE/00-RESSOURCES-TRANSVERSES/Affichage/cepet.xlsx) et le partager avec les élus.
+2. Relancer supabase-portail.sql et recoller supabase/functions/nextcloud/index.ts (Deploy).
+3. Réglages > Liaison Nextcloud : chemin complet du fichier (avec cepet.xlsx à la fin) et année du planning. Enregistrer.
+4. Tuile Affichage > « Placer les panneaux » : choisir un panneau dans la liste, toucher la carte à son emplacement.
+Format lu : un onglet par mois ; une ligne d'en-tête avec « Semaine NN » (les dates « 28/12 au 3/01 » sont prises en compte
+si elles sont dans la même case) ; une ligne par panneau : colonne A = code (1B = panneau 1, face B), colonne B = lieu,
+puis le nom de l'affiche dans la colonne de chaque semaine (cases fusionnées acceptées).
