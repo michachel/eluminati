@@ -3,8 +3,8 @@
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
   { v: "2.3", date: "9 décembre 2026", titre: "Les événements de Cépet sur l'accueil", points: [
-    "En haut de l'accueil : les prochains événements publiés sur IntraMuros, avec leur affiche. Faites glisser pour tout voir.",
-    "Touchez une affiche pour lire le détail, et l'ajouter à votre agenda en un geste.",
+    "En bas de l'accueil : les prochains événements publiés sur IntraMuros, avec leur affiche. Faites glisser pour tout voir.",
+    "Touchez une affiche pour ouvrir l'événement sur IntraMuros.",
     "L'agenda des événements de la mairie est retiré : IntraMuros le remplace."
   ]},
   { v: "2.2", date: "9 décembre 2026", titre: "Objectifs, affichage et nouveaux raccourcis", points: [

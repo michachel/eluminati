@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+2.3.1 — 9 décembre 2026
+- Bandeau des événements déplacé en bas de l'accueil ; une affiche ouvre l'événement sur IntraMuros (page détail seulement si IntraMuros ne donne pas de lien). Relais : en-têtes du widget + journaux d'erreur.
+
 2.3.0 — 9 décembre 2026
 - Accueil : bandeau « À venir à Cépet » = événements IntraMuros (nouvelle Edge Function « intramuros », verify JWT OFF, adresses publiques du widget officiel, city-id 5448 / agglo-id 614, cache 15 min). Page détail (#/evt/<id>) : affiche, dates, lieu, texte, « Ajouter à mon agenda » (.ics).
 - Agendas : une tuile par agenda réglé (plus d'index fixe : l'agenda « Salle des fêtes » garde son icône) ; « Évènements mairie » retiré des réglages.

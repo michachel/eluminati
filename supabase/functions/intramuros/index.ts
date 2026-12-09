@@ -16,9 +16,11 @@ async function get(path: string, q: Record<string, string | number | null> = {})
   const u = new URL(API + path);
   for (const [k, v] of Object.entries(q)) if (v !== null && v !== "") u.searchParams.set(k, String(v));
   u.searchParams.set("source", "widget");
-  const r = await fetch(u, { headers: { Accept: "application/json", "User-Agent": "Eluminati (Cepet)" }, signal: AbortSignal.timeout(15000) });
-  if (!r.ok) throw new Error("IntraMuros : " + r.status);
-  return r.json();
+  const r = await fetch(u, { headers: { Accept: "application/json, text/plain, */*", "User-Agent": "Mozilla/5.0 (Eluminati Cepet)",
+    Origin: "https://widget.intramuros.org", Referer: "https://widget.intramuros.org/" }, signal: AbortSignal.timeout(15000) });
+  const t = await r.text();
+  if (!r.ok) { console.error("intramuros: HTTP", r.status, u.toString(), t.slice(0, 300)); throw new Error("IntraMuros : " + r.status); }
+  try { return JSON.parse(t); } catch { console.error("intramuros: pas du JSON", t.slice(0, 300)); throw new Error("IntraMuros : réponse illisible"); }
 }
 const texte = (h: unknown) => String(h || "").replace(/<\s*br\s*\/?>/gi, "\n").replace(/<\/(p|div|li|h\d)>/gi, "\n").replace(/<[^>]*>/g, "")
   .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&apos;|&rsquo;/g, "’").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">")
@@ -39,7 +41,9 @@ let CACHE: { t: number; d: unknown } | null = null;
 const LIEU = { city: 5448, agglo: 614, nom: "Cépet" };
 
 async function evenements() {
-  const brut = await get("/events/", { "city-id": LIEU.city, "agglo-id": LIEU.agglo }) as any[];
+  const rep = await get("/events/", { "city-id": LIEU.city, "agglo-id": LIEU.agglo }) as any;
+  const brut: any[] = Array.isArray(rep) ? rep : (rep?.results || rep?.data || rep?.events || []);
+  if (!Array.isArray(rep)) console.log("intramuros: réponse objet, clés =", Object.keys(rep || {}).join(","));
   if (brut?.length) console.log("intramuros: champs =", Object.keys(brut[0]).join(","), "| affiche =", affiche(brut[0]), "| exemple =", JSON.stringify(brut[0]).slice(0, 1500));
   const maintenant = Date.now() - 12 * 3600e3;
   const ev = (Array.isArray(brut) ? brut : []).map((e) => {
@@ -57,6 +61,7 @@ export async function handle(req: Request): Promise<Response> {
     if (!CACHE || Date.now() - CACHE.t > 15 * 60e3) CACHE = { t: Date.now(), d: await evenements() };
     return json(CACHE.d);
   } catch (e) {
+    console.error("intramuros: erreur", String((e as Error).message || e));
     if (CACHE) return json(CACHE.d); // IntraMuros en panne : dernière version connue
     return json({ erreur: String((e as Error).message || e) }, 502);
   }

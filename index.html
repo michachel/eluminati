@@ -259,7 +259,7 @@ details.q .a{padding:0 14px 14px 38px;white-space:pre-line}
 #v-outil{--otc:#0e69bd}.otI svg{width:24px;height:24px}
 .otT{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.otT b{font-size:1rem}.otT small{color:var(--muted);font-size:.82rem;line-height:1.3}
 .otG{flex:none;font-size:1.1rem;color:var(--muted)}
-.evW{display:flex;flex-direction:column;gap:8px;margin:2px 0 4px}
+.evW{display:flex;flex-direction:column;gap:8px;margin:10px 0 0}
 .evH{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px}.evH b{font-family:var(--display);font-size:1.05rem}.evH a{font-size:.8rem;color:var(--muted);text-decoration:none}
 .evS{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 6px;margin:0 -2px;scrollbar-width:none}.evS::-webkit-scrollbar{display:none}
 .evC{flex:none;width:118px;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink)}
@@ -328,11 +328,11 @@ body.live .demo{display:none}
         <button class="btn primary mini" id="installBtn" type="button" hidden>Installer</button>
         <button class="btn mini" id="installNo" type="button" aria-label="Masquer">✕</button>
       </div>
+      <div class="grid" id="tiles"></div>
       <section class="evW" id="evW" hidden aria-label="À venir à Cépet">
         <div class="evH"><b>À venir à Cépet</b><a href="#/outil/intramuros">IntraMuros</a></div>
         <div class="evS" id="evS"></div>
       </section>
-      <div class="grid" id="tiles"></div>
       <p class="demo">Prototype : les données sont enregistrées sur ce téléphone seulement.</p>
     </section>
 
@@ -1191,7 +1191,7 @@ function evQuand(e){if(!e.debut)return "";const a=new Date(e.debut),b=new Date(e
 function evBadge(e){const a=new Date(e.debut),b=new Date(e.fin||e.debut),now=new Date();const auj=a<=now&&b>=now||a.toDateString()===now.toDateString();
   const dem=new Date(now.getTime()+864e5).toDateString()===a.toDateString();return auj?"Aujourd'hui":dem?"Demain":""}
 function renderEvts(){const W=$("evW"),S=$("evS");const L=(EVTS&&EVTS.evenements)||[];W.hidden=!LIVE||!L.length;if(W.hidden)return;S.textContent="";
-  L.forEach((e,i)=>{const a=mk("a",{class:"evC",href:"#/evt/"+encodeURIComponent(e.id)},S);const im=mk("div",{class:"evI"},a);a.style.setProperty("--h",String((i*47)%360));
+  L.forEach((e,i)=>{const a=mk("a",e.lien?{class:"evC",href:e.lien,target:"_blank",rel:"noopener"}:{class:"evC",href:"#/evt/"+encodeURIComponent(e.id)},S);const im=mk("div",{class:"evI"},a);a.style.setProperty("--h",String((i*47)%360));
     if(e.image){const g=mk("img",{src:e.image,alt:"",loading:"lazy",referrerpolicy:"no-referrer"},im);g.onerror=()=>{g.remove();im.classList.add("vide")}}else im.classList.add("vide");
     if(!e.image)mk("span",{class:"evIT",text:e.titre},im);
     if(e.debut){const d=new Date(e.debut);const dt=mk("span",{class:"evDt"},im);mk("b",{text:String(d.getDate())},dt);mk("small",{text:d.toLocaleDateString("fr-FR",{month:"short"}).replace(".","")},dt)}
