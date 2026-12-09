@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+2.2.2 — 9 décembre 2026
+- IntraMuros : lien Google Play exact (com.intramuros.Intramuros.production).
+
 2.2.1 — 9 décembre 2026
 - Pages des outils refaites (bandeau de couleur + lignes d'action avec icône, plus de grosse flèche) ; un bouton dont l'adresse manque reste visible pour les admins (« Adresse à régler »).
 - IntraMuros : administration = https://www.appli-intramuros.com/ (corrigé aussi dans la base) + liens de téléchargement iPhone / Android.
