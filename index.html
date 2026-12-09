@@ -259,6 +259,20 @@ details.q .a{padding:0 14px 14px 38px;white-space:pre-line}
 #v-outil{--otc:#0e69bd}.otI svg{width:24px;height:24px}
 .otT{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.otT b{font-size:1rem}.otT small{color:var(--muted);font-size:.82rem;line-height:1.3}
 .otG{flex:none;font-size:1.1rem;color:var(--muted)}
+.evW{display:flex;flex-direction:column;gap:8px;margin:2px 0 4px}
+.evH{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px}.evH b{font-family:var(--display);font-size:1.05rem}.evH a{font-size:.8rem;color:var(--muted);text-decoration:none}
+.evS{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 6px;margin:0 -2px;scrollbar-width:none}.evS::-webkit-scrollbar{display:none}
+.evC{flex:none;width:118px;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink)}
+.evI{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--surface);box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.evI img{width:100%;height:100%;object-fit:cover;display:block}
+.evI.vide{background:linear-gradient(150deg,hsl(var(--h) 55% 45%),hsl(calc(var(--h) + 40) 60% 30%));display:flex;align-items:flex-end;padding:10px}
+.evIT{color:#fff;font-family:var(--display);font-weight:700;font-size:.95rem;line-height:1.15;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.evDt{position:absolute;top:6px;left:6px;background:rgba(255,255,255,.94);color:#1d2b24;border-radius:10px;padding:3px 7px;display:flex;flex-direction:column;align-items:center;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.evDt b{font-size:1.05rem}.evDt small{font-size:.62rem;text-transform:uppercase;font-weight:700;color:#c2410c}
+.evB{position:absolute;bottom:6px;left:6px;right:6px;text-align:center;background:#e8590c;color:#fff;font-size:.7rem;font-weight:700;border-radius:999px;padding:2px 6px}
+.evT{font-size:.8rem;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.evD{gap:10px}.evPoster{width:100%;max-height:70vh;object-fit:contain;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.evTitre{margin:0;font-family:var(--display);font-size:1.35rem}.evQ{margin:0;font-weight:600}.evTx{margin:0;white-space:pre-line;color:var(--muted);line-height:1.45}
 label.chk{display:flex;gap:8px;align-items:center;font-size:.88rem;margin:-2px 0 8px}
 .sgCols{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .sgCols button{width:40px;height:40px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer}
@@ -314,6 +328,10 @@ body.live .demo{display:none}
         <button class="btn primary mini" id="installBtn" type="button" hidden>Installer</button>
         <button class="btn mini" id="installNo" type="button" aria-label="Masquer">✕</button>
       </div>
+      <section class="evW" id="evW" hidden aria-label="À venir à Cépet">
+        <div class="evH"><b>À venir à Cépet</b><a href="#/outil/intramuros">IntraMuros</a></div>
+        <div class="evS" id="evS"></div>
+      </section>
       <div class="grid" id="tiles"></div>
       <p class="demo">Prototype : les données sont enregistrées sur ce téléphone seulement.</p>
     </section>
@@ -513,6 +531,11 @@ body.live .demo{display:none}
         <p class="note">« Copier la signature » copie le texte mis en forme avec le blason (l'image est chargée depuis Élu'minati), pas une simple image : on peut donc cliquer sur l'adresse mail. Si la messagerie n'accepte que du texte, elle garde seulement le texte.</p></div>
     </section>
 
+    <!-- ÉVÉNEMENT INTRAMUROS -->
+    <section class="view" id="v-evt" hidden>
+      <article class="card evD" id="evD"></article>
+    </section>
+
     <!-- OUTIL WEB DE LA MAIRIE -->
     <section class="view" id="v-outil" hidden>
       <div class="otCard"><p id="otTxt"></p></div><div id="otBtns" class="otList"></div>
@@ -625,7 +648,7 @@ const DEFAULTS={
   aides:{dossier:""},
   affichage:{fichier:"",annee:null,positions:{}},
   nc:{actif:false,reserve:true},
-  cals:[{name:"Congés des agents",url:""},{name:"Salle des fêtes",url:""}],
+  cals:[{name:"Salle des fêtes",url:""}],
   faq:[
     {q:"Qui contacter pour une question urgente le week-end ?",a:"L'élu d'astreinte de la semaine. Le planning des astreintes est dans Nextcloud, dossier « 01 Élus ».",tag:"Mairie"},
     {q:"Comment réserver la salle des fêtes pour une association ?",a:"La demande se fait à l'accueil de la mairie ou par mail. L'agenda « Salle des fêtes » de ce portail montre les dates déjà prises.",tag:"Salles"},
@@ -734,7 +757,6 @@ function tiles(){
   const t=[
     LIVE?{id:"flyers",href:"flyers/",title:"Flyers",live:!!FLY,desc:FLY?"« "+(FLY.name||"Campagne")+" » en cours":(isAdmin()?"Gérer les campagnes":FLYN?"Pas de campagne en cours · voir les anciennes":"Pas de campagne en cours"),off:!FLY&&!FLYN&&!isAdmin(),ic:I.flyers,c:"#16795a"}
         :{id:"flyers",title:"Flyers",desc:D.flyers.url?D.flyers.name:"Pas de campagne en cours",ic:I.flyers,c:"#16795a"},
-    {id:"agenda/1",title:"Salle des fêtes",desc:"Réservations",ic:I.hall,c:"#7a4fb5",nc:1},
     {id:"mail",title:"Mes mails",desc:"Webmail OVH",ic:I.mail,c:"#c0532b",ext:1},
     {id:"cloud",title:"Nextcloud",desc:ncActif()?(NC.lie?"Relié · documents":"À relier · documents"):"Documents partagés",ic:I.cloud,c:"#1b6fae",ext:1},
     {id:"annuaire",title:"Annuaire",desc:"Élus, services, contacts",ic:I.book,c:"#2f6f4e"},
@@ -745,7 +767,9 @@ function tiles(){
   if(ncActif()&&(D.affichage||{}).fichier)t.splice(5,0,{id:"affichage",title:"Affichage sur Cépet",desc:NC.lie?"Panneaux et affiches":"Relier Nextcloud d'abord",ic:I.affiche,c:"#0b7285",nc:1,need:1});
   if(ncActif())t.splice(5,0,{id:"deck",title:"Mes objectifs",desc:NC.lie?"Mes cartes Deck":"Relier Nextcloud d'abord",ic:I.deck,c:"#b5446e",nc:1});
   if(LIVE&&isAdmin())t.push({id:"users",title:"Élus",desc:"Accès et codes (admin)",ic:I.users,c:"#8a3b5c"});
-  D.cals.slice(2).forEach((c,i)=>{if(/cong|agent/i.test(c.name||""))return;t.splice(3+i,0,{id:"agenda/"+(i+2),title:c.name||"Agenda",desc:"Agenda",ic:I.cal,c:"#0f7a8a",nc:1})});
+  // une tuile par agenda réglé (sauf congés/agents, outil à venir) ; la salle des fêtes garde son icône
+  D.cals.map((c,i)=>[c,i]).filter(([c])=>(c.url||!LIVE)&&!/cong|agent/i.test(c.name||"")).forEach(([c,i],k)=>{const salle=/salle/i.test(c.name||"");
+    t.splice(1+k,0,{id:"agenda/"+i,title:c.name||"Agenda",desc:salle?"Réservations":"Agenda",ic:salle?I.hall:I.cal,c:salle?"#7a4fb5":"#0f7a8a",nc:1})});
   Object.keys(OUTILS).forEach(id=>{const v=outilVisible(id);if(!v)return;const o=OUTILS[id];
     const f=t.findIndex(x=>x.id==="sig");t.splice(f<0?t.length:f,0,{id:"outil/"+id,title:o.titre,desc:v.length?o.desc:"À régler (admin)",ic:I[o.ic],c:o.c})});
   if(ncActif()&&!NC.lie)t.forEach(x=>{if(x.need){x.desc="🔒 Relier Nextcloud d'abord";x.lock=1;x.id="cloud"}});
@@ -759,7 +783,7 @@ function tiles(){
 }
 
 /* ---------- Vues ---------- */
-const VIEWS=["outil","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","annuaire","faq","sig","link","set"];
+const VIEWS=["evt","outil","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","annuaire","faq","sig","link","set"];
 function show(v,title){VIEWS.forEach(n=>$("v-"+n).hidden=n!==v);$("back").hidden=v==="home";$("hlogo").hidden=v!=="home";$("gear").hidden=v==="set";
   $("htitle").textContent=title||"Élu'minati";$("hsub").textContent="Les élus de Cépet";window.scrollTo(0,0)}
 
@@ -786,11 +810,12 @@ function route(){
   else if(v==="annuaire"){show("annuaire","Annuaire");renderAnn();annLoad().then(()=>{if(location.hash.startsWith("#/annuaire"))renderAnn()})}
   else if(v==="faq"){if(ncActif()&&(D.aides||{}).dossier&&NC.lie){location.replace("#/aides");return}show("faq","FAQ");$("faqNc").hidden=!(ncActif()&&(D.aides||{}).dossier&&!NC.lie);renderFaq()}
   else if(v==="sig"){show("sig","Signature mail");sigInit()}
+  else if(v==="evt"){show("evt","À venir à Cépet");renderEvt(p[1])}
   else if(v==="outil"){const o=OUTILS[p[1]];if(!o){location.hash="#/";return}show("outil",o.titre);$("v-outil").style.setProperty("--otc",o.c);renderOutil(p[1])}
   else if(v==="link"){const l=D.links[+p[1]];if(!l){location.hash="#/";return}show("link",l.name);$("linkTxt").textContent=l.desc||l.url;$("linkGo").href=l.url}
   else if(v==="users"&&LIVE&&isAdmin()){show("users","Élus et codes");loadMembers()}
   else if(v==="set"){show("set","Réglages");setInit()}
-  else{show("home");$("hname").textContent=D.profile.name;tiles()}
+  else{show("home");$("hname").textContent=D.profile.name;tiles();evts()}
 }
 window.addEventListener("hashchange",route);
 $("back").onclick=()=>{location.hash="#/"};
@@ -1156,6 +1181,39 @@ function renderOutil(id){const o=OUTILS[id],B=$("otBtns");B.textContent="";$("ot
     mk("span",{class:"otG","aria-hidden":"true",text:b.href?"↗":"⚙"},a)});
   if(!B.children.length)mk("p",{class:"note",text:"Pas encore disponible."},B);
 }
+
+/* Événements IntraMuros de Cépet (relais Supabase « intramuros », données publiques) : bandeau d'affiches sur l'accueil */
+let EVTS=LS.get(".evts"),evtsLe=0;
+function evQuand(e){if(!e.debut)return "";const a=new Date(e.debut),b=new Date(e.fin||e.debut);const j=d=>d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  const h=d=>d.getHours()||d.getMinutes()?d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}).replace(":","h"):"";
+  if(a.toDateString()===b.toDateString())return j(a)+(h(a)?" · "+h(a)+(h(b)&&b>a?" à "+h(b):""):"");
+  return "Du "+a.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})+" au "+b.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})}
+function evBadge(e){const a=new Date(e.debut),b=new Date(e.fin||e.debut),now=new Date();const auj=a<=now&&b>=now||a.toDateString()===now.toDateString();
+  const dem=new Date(now.getTime()+864e5).toDateString()===a.toDateString();return auj?"Aujourd'hui":dem?"Demain":""}
+function renderEvts(){const W=$("evW"),S=$("evS");const L=(EVTS&&EVTS.evenements)||[];W.hidden=!LIVE||!L.length;if(W.hidden)return;S.textContent="";
+  L.forEach((e,i)=>{const a=mk("a",{class:"evC",href:"#/evt/"+encodeURIComponent(e.id)},S);const im=mk("div",{class:"evI"},a);a.style.setProperty("--h",String((i*47)%360));
+    if(e.image){const g=mk("img",{src:e.image,alt:"",loading:"lazy",referrerpolicy:"no-referrer"},im);g.onerror=()=>{g.remove();im.classList.add("vide")}}else im.classList.add("vide");
+    if(!e.image)mk("span",{class:"evIT",text:e.titre},im);
+    if(e.debut){const d=new Date(e.debut);const dt=mk("span",{class:"evDt"},im);mk("b",{text:String(d.getDate())},dt);mk("small",{text:d.toLocaleDateString("fr-FR",{month:"short"}).replace(".","")},dt)}
+    const bd=e.debut?evBadge(e):"";if(bd)mk("span",{class:"evB",text:bd},im);
+    mk("span",{class:"evT",text:e.titre},a)})}
+async function evts(){renderEvts();if(!LIVE||Date.now()-evtsLe<10*60e3)return;evtsLe=Date.now();
+  try{const r=await fetch(CFG.supabaseUrl+"/functions/v1/intramuros",{headers:{apikey:CFG.supabaseAnonKey,Authorization:"Bearer "+CFG.supabaseAnonKey}});const d=await r.json();
+    if(d&&Array.isArray(d.evenements)){EVTS=d;LS.set(".evts",d);if(location.hash===""||location.hash==="#/")renderEvts()}}catch(e){}}
+function renderEvt(id){const B=$("evD");B.textContent="";const e=((EVTS&&EVTS.evenements)||[]).find(x=>x.id===decodeURIComponent(id||""));
+  if(!e){mk("p",{class:"note",text:"Événement introuvable : il est peut-être passé."},B);return}
+  if(e.image)mk("img",{class:"evPoster",src:e.image,alt:"Affiche : "+e.titre,referrerpolicy:"no-referrer"},B);
+  mk("h2",{class:"evTitre",text:e.titre},B);const m=mk("div",{class:"dkMeta"},B);const bd=evBadge(e);if(bd)mk("span",{class:"retard",text:bd},m);
+  if(e.debut)mk("p",{class:"evQ",text:"📅 "+evQuand(e)},B);if(e.lieu)mk("p",{class:"evQ",text:"📍 "+e.lieu},B);
+  if(e.texte)mk("p",{class:"evTx",text:e.texte},B);
+  const r=mk("div",{class:"view",style:"gap:8px"},B);
+  if(e.debut){const b=mk("button",{class:"btn primary block",type:"button",text:"Ajouter à mon agenda"},r);b.onclick=()=>evIcs(e)}
+  if(e.lien)mk("a",{class:"btn block",href:e.lien,target:"_blank",rel:"noopener",text:"Plus d'infos"},r);
+  mk("a",{class:"btn block",href:"#/",text:"← Accueil"},r)}
+function evIcs(e){const f=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");const x=t=>String(t||"").replace(/([,;\\])/g,"\\$1").replace(/\n/g,"\\n");
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Eluminati//Cepet//FR","BEGIN:VEVENT","UID:intramuros-"+e.id+"@eluminati","DTSTAMP:"+f(Date.now()),"DTSTART:"+f(e.debut),"DTEND:"+f(e.fin&&e.fin!==e.debut?e.fin:new Date(new Date(e.debut).getTime()+3600e3)),
+    "SUMMARY:"+x(e.titre),e.lieu?"LOCATION:"+x(e.lieu):"","DESCRIPTION:"+x((e.texte||"").slice(0,800)),"END:VEVENT","END:VCALENDAR"].filter(Boolean).join("\r\n");
+  const a=mk("a",{href:URL.createObjectURL(new Blob([ics],{type:"text/calendar"})),download:(e.titre||"evenement").replace(/[^\p{L}\p{N} -]+/gu,"").slice(0,40)+".ics"},document.body);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 
 /* Nouveautés (nouveautes.js) */
 function renderNews(){

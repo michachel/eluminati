@@ -2,6 +2,11 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "2.3", date: "9 décembre 2026", titre: "Les événements de Cépet sur l'accueil", points: [
+    "En haut de l'accueil : les prochains événements publiés sur IntraMuros, avec leur affiche. Faites glisser pour tout voir.",
+    "Touchez une affiche pour lire le détail, et l'ajouter à votre agenda en un geste.",
+    "L'agenda des événements de la mairie est retiré : IntraMuros le remplace."
+  ]},
   { v: "2.2", date: "9 décembre 2026", titre: "Objectifs, affichage et nouveaux raccourcis", points: [
     "Mes objectifs : les cartes sont rangées par espace, dans des blocs qu'on ouvre et qu'on ferme. Touchez une carte pour la lire en entier, puis « Modifier dans Nextcloud » pour la changer.",
     "Affichage sur Cépet : une flèche montre de quel côté se lit chaque panneau. Touchez le mois en haut pour sauter directement à un autre mois. La tuile s'ouvre toujours sur la semaine en cours.",
