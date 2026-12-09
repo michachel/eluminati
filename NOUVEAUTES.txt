@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+2.3.4 — 9 décembre 2026
+- Demande Micha : plus de bandeau. Une seule grande tuile « Prochain événement » (affiche, titre, date), non cliquable, sur 2 lignes dans la dernière colonne (lignes 2-3), grille en placement dense. Prochain = premier événement qui commence aujourd'hui ou après.
+
 2.3.3 — 9 décembre 2026
 - Lecture directe IntraMuros confirmée par Micha (affiches OK). Événement déjà commencé : « En cours · jusqu'au … » au lieu de « Aujourd'hui ».
 

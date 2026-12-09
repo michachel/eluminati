@@ -60,7 +60,7 @@ main{flex:1;padding:16px var(--padx) calc(24px + env(safe-area-inset-bottom,0px)
 .hello b{font-family:var(--display);font-size:1.35rem;display:block;line-height:1.1}
 
 /* Tuiles */
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-auto-flow:row dense}
 @media (min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;min-height:118px;
@@ -259,18 +259,13 @@ details.q .a{padding:0 14px 14px 38px;white-space:pre-line}
 #v-outil{--otc:#0e69bd}.otI svg{width:24px;height:24px}
 .otT{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.otT b{font-size:1rem}.otT small{color:var(--muted);font-size:.82rem;line-height:1.3}
 .otG{flex:none;font-size:1.1rem;color:var(--muted)}
-.evW{display:flex;flex-direction:column;gap:8px;margin:10px 0 0}
-.evH{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px}.evH b{font-family:var(--display);font-size:1.05rem}.evH a{font-size:.8rem;color:var(--muted);text-decoration:none}
-.evS{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 6px;margin:0 -2px;scrollbar-width:none}.evS::-webkit-scrollbar{display:none}
-.evC{flex:none;width:118px;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink)}
-.evI{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--surface);box-shadow:0 4px 12px rgba(0,0,0,.12)}
-.evI img{width:100%;height:100%;object-fit:cover;display:block}
-.evI.vide{background:linear-gradient(150deg,hsl(var(--h) 55% 45%),hsl(calc(var(--h) + 40) 60% 30%));display:flex;align-items:flex-end;padding:10px}
-.evIT{color:#fff;font-family:var(--display);font-weight:700;font-size:.95rem;line-height:1.15;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.evDt{position:absolute;top:6px;left:6px;background:rgba(255,255,255,.94);color:#1d2b24;border-radius:10px;padding:3px 7px;display:flex;flex-direction:column;align-items:center;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.15)}
-.evDt b{font-size:1.05rem}.evDt small{font-size:.62rem;text-transform:uppercase;font-weight:700;color:#c2410c}
-.evB{position:absolute;bottom:6px;left:6px;right:6px;text-align:center;background:#e8590c;color:#fff;font-size:.7rem;font-weight:700;border-radius:999px;padding:2px 6px}
-.evT{font-size:.8rem;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.evTile{position:relative;grid-column:-2/-1;grid-row:2/4;border-radius:18px;overflow:hidden;min-height:250px;background:#1d2b24;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.evTile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.evTile.vide{background:linear-gradient(150deg,#0e69bd,#7a4fb5)}
+.evTO{position:absolute;left:0;right:0;bottom:0;padding:34px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;display:flex;flex-direction:column;gap:2px}
+.evTO small{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;opacity:.85;font-weight:700}
+.evTO b{font-family:var(--display);font-size:1.05rem;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.evTO span{font-size:.78rem;font-weight:600;color:#ffd8a8;text-transform:capitalize}
 .evD{gap:10px}.evPoster{width:100%;max-height:70vh;object-fit:contain;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .evTitre{margin:0;font-family:var(--display);font-size:1.35rem}.evQ{margin:0;font-weight:600}.evTx{margin:0;white-space:pre-line;color:var(--muted);line-height:1.45}
 label.chk{display:flex;gap:8px;align-items:center;font-size:.88rem;margin:-2px 0 8px}
@@ -329,10 +324,6 @@ body.live .demo{display:none}
         <button class="btn mini" id="installNo" type="button" aria-label="Masquer">✕</button>
       </div>
       <div class="grid" id="tiles"></div>
-      <section class="evW" id="evW" hidden aria-label="À venir à Cépet">
-        <div class="evH"><b>À venir à Cépet</b><a href="#/outil/intramuros">IntraMuros</a></div>
-        <div class="evS" id="evS"></div>
-      </section>
       <p class="demo">Prototype : les données sont enregistrées sur ce téléphone seulement.</p>
     </section>
 
@@ -1194,13 +1185,16 @@ function evQuand(e){if(!e.debut)return "";const a=new Date(e.debut),b=new Date(e
 function evBadge(e){const a=new Date(e.debut),b=new Date(e.fin||e.debut),now=new Date();
   if(a.toDateString()===now.toDateString())return "Aujourd'hui";if(a<now&&b>=now)return "En cours · jusqu'au "+b.getDate()+" "+b.toLocaleDateString("fr-FR",{month:"short"}).replace(".","");
   return new Date(now.getTime()+864e5).toDateString()===a.toDateString()?"Demain":""}
-function renderEvts(){const W=$("evW"),S=$("evS");const L=(EVTS&&EVTS.evenements)||[];W.hidden=!LIVE||!L.length;if(W.hidden)return;S.textContent="";
-  L.forEach((e,i)=>{const a=mk("a",e.lien?{class:"evC",href:e.lien,target:"_blank",rel:"noopener"}:{class:"evC",href:"#/evt/"+encodeURIComponent(e.id)},S);const im=mk("div",{class:"evI"},a);a.style.setProperty("--h",String((i*47)%360));
-    if(e.image){const g=mk("img",{src:e.image,alt:"",loading:"lazy",referrerpolicy:"no-referrer"},im);g.onerror=()=>{g.remove();im.classList.add("vide")}}else im.classList.add("vide");
-    if(!e.image)mk("span",{class:"evIT",text:e.titre},im);
-    if(e.debut){const d=new Date(e.debut);const dt=mk("span",{class:"evDt"},im);mk("b",{text:String(d.getDate())},dt);mk("small",{text:d.toLocaleDateString("fr-FR",{month:"short"}).replace(".","")},dt)}
-    const bd=e.debut?evBadge(e):"";if(bd)mk("span",{class:"evB",text:bd},im);
-    mk("span",{class:"evT",text:e.titre},a)})}
+/* Prochain événement IntraMuros : une grande tuile (2 lignes, dernière colonne), juste pour l'œil, sans clic */
+function renderEvts(){const g=$("tiles");if(!g)return;g.querySelector(".evTile")?.remove();
+  const L=((EVTS&&EVTS.evenements)||[]).filter(e=>!e.fin||new Date(e.fin)>=new Date());if(!LIVE||!L.length)return;
+  const e=L.find(x=>x.debut&&new Date(x.debut)>=new Date(new Date().toDateString()))||L[0];
+  const t=mk("div",{class:"evTile","aria-label":"Prochain événement : "+e.titre},null);
+  if(e.image){const im=mk("img",{src:e.image,alt:"",loading:"lazy",referrerpolicy:"no-referrer"},t);im.onerror=()=>{im.remove();t.classList.add("vide")}}else t.classList.add("vide");
+  const o=mk("div",{class:"evTO"},t);mk("small",{text:"Prochain événement"},o);mk("b",{text:e.titre},o);
+  const bd=evBadge(e);mk("span",{text:bd||(e.debut?new Date(e.debut).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):"")},o);
+  const pos=Math.min(g.children.length,3);g.insertBefore(t,g.children[pos]||null)}
+
 /* IntraMuros refuse les serveurs (403) : on lit l'adresse publique du widget officiel directement depuis le téléphone,
    le relais ne sert qu'en secours. Cépet = city-id 5448, agglo-id 614 (code du widget). */
 const IM_API="https://api.appli-intramuros.com/_public/events/?city-id=5448&agglo-id=614&source=widget";
