@@ -2,6 +2,9 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.9", date: "10 décembre 2026", titre: "Réorganiser : plus que le doigt", points: [
+    "Les flèches ◀ ▶ disparaissent du mode « Réorganiser les tuiles » : gardez le doigt appuyé sur une tuile puis faites-la glisser."
+  ]},
   { v: "3.8", date: "10 décembre 2026", titre: "L'A400M et un buteur toulousain", points: [
     "Signature : l'avion devient un A400M, son nom peint sur le fuselage, qui roule devant le blason de droite à gauche puis décolle.",
     "Rugby : un buteur en maillot cerclé rouge et noir, aux couleurs de Toulouse, passe la transformation, et le Bouclier de Brennus apparaît entre les poteaux."
@@ -10,7 +13,7 @@ window.NOUVEAUTES = [
     "Les blasons à choisir sont maintenant des images fixes : la page s'ouvre et défile sans ramer. Le blason choisi s'anime dans l'aperçu."
   ]},
   { v: "3.6", date: "10 décembre 2026", titre: "Les tuiles se déplacent au doigt", points: [
-    "Touchez « Réorganiser les tuiles », gardez le doigt appuyé sur une tuile puis faites-la glisser où vous voulez. Les flèches restent là si vous préférez.",
+    "Touchez « Réorganiser les tuiles », gardez le doigt appuyé sur une tuile puis faites-la glisser où vous voulez.",
     "Les mises à jour de l'appli arrivent maintenant tout de suite, sans attendre une dizaine de minutes."
   ]},
   { v: "3.5", date: "10 décembre 2026", titre: "Des blasons pour chaque saison", points: [

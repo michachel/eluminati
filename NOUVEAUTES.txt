@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.9.0 — 10 décembre 2026
+- Réorganiser (demande Micha) : flèches ◀ ▶ retirées, glisser-déposer seulement (curseur « grab » à la souris).
+
 3.8.0 — 10 décembre 2026
 - Signature (demandes Micha) : « Avion cargo » devient « A400M » : silhouette fidèle (aile haute, 4 turbopropulseurs, empennage en T, rampe, cocarde et drapeau de dérive), « A400M » peint sur le fuselage (Barlow Condensed Bold, outils/), pas de logo Airbus. Roule de droite à gauche en accélérant, rotation autour du train principal, puis montée régulière vers le haut à gauche (avion dessiné sur un calque pivoté). Rugby : buteur plus grand en maillot cerclé rouge et noir, short noir, chaussettes rouges et noires (pas d'écusson de club) ; après le drop, le Bouclier de Brennus stylisé apparaît entre les poteaux (au lieu des étoiles).
 

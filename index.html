@@ -154,13 +154,10 @@ button.av::after{content:"📷";position:absolute;right:-2px;bottom:-2px;font-si
 .ordreBar .btn{font-size:.85rem}
 .grid.ordre .tile{cursor:default;outline:2px dashed color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:-2px;animation:none}
 .grid.ordre .tile:active{transform:none}
-.grid.ordre .tile{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .12s,box-shadow .12s}
+.grid.ordre .tile{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .12s,box-shadow .12s}
 .grid.ordre .tile.prise{transform:scale(1.06);box-shadow:0 12px 28px rgba(0,0,0,.28);outline:3px solid var(--accent);z-index:5;opacity:.95}
 .grid.ordre .tile.prise *{pointer-events:none}
 .grid.ordre .evTile{display:none}
-.tile .tMv{position:absolute;bottom:8px;right:8px;display:flex;gap:6px}
-.tile .tMv button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line,#ccd);background:var(--surface);color:var(--ink);font-size:1.15rem;font-weight:700;cursor:pointer;display:grid;place-items:center}
-.tile .tMv button:disabled{opacity:.3}
 .mtab{width:100%;border-collapse:collapse;font-size:.88rem}.mtab th,.mtab td{text-align:left;padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}.mtab th{font-weight:600;width:42%}
 .aidesH{margin:2px 2px 0;font-size:1.35rem}
 .fiche{display:flex;flex-direction:column;gap:6px;padding:12px 14px}
@@ -929,9 +926,7 @@ function tiles(){
   const g=$("tiles");g.textContent="";g.classList.toggle("ordre",ORDRE_MODE);
   o.forEach((x,i)=>{const a=ORDRE_MODE?mk("div",{class:"tile"+(x.lock?" lock":"")},g):x.off?mk("div",{class:"tile off","aria-disabled":"true"},g):mk("a",{class:"tile"+(x.live?" live":"")+(x.lock?" lock":""),href:x.href||"#/"+x.id},g);a.style.setProperty("--c",x.c);
     a.innerHTML=(ORDRE_MODE?'':x.live?'<em class="badge"><i></i>En cours</em>':x.nouveau?'<em class="badge"><i></i>Nouveau</em>':'')+'<div class="ic">'+svg(x.ic)+'</div><b>'+esc(x.title)+'</b><span>'+esc(x.desc)+'</span>'+(x.ext&&!ORDRE_MODE?EXT:"");
-    if(ORDRE_MODE){a.dataset.k=x.k;a.style.paddingBottom="54px";const mv=mk("div",{class:"tMv"},a);
-      const b1=mk("button",{type:"button","aria-label":"Avancer « "+x.title+" »",text:"◀"},mv),b2=mk("button",{type:"button","aria-label":"Reculer « "+x.title+" »",text:"▶"},mv);
-      b1.disabled=i===0;b2.disabled=i===o.length-1;b1.onclick=()=>ordreBouger(i,-1);b2.onclick=()=>ordreBouger(i,1)}});
+    if(ORDRE_MODE)a.dataset.k=x.k});
   ordreBarre();if(ORDRE_MODE)ordreGlisser(g);
 }
 /* Glisser au doigt : appui long (0,25 s) pour prendre la tuile, on la promène, on lâche. À la souris : on tire directement. */
@@ -962,8 +957,6 @@ let ORDRE_MODE=false,ORDRE_VU=[];
 function ordreAppliquer(t){const sv=LS.get(".ordre");if(!Array.isArray(sv)||!sv.length)return t;
   const pos=new Map(sv.map((k,i)=>[k,i]));const connus=t.filter(x=>pos.has(x.k)).sort((a,b)=>pos.get(a.k)-pos.get(b.k));
   const out=[...connus];t.forEach((x,i)=>{if(!pos.has(x.k))out.splice(Math.min(i,out.length),0,x)});return out}
-function ordreBouger(i,d){const o=[...ORDRE_VU];const j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];LS.set(".ordre",o);tiles();
-  const b=$("tiles").children[j]?.querySelector(".tMv button:"+(d<0?"first-child":"last-child"));if(b&&!b.disabled)b.focus()}
 function ordreBarre(){const B=$("ordreBar");if(!B)return;B.textContent="";
   if(!ORDRE_MODE){const b=mk("button",{type:"button",class:"btn mini",text:"⇅ Réorganiser les tuiles"},B);b.onclick=()=>{ORDRE_MODE=true;tiles();renderEvts();toast("Gardez le doigt appuyé sur une tuile puis faites-la glisser")};return}
   const ok=mk("button",{type:"button",class:"btn mini primary",text:"Terminé"},B);ok.onclick=()=>{ORDRE_MODE=false;tiles();renderEvts();toast("Ordre enregistré sur cet appareil")};
