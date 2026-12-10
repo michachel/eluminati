@@ -3,6 +3,15 @@
 3.3.0 — 10 décembre 2026
 - Signature : choix du blason Fixe / Pivert (décision Micha : avion gardé en réserve, d'autres animations plus tard ; logo-pivert.gif, 210 x 150 affiché en 105 x 75, ~30 Ko chacun, 3 passages puis arrêt sur le blason). 1re image = blason seul, car Outlook classique (Windows) n'affiche que la première image d'un GIF. Fond blanc (pas de transparence : bords propres). Scripts de fabrication : outils/blason-avion.py et outils/blason-pivert.py (Python + Pillow).
 
+3.2.0 — 10 décembre 2026
+- Accueil : ordre des tuiles propre à chaque appareil (localStorage « .ordre », clé stable par tuile ; une tuile inconnue garde sa place par défaut). Mode « Réorganiser » avec flèches ◀ ▶, « Terminé », « Ordre par défaut ». Tuile « Prochain événement » en lignes 3-4 (au lieu de 2-3).
+- Rôles (demande Micha) : colonne portail_membres.roles (text[] : flyers, affichage). portail_role(code, rôle) = admin global OU rôle. Les fonctions portail_kv_* (gestion des flyers) acceptent le rôle « flyers » ; nouvelle portail_affichage_positions (rôle « affichage », ne touche que data.affichage.positions) ; nouvelle portail_membre_roles (admin global seulement). Tuile Élus : cases « Admin Flyers » / « Admin Affichage ». Élus, Réglages et codes restent réservés à l'admin global.
+- Affichage : le relais renvoie le n° du fichier Excel (en-tête X-Fichier-Id, exposé en CORS) → bouton « Modifier le fichier Excel dans Nextcloud » (/index.php/f/<id>) pour l'admin Affichage.
+
+3.1.0 — 10 décembre 2026
+- Agendas (Salle des fêtes) : plus de cadre Nextcloud (refusé sur certains téléphones, « n'autorise pas la connexion », cas de Bruno). Le relais lit l'export ICS du lien public (action « agenda », /remote.php/dav/public-calendars/<jeton>?export) ; l'appli affiche un calendrier du mois (jours réservés) + liste des réservations, cache local ; répétitions simples (RRULE DAILY/WEEKLY/MONTHLY/YEARLY, COUNT/UNTIL/INTERVAL).
+- Relais : le chemin réglé (MAIRIE/...) est recherché chez chaque élu (WebDAV SEARCH sur le 1er dossier) s'il n'existe pas tel quel : partages rangés ailleurs ou renommés (cas de Bruno, affichage 404).
+
 3.0.0 — 10 décembre 2026
 - Sécurité (décision Micha) : le compte Nextcloud devient l'identité. Le code n'est plus qu'un code de première connexion : valable 3 jours, consommé à la création du premier appareil, et il ne donne accès qu'à l'écran « Relier mon Nextcloud » (PREMIERE_CONNEXION / CODE_EXPIRE).
 - Appareils : chaque téléphone crée une clé ECDSA P-256 non exportable (IndexedDB). Le serveur ne garde que la clé publique (table portail_appareils). À chaque ouverture : défi HMAC (2 min) signé par l'appareil, vérifié par le relais, qui délivre un accès « S-… » de 12 h (portail_sessions, seul le hachage est gardé). L'accès Nextcloud est revérifié une fois par jour ; mot de passe d'application retiré dans Nextcloud = tous les appareils coupés.

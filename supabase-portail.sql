@@ -42,6 +42,8 @@ alter table public.portail_membres add column if not exists vu_le timestamptz;
 
 -- v3.0 : identité = compte Nextcloud. Le code ne sert qu'à la première liaison (3 jours, une fois).
 alter table public.portail_membres add column if not exists nc_uid text unique;   -- compte Nextcloud de l'élu (fixé à la 1re liaison)
+-- v3.2 : administrateurs par appli (en plus de l'admin global) : 'flyers', 'affichage'
+alter table public.portail_membres add column if not exists roles text[] not null default '{}';
 
 -- Appareils : chaque téléphone a sa clé (privée, non copiable, gardée par le téléphone) ; le serveur n'a que la clé publique.
 create table if not exists public.portail_appareils (
@@ -166,6 +168,16 @@ begin
   return m;
 end $$;
 
+-- Admin global OU admin de cette appli (rôle)
+create or replace function public.portail_role(p_code text, p_role text) returns public.portail_membres
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code);
+begin
+  if m.email is null then return m; end if;
+  if not (m.admin or p_role = any(m.roles)) then raise exception 'Réservé aux administrateurs' using errcode = 'P0003'; end if;
+  return m;
+end $$;
+
 -- Campagne flyers en cours (la plus récente non archivée), avec son numéro, pour ouvrir l'appli flyers sans lien
 create or replace function public.portail_campagne_en_cours() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -195,7 +207,7 @@ begin
   return jsonb_build_object(
     'acces', case when coalesce(p_code,'') like 'S-%' then 'appareil' else 'code' end,
     'code_expire_le', case when coalesce(p_code,'') not like 'S-%' then m.code_le + interval '3 days' end,
-    'moi', jsonb_build_object('email', m.email, 'nom', m.nom, 'fonction', m.fonction, 'admin', m.admin),
+    'moi', jsonb_build_object('email', m.email, 'nom', m.nom, 'fonction', m.fonction, 'admin', m.admin, 'roles', to_jsonb(m.roles)),
     'config', (select data from portail_config where id = 1),
     'flyers', portail_campagne_en_cours(),
     'flyers_nb', portail_nb_campagnes(),
@@ -220,7 +232,7 @@ declare me public.portail_membres := portail_admin(p_code);
 begin
   if me.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
   return coalesce((select jsonb_agg(jsonb_build_object('email', email, 'nom', nom, 'fonction', fonction, 'groupe', groupe,
-    'admin', admin, 'a_code', code_hash is not null and code_le > now() - interval '3 days', 'code_le', code_le, 'code_expire_le', code_le + interval '3 days', 'vu_le', vu_le,
+    'admin', admin, 'roles', to_jsonb(roles), 'a_code', code_hash is not null and code_le > now() - interval '3 days', 'code_le', code_le, 'code_expire_le', code_le + interval '3 days', 'vu_le', vu_le,
     'nc_uid', nc_uid, 'nc', exists (select 1 from portail_nc n where n.email = portail_membres.email and n.secret is not null),
     'appareils', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'nom', a.nom, 'cree_le', a.cree_le, 'vu_le', a.vu_le) order by a.cree_le)
        from portail_appareils a where a.email = portail_membres.email and a.revoque_le is null), '[]'::jsonb)) order by nom) from portail_membres), '[]'::jsonb);
@@ -254,6 +266,29 @@ begin
   return 'ok';
 end $$;
 
+-- Admin global : rôles d'un élu (admin d'une appli seulement)
+create or replace function public.portail_membre_roles(p_code text, p_email text, p_roles text[]) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if exists (select 1 from unnest(coalesce(p_roles, '{}')) r where r not in ('flyers', 'affichage')) then raise exception 'Rôle inconnu'; end if;
+  update portail_membres set roles = (select coalesce(array_agg(distinct r order by r), '{}') from unnest(coalesce(p_roles, '{}')) r) where email = lower(trim(p_email))::citext;
+  if not found then raise exception 'Élu inconnu'; end if;
+  return 'ok';
+end $$;
+
+-- Admin Affichage : position et sens des panneaux sur la carte (le reste des réglages n'est pas touché)
+create or replace function public.portail_affichage_positions(p_code text, p_pos jsonb) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_role(p_code, 'affichage');
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if jsonb_typeof(p_pos) <> 'object' or length(p_pos::text) > 50000 then raise exception 'Positions invalides'; end if;
+  update portail_config set data = jsonb_set(data, '{affichage}', coalesce(data->'affichage', '{}'::jsonb) || jsonb_build_object('positions', p_pos)), updated_at = now() where id = 1;
+  return 'ok';
+end $$;
+
 -- Admin : (re)générer le code d'un élu. L'ancien code ne marche plus. Le nouveau n'est affiché qu'une fois.
 create or replace function public.portail_code_generer(p_code text, p_email text) returns text
 language plpgsql security definer set search_path = public as $$
@@ -268,7 +303,7 @@ end $$;
 -- Flyers : un admin d'Élu'minati gère les flyers avec son code (sans mot de passe)
 create or replace function public.portail_kv_lire(p_code text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare me public.portail_membres := portail_admin(p_code);
+declare me public.portail_membres := portail_role(p_code, 'flyers');
 begin
   if me.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
   return coalesce((select jsonb_agg(jsonb_build_object('path', path, 'data', data)) from kv), '[]'::jsonb);
@@ -276,7 +311,7 @@ end $$;
 
 create or replace function public.portail_kv_ecrire(p_code text, p_path text, p_data jsonb) returns text
 language plpgsql security definer set search_path = public as $$
-declare me public.portail_membres := portail_admin(p_code);
+declare me public.portail_membres := portail_role(p_code, 'flyers');
 begin
   if me.email is null then return 'CODE_INCONNU'; end if;
   if p_path !~ '^[A-Za-z0-9_/-]{1,200}$' or p_path like '%//%' or p_path like '/%' or p_path like '%/' then raise exception 'Chemin invalide'; end if;
@@ -287,7 +322,7 @@ end $$;
 
 create or replace function public.portail_kv_supprimer(p_code text, p_path text) returns text
 language plpgsql security definer set search_path = public as $$
-declare me public.portail_membres := portail_admin(p_code);
+declare me public.portail_membres := portail_role(p_code, 'flyers');
 begin
   if me.email is null then return 'CODE_INCONNU'; end if;
   delete from kv where path = p_path;
@@ -556,11 +591,13 @@ revoke all on function public.portail_nc_etat(citext) from public, anon, authent
 
 -- 4) Droits : l'appli (clé publique) n'a accès qu'à ces fonctions-là
 revoke all on function public.portail_norm(text), public.portail_hash(text), public.portail_ip(), public.portail_nouveau_code(),
-  public.portail_jeton_hash(text), public.portail_qui(text, text), public.portail_admin(text), public.portail_campagne_en_cours(), public.portail_nb_campagnes() from public, anon, authenticated;
+  public.portail_jeton_hash(text), public.portail_qui(text, text), public.portail_admin(text), public.portail_role(text, text), public.portail_campagne_en_cours(), public.portail_nb_campagnes() from public, anon, authenticated;
 revoke all on function public.portail_flyers_lire(text), public.portail_flyers_cocher(text, text, text, boolean, text) from public;
 grant execute on function public.portail_flyers_lire(text), public.portail_flyers_cocher(text, text, text, boolean, text) to anon, authenticated;
 revoke all on function public.portail_kv_lire(text), public.portail_kv_ecrire(text, text, jsonb), public.portail_kv_supprimer(text, text) from public;
 grant execute on function public.portail_kv_lire(text), public.portail_kv_ecrire(text, text, jsonb), public.portail_kv_supprimer(text, text) to anon, authenticated;
+revoke all on function public.portail_membre_roles(text, text, text[]), public.portail_affichage_positions(text, jsonb) from public;
+grant execute on function public.portail_membre_roles(text, text, text[]), public.portail_affichage_positions(text, jsonb) to anon, authenticated;
 revoke all on function public.portail_etat(text), public.portail_config_maj(text, jsonb), public.portail_membres_liste(text),
   public.portail_membre_maj(text, text, text, text, boolean), public.portail_membre_retirer(text, text), public.portail_code_generer(text, text) from public;
 grant execute on function public.portail_etat(text), public.portail_config_maj(text, jsonb), public.portail_membres_liste(text),

@@ -13,6 +13,7 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Expose-Headers": "X-Fichier-Id",
 };
 const json = (d: unknown, status = 200) =>
   new Response(JSON.stringify(d), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -177,6 +178,12 @@ async function existe(uid: string, pass: string, p: string) {
   const r = await nc(davBase(uid) + "/" + encPath(p), uid, pass, { method: "PROPFIND", headers: { Depth: "0", "Content-Type": "application/xml" }, body: PROPS });
   if (r.status === 401) throw new Error("NC_REFUSE");
   return r.status === 207 || r.ok;
+}
+async function fichierId(uid: string, pass: string, p: string) { // n° du fichier, pour le lien « Modifier dans Nextcloud »
+  try {
+    const r = await nc(davBase(uid) + "/" + encPath(p), uid, pass, { method: "PROPFIND", headers: { Depth: "0", "Content-Type": "application/xml" }, body: PROPS });
+    return r.ok || r.status === 207 ? ((await r.text()).match(/<([\w-]+:)?fileid>(\d+)</) || [])[2] || "" : "";
+  } catch (_) { return ""; }
 }
 const xmlEsc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 async function resoudre(uid: string, pass: string, chemin: string) {
@@ -376,6 +383,14 @@ export async function handle(req: Request): Promise<Response> {
 
     if (parCode) return json({ erreur: "PREMIERE_CONNEXION" }, 403); // les données Nextcloud demandent un appareil reconnu
 
+    if (a === "agenda") { // agenda partagé par lien public (ex. Salle des fêtes) : export ICS, lu pour l'appli (pas de cadre)
+      const u = String(body.url || ""), m = u.match(/\/apps\/calendar\/(?:p|embed)\/([A-Za-z0-9]{8,64})/);
+      if (!m || !u.startsWith(NC() + "/")) return json({ erreur: "Adresse d'agenda invalide" }, 400);
+      const r = await fetch(NC() + "/remote.php/dav/public-calendars/" + m[1] + "?export", { headers: { "User-Agent": UA } });
+      if (!r.ok) return json({ erreur: "Agenda illisible (" + r.status + ")" }, 502);
+      return new Response(r.body, { headers: { ...CORS, "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "private, max-age=120" } });
+    }
+
     if (a === "delier") {
       if (moi.login && moi.secret) {
         try { await nc("/ocs/v2.php/core/apppassword", moi.login, await secretDe(moi), { method: "DELETE" }); } catch (_) { /* déjà révoqué */ }
@@ -421,7 +436,8 @@ export async function handle(req: Request): Promise<Response> {
       const r = await nc(davBase(moi.login) + "/" + encPath(chemin), moi.login, pass);
       if (r.status === 401 && await vraimentRefuse(moi.login, pass)) { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "NON_LIE" }, 403); }
       if (!r.ok) return json({ erreur: "Planning introuvable dans votre Nextcloud (" + r.status + ")" }, 404);
-      return new Response(r.body, { headers: { ...CORS, "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" } });
+      const fid = await fichierId(moi.login, pass, chemin);
+      return new Response(r.body, { headers: { ...CORS, "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "X-Fichier-Id": fid } });
     }
 
     if (a === "deck") {

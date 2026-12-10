@@ -6,6 +6,17 @@ window.NOUVEAUTES = [
     "Dans la tuile Signature, choisissez le blason : fixe, ou avec un pivert qui vient le piquer. D'autres animations viendront.",
     "L'animation passe trois fois puis s'arrête. Sur Outlook (ordinateur), seul le blason s'affiche."
   ]},
+  { v: "3.2", date: "10 décembre 2026", titre: "Vos tuiles dans l'ordre que vous voulez", points: [
+    "Sous les tuiles, « Réorganiser les tuiles » : déplacez-les avec les flèches ◀ ▶, puis « Terminé ». L'ordre est gardé sur votre téléphone seulement, chacun fait le sien. « Ordre par défaut » remet tout comme avant.",
+    "La tuile du prochain événement descend d'un cran sur l'accueil.",
+    "Des élus peuvent être administrateurs d'une seule partie : les Flyers (gérer les campagnes) ou l'Affichage (placer les panneaux sur la carte).",
+    "Dans Affichage, l'administrateur a un bouton pour ouvrir directement le fichier Excel du planning dans Nextcloud."
+  ]},
+  { v: "3.1", date: "10 décembre 2026", titre: "Un vrai calendrier pour la salle des fêtes", points: [
+    "La salle des fêtes s'affiche en calendrier du mois : les jours réservés sont colorés. Touchez un jour pour voir ses réservations.",
+    "En dessous, la liste des prochaines réservations. Marche sur tous les téléphones, même hors connexion (dernières infos connues).",
+    "FAQ et Affichage marchent aussi quand le dossier MAIRIE est rangé ailleurs dans votre Nextcloud."
+  ]},
   { v: "3.0", date: "10 décembre 2026", titre: "Connexion plus sûre avec Nextcloud", points: [
     "Votre compte Nextcloud de la mairie devient votre identité dans Élu'minati.",
     "La première fois : tapez votre code (valable 3 jours, une seule fois), puis reliez Nextcloud. Ensuite votre téléphone est reconnu tout seul, sans code.",
