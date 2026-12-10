@@ -2,6 +2,12 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.2", date: "10 décembre 2026", titre: "Vos tuiles dans l'ordre que vous voulez", points: [
+    "Sous les tuiles, « Réorganiser les tuiles » : déplacez-les avec les flèches ◀ ▶, puis « Terminé ». L'ordre est gardé sur votre téléphone seulement, chacun fait le sien. « Ordre par défaut » remet tout comme avant.",
+    "La tuile du prochain événement descend d'un cran sur l'accueil.",
+    "Des élus peuvent être administrateurs d'une seule partie : les Flyers (gérer les campagnes) ou l'Affichage (placer les panneaux sur la carte).",
+    "Dans Affichage, l'administrateur a un bouton pour ouvrir directement le fichier Excel du planning dans Nextcloud."
+  ]},
   { v: "3.1", date: "10 décembre 2026", titre: "Un vrai calendrier pour la salle des fêtes", points: [
     "La salle des fêtes s'affiche en calendrier du mois : les jours réservés sont colorés. Touchez un jour pour voir ses réservations.",
     "En dessous, la liste des prochaines réservations. Marche sur tous les téléphones, même hors connexion (dernières infos connues).",

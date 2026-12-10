@@ -150,6 +150,14 @@ button.av::after{content:"📷";position:absolute;right:-2px;bottom:-2px;font-si
 .dkDesc{margin-top:4px}
 .dkD{font-size:.85rem;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
 .tile.lock{opacity:.75}
+.ordreBar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px}
+.ordreBar .btn{font-size:.85rem}
+.grid.ordre .tile{cursor:default;outline:2px dashed color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:-2px;animation:none}
+.grid.ordre .tile:active{transform:none}
+.grid.ordre .evTile{display:none}
+.tile .tMv{position:absolute;bottom:8px;right:8px;display:flex;gap:6px}
+.tile .tMv button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line,#ccd);background:var(--surface);color:var(--ink);font-size:1.15rem;font-weight:700;cursor:pointer;display:grid;place-items:center}
+.tile .tMv button:disabled{opacity:.3}
 .mtab{width:100%;border-collapse:collapse;font-size:.88rem}.mtab th,.mtab td{text-align:left;padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}.mtab th{font-weight:600;width:42%}
 .aidesH{margin:2px 2px 0;font-size:1.35rem}
 .fiche{display:flex;flex-direction:column;gap:6px;padding:12px 14px}
@@ -259,7 +267,7 @@ details.q .a{padding:0 14px 14px 38px;white-space:pre-line}
 #v-outil{--otc:#0e69bd}.otI svg{width:24px;height:24px}
 .otT{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.otT b{font-size:1rem}.otT small{color:var(--muted);font-size:.82rem;line-height:1.3}
 .otG{flex:none;font-size:1.1rem;color:var(--muted)}
-.evTile{position:relative;grid-column:-2/-1;grid-row:2/4;border-radius:18px;overflow:hidden;min-height:250px;background:#1d2b24;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.evTile{position:relative;grid-column:-2/-1;grid-row:3/5;border-radius:18px;overflow:hidden;min-height:250px;background:#1d2b24;box-shadow:0 4px 14px rgba(0,0,0,.14)}
 .evTile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .evTile.vide{background:linear-gradient(150deg,#0e69bd,#7a4fb5)}
 .evTO{position:absolute;left:0;right:0;bottom:0;padding:34px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;display:flex;flex-direction:column;gap:2px}
@@ -298,7 +306,7 @@ body.live .demo{display:none}
 .cgEv{display:flex;flex-direction:row;gap:12px;align-items:flex-start;padding:12px}.cgEv .cgD{min-width:52px;text-align:center;border-radius:10px;background:color-mix(in srgb,var(--accent) 14%,transparent);padding:6px 4px;line-height:1.1}
 .cgEv .cgD b{display:block;font-size:1.3rem}.cgEv .cgD span{font-size:.72rem;text-transform:uppercase}.cgEv .cgT{display:flex;flex-direction:column;gap:2px;min-width:0}.cgEv .cgT b{overflow-wrap:anywhere}
 .ou{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.85rem;margin:6px 0}.ou::before,.ou::after{content:"";flex:1;border-top:1px solid var(--line,#ccc)}
-.mbNc,.mbAp{grid-column:1/-1}.mbNc .note{margin-top:0}
+.mbNc,.mbAp,.mbRo{grid-column:1/-1}.mbRo{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}.mbNc .note{margin-top:0}
 .mbNc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.mbNc input{flex:1;min-width:140px}
 .mbAp{display:flex;flex-direction:column;gap:4px;width:100%}.mbAp div{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:.85rem}
 .mymail{display:flex;align-items:center;gap:10px;justify-content:space-between;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-radius:12px;padding:10px 12px}
@@ -356,6 +364,7 @@ body.live .demo{display:none}
         <button class="btn mini" id="installNo" type="button" aria-label="Masquer">✕</button>
       </div>
       <div class="grid" id="tiles"></div>
+      <div class="ordreBar" id="ordreBar"></div>
       <p class="demo">Prototype : les données sont enregistrées sur ce téléphone seulement.</p>
     </section>
 
@@ -476,9 +485,10 @@ body.live .demo{display:none}
         <div class="afCtl"><button type="button" id="afPlus" aria-label="Zoomer">+</button><button type="button" id="afMoins" aria-label="Dézoomer">−</button><button type="button" id="afCadre" aria-label="Recadrer">⤢</button></div>
         <span class="afAttr">© contributeurs OpenStreetMap</span></div>
       <p class="note" id="afInfo">Lecture du planning…</p>
-      <div class="card" id="afAdmin" hidden><h3>Panneaux (administrateur)</h3><button class="btn" id="afPlacer" type="button">Placer les panneaux</button><p class="note" id="afAide" hidden></p>
+      <div class="card" id="afAdmin" hidden><h3>Gestion de l'affichage</h3><button class="btn" id="afPlacer" type="button">Placer les panneaux</button><p class="note" id="afAide" hidden></p>
         <div id="afList" class="view" style="gap:8px"></div>
-        <p class="note">Le planning se modifie dans Nextcloud (fichier Excel réglé dans Réglages). Les positions sont enregistrées pour tout le monde.</p></div>
+        <a class="btn block" id="afEdit" href="#" target="_blank" rel="noopener" hidden>Modifier le fichier Excel dans Nextcloud</a>
+        <p class="note">Le planning se modifie dans le fichier Excel (il faut avoir le droit de modifier ce fichier dans Nextcloud). Les positions des panneaux sont enregistrées pour tout le monde.</p></div>
     </section>
 
     <!-- NOUVEAUTÉS -->
@@ -843,6 +853,7 @@ async function lienSonder(){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&lienT)lienSonder()});
 const isAdmin=()=>!LIVE||!!(ME&&ME.admin);
+const aRole=r=>isAdmin()||!!(ME&&(ME.roles||[]).includes(r)); // admin global, ou admin de cette appli
 const ncActif=()=>LIVE&&!!(D.nc&&D.nc.actif);
 const ncBloque=()=>ncActif()&&D.nc.reserve!==false&&!NC.lie;
 load();
@@ -882,7 +893,7 @@ const EXT='<svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor
 /* ---------- Accueil ---------- */
 function tiles(){
   const t=[
-    LIVE?{id:"flyers",href:"flyers/",title:"Flyers",live:!!FLY,desc:FLY?"« "+(FLY.name||"Campagne")+" » en cours":(isAdmin()?"Gérer les campagnes":FLYN?"Pas de campagne en cours · voir les anciennes":"Pas de campagne en cours"),off:!FLY&&!FLYN&&!isAdmin(),ic:I.flyers,c:"#16795a"}
+    LIVE?{id:"flyers",href:"flyers/",title:"Flyers",live:!!FLY,desc:FLY?"« "+(FLY.name||"Campagne")+" » en cours":(aRole("flyers")?"Gérer les campagnes":FLYN?"Pas de campagne en cours · voir les anciennes":"Pas de campagne en cours"),off:!FLY&&!FLYN&&!aRole("flyers"),ic:I.flyers,c:"#16795a"}
         :{id:"flyers",title:"Flyers",desc:D.flyers.url?D.flyers.name:"Pas de campagne en cours",ic:I.flyers,c:"#16795a"},
     {id:"mail",title:"Mes mails",desc:"Webmail OVH",ic:I.mail,c:"#c0532b",ext:1},
     {id:"cloud",title:"Nextcloud",desc:ncActif()?(NC.lie?"Relié · documents":"À relier · documents"):"Documents partagés",ic:I.cloud,c:"#1b6fae",ext:1},
@@ -890,7 +901,7 @@ function tiles(){
     {id:"faq",title:"FAQ",desc:"Questions fréquentes",ic:I.faq,c:"#a07a12"},
     {id:"sig",title:"Signature",desc:"Pour vos mails",ic:I.sig,c:"#4b6358"}
   ];
-  if(ncActif()&&(D.aides||{}).dossier){const f=t.findIndex(x=>x.id==="faq");if(f>-1)t.splice(f,1,{id:NC.lie?"aides":"faq",title:"FAQ",desc:"Comment fait-on… ?",ic:I.faq,c:"#a07a12"})}
+  if(ncActif()&&(D.aides||{}).dossier){const f=t.findIndex(x=>x.id==="faq");if(f>-1)t.splice(f,1,{id:NC.lie?"aides":"faq",k:"faq",title:"FAQ",desc:"Comment fait-on… ?",ic:I.faq,c:"#a07a12"})}
   if(ncActif()&&(D.affichage||{}).fichier)t.splice(5,0,{id:"affichage",title:"Affichage sur Cépet",desc:NC.lie?"Panneaux et affiches":"Relier Nextcloud d'abord",ic:I.affiche,c:"#0b7285",nc:1,need:1});
   if(ncActif())t.splice(5,0,{id:"deck",title:"Mes objectifs",desc:NC.lie?"Mes cartes Deck":"Relier Nextcloud d'abord",ic:I.deck,c:"#b5446e",nc:1});
   if(LIVE&&isAdmin())t.push({id:"users",title:"Élus",desc:"Accès et codes (admin)",ic:I.users,c:"#8a3b5c"});
@@ -899,15 +910,32 @@ function tiles(){
     t.splice(1+k,0,{id:"agenda/"+i,title:c.name||"Agenda",desc:salle?"Réservations":"Agenda",ic:salle?I.hall:I.cal,c:salle?"#7a4fb5":"#0f7a8a",nc:1})});
   Object.keys(OUTILS).forEach(id=>{const v=outilVisible(id);if(!v)return;const o=OUTILS[id];
     const f=t.findIndex(x=>x.id==="sig");t.splice(f<0?t.length:f,0,{id:"outil/"+id,title:o.titre,desc:v.length?o.desc:"À régler (admin)",ic:I[o.ic],c:o.c})});
+  t.forEach(x=>{if(!x.k)x.k=x.id});
   if(ncActif()&&!NC.lie)t.forEach(x=>{if(x.need){x.desc="🔒 Relier Nextcloud d'abord";x.lock=1;x.id="cloud"}});
   if(ncBloque())t.forEach(x=>{if(x.nc){x.desc="🔒 Relier Nextcloud d'abord";x.lock=1;x.id="cloud"}});
   const vu=LS.get(".vuNews"),neuf=(window.NOUVEAUTES||[])[0];
   D.links.forEach((l,i)=>{if(l.url)t.push({id:"link/"+i,title:l.name||"Lien",desc:l.desc||"",ic:I.link,c:"#5e6b63",ext:1})});
   if(neuf)t.push({id:"news",title:"Nouveautés",desc:vu===neuf.v?"Version "+(window.APP_VERSION||neuf.v):"Nouveau : "+neuf.titre,ic:I.news,c:"#c2410c",nouveau:vu!==neuf.v});
-  const g=$("tiles");g.textContent="";
-  t.forEach(x=>{const a=x.off?mk("div",{class:"tile off","aria-disabled":"true"},g):mk("a",{class:"tile"+(x.live?" live":"")+(x.lock?" lock":""),href:x.href||"#/"+x.id},g);a.style.setProperty("--c",x.c);
-    a.innerHTML=(x.live?'<em class="badge"><i></i>En cours</em>':x.nouveau?'<em class="badge"><i></i>Nouveau</em>':'')+'<div class="ic">'+svg(x.ic)+'</div><b>'+esc(x.title)+'</b><span>'+esc(x.desc)+'</span>'+(x.ext?EXT:"")});
+  const o=ordreAppliquer(t);ORDRE_VU=o.map(x=>x.k);
+  const g=$("tiles");g.textContent="";g.classList.toggle("ordre",ORDRE_MODE);
+  o.forEach((x,i)=>{const a=ORDRE_MODE?mk("div",{class:"tile"+(x.lock?" lock":"")},g):x.off?mk("div",{class:"tile off","aria-disabled":"true"},g):mk("a",{class:"tile"+(x.live?" live":"")+(x.lock?" lock":""),href:x.href||"#/"+x.id},g);a.style.setProperty("--c",x.c);
+    a.innerHTML=(ORDRE_MODE?'':x.live?'<em class="badge"><i></i>En cours</em>':x.nouveau?'<em class="badge"><i></i>Nouveau</em>':'')+'<div class="ic">'+svg(x.ic)+'</div><b>'+esc(x.title)+'</b><span>'+esc(x.desc)+'</span>'+(x.ext&&!ORDRE_MODE?EXT:"");
+    if(ORDRE_MODE){a.style.paddingBottom="54px";const mv=mk("div",{class:"tMv"},a);
+      const b1=mk("button",{type:"button","aria-label":"Avancer « "+x.title+" »",text:"◀"},mv),b2=mk("button",{type:"button","aria-label":"Reculer « "+x.title+" »",text:"▶"},mv);
+      b1.disabled=i===0;b2.disabled=i===o.length-1;b1.onclick=()=>ordreBouger(i,-1);b2.onclick=()=>ordreBouger(i,1)}});
+  ordreBarre();
 }
+/* Ordre des tuiles : propre à chaque appareil (localStorage seulement). Une tuile nouvelle garde sa place par défaut. */
+let ORDRE_MODE=false,ORDRE_VU=[];
+function ordreAppliquer(t){const sv=LS.get(".ordre");if(!Array.isArray(sv)||!sv.length)return t;
+  const pos=new Map(sv.map((k,i)=>[k,i]));const connus=t.filter(x=>pos.has(x.k)).sort((a,b)=>pos.get(a.k)-pos.get(b.k));
+  const out=[...connus];t.forEach((x,i)=>{if(!pos.has(x.k))out.splice(Math.min(i,out.length),0,x)});return out}
+function ordreBouger(i,d){const o=[...ORDRE_VU];const j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];LS.set(".ordre",o);tiles();
+  const b=$("tiles").children[j]?.querySelector(".tMv button:"+(d<0?"first-child":"last-child"));if(b&&!b.disabled)b.focus()}
+function ordreBarre(){const B=$("ordreBar");if(!B)return;B.textContent="";
+  if(!ORDRE_MODE){const b=mk("button",{type:"button",class:"btn mini",text:"⇅ Réorganiser les tuiles"},B);b.onclick=()=>{ORDRE_MODE=true;tiles();renderEvts();toast("Utilisez ◀ ▶ pour déplacer les tuiles")};return}
+  const ok=mk("button",{type:"button",class:"btn mini primary",text:"Terminé"},B);ok.onclick=()=>{ORDRE_MODE=false;tiles();renderEvts();toast("Ordre enregistré sur cet appareil")};
+  const rz=mk("button",{type:"button",class:"btn mini",text:"Ordre par défaut"},B);rz.onclick=()=>{LS.set(".ordre",null);tiles();toast("Ordre par défaut remis")}}
 
 /* ---------- Vues ---------- */
 const VIEWS=["first","evt","outil","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","annuaire","faq","sig","link","set"];
@@ -920,7 +948,7 @@ function route(){
   if(!session()){show("login","Élu'minati");$("gear").hidden=true;$("back").hidden=true;$("hlogo").hidden=false;lienAff();return}
   if(LIVE&&ACCES==="code"){show("first","Élu'minati");$("gear").hidden=true;$("back").hidden=true;$("hlogo").hidden=false;$("frNom").textContent=" "+((ME.nom||"").split(" ")[0]||"");
     $("frExp").textContent=CODE_EXP?"Votre code reste valable jusqu'au "+new Date(CODE_EXP).toLocaleString("fr-FR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})+".":"";lienAff();return}
-  if(v==="flyers"){show("flyers","Flyers");$("flyAdmin").hidden=!(LIVE&&isAdmin());const ok=!!D.flyers.url;$("flyGo").hidden=!ok;$("flyGo").parentElement.hidden=!ok&&!(LIVE&&isAdmin());$("flyNone").hidden=ok;
+  if(v==="flyers"){show("flyers","Flyers");$("flyAdmin").hidden=!(LIVE&&aRole("flyers"));const ok=!!D.flyers.url;$("flyGo").hidden=!ok;$("flyGo").parentElement.hidden=!ok&&!(LIVE&&aRole("flyers"));$("flyNone").hidden=ok;
     if(ok){$("flyCamp").textContent=D.flyers.name||"Campagne en cours";$("flyGo").href=D.flyers.url}}
   else if(v==="mail"){show("mail","Mes mails");$("mailGo").href=D.mail.url;
     const adr=(LIVE&&ME?ME.email:D.profile.mail)||"votre adresse @cepet.fr";$("myMail").textContent=adr;document.querySelectorAll("#v-mail .mm").forEach(e=>e.textContent=adr);
@@ -1237,6 +1265,7 @@ async function chargerAffichage(){
   const L=$("afInfo");
   try{const r=await relais({action:"affichage"});
     if(!r.ok){let d={};try{d=await r.json()}catch(e){}if(d.erreur==="NON_LIE"){NC={lie:false,login:null};ncCache();location.replace("#/cloud");return}throw new Error(d.erreur||"Planning illisible")}
+    LS.set(".affId",r.headers.get("X-Fichier-Id")||null);
     AFF=await lireXlsx(await r.arrayBuffer(),+((D.affichage||{}).annee)||new Date().getFullYear());LS.set(".affichage",AFF)}
   catch(e){AFF=AFF||LS.get(".affichage");toast(e.message);if(!AFF){L.textContent=e.message;return}}
   renderAffichage("vite");
@@ -1307,7 +1336,7 @@ function affZoom(f,cx,cy,base){const svg=$("afMap").querySelector("svg");const r
   const w=base[2]*f,h=base[3]*f;affSet([px-(px-base[0])*f,py-(py-base[1])*f,w,h])}
 async function affPoser(code,ll){
   D.affichage=D.affichage||{};const avant=(D.affichage.positions||{})[code]||AFF_DEFAUT[code]||{};D.affichage.positions=Object.assign({},D.affichage.positions,{[code]:Object.assign({},avant,ll)});renderAffichage(false);
-  if(LIVE){const data={};SHARED.forEach(k=>data[k]=D[k]);try{await rpc("portail_config_maj",{p_data:data});const k=LS.get(".cache");if(k){k.conf=data;LS.set(".cache",k)}toast(ll.dir!==undefined?"Sens du "+affNom(code)+" enregistré":"Panneau "+code+" placé")}catch(e){toast("Enregistrement refusé : "+errTxt(e))}}
+  if(LIVE){try{await rpc("portail_affichage_positions",{p_pos:D.affichage.positions});const k=LS.get(".cache");if(k&&k.conf){k.conf.affichage=D.affichage;LS.set(".cache",k)}toast(ll.dir!==undefined?"Sens du "+affNom(code)+" enregistré":"Panneau "+code+" placé")}catch(e){toast("Enregistrement refusé : "+errTxt(e))}}
 }
 const MOIS_C=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
 function semDates(s){const l=new Date(s.lundi+"T12:00:00Z"),d=new Date(l.getTime()+6*864e5);return [l,d]}
@@ -1344,7 +1373,7 @@ function renderAffichage(centrer){
   if(centrer!==false){const b=st.children[affI];if(b)st.scrollTo({left:b.offsetLeft-st.clientWidth/2+b.offsetWidth/2,behavior:centrer==="vite"?"auto":"smooth"})}
   $("afInfo").textContent=AFF.panneaux.length?"Touchez un panneau pour voir son adresse.":"Aucun panneau trouvé dans le planning.";
   // liste (administrateurs, pour placer les panneaux)
-  $("afAdmin").hidden=!isAdmin();$("afPlacer").textContent=affPlacer?"Terminer":"Placer les panneaux";$("afAide").hidden=!affPlacer;$("afList").hidden=!affPlacer;
+  $("afAdmin").hidden=!aRole("affichage");const fid=LS.get(".affId");$("afEdit").hidden=!fid;if(fid)$("afEdit").href=D.cloud.url.replace(/\/+$/,"")+"/index.php/f/"+fid;$("afPlacer").textContent=affPlacer?"Terminer":"Placer les panneaux";$("afAide").hidden=!affPlacer;$("afList").hidden=!affPlacer;
   $("afAide").textContent=affPlacer?(affSel?"Touchez la carte à l'endroit du "+affNom(affSel)+".":"Choisissez un panneau ci-dessous, puis touchez la carte."):"";
   const L=$("afList");L.textContent="";
   if(affPlacer&&affSel){const c=affPos({code:affSel});
@@ -1767,12 +1796,16 @@ function renderMembers(){
       b.onclick=async()=>{if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Confirmer ?";setTimeout(()=>{b.dataset.sure="";b.textContent="Retirer"},4000);return}
         try{await rpc("portail_appareil_retirer",{p_id:a.id})}catch(e){toast("Refusé : "+errTxt(e));return}toast("Appareil retiré : il est déconnecté");loadMembers()}})}
     const f=mk("input",{type:"text","aria-label":"Fonction de "+(m.nom||m.email),placeholder:"Fonction"},w);f.value=m.fonction||"";
-    const l=mk("label",{class:"chk"},w);const cb=mk("input",{type:"checkbox"},l);cb.checked=!!m.admin;l.append(" Administrateur");
+    const l=mk("label",{class:"chk"},w);const cb=mk("input",{type:"checkbox"},l);cb.checked=!!m.admin;l.append(" Admin global");
+    const rw=mk("div",{class:"mbRo"},w);const roles=new Set(m.roles||[]);
+    [["flyers","Admin Flyers"],["affichage","Admin Affichage"]].forEach(([r,lib])=>{const lr=mk("label",{class:"chk"},rw);const c=mk("input",{type:"checkbox"},lr);c.checked=roles.has(r);c.disabled=!!m.admin;lr.append(" "+lib);
+      c.onchange=async()=>{c.checked?roles.add(r):roles.delete(r);try{await rpc("portail_membre_roles",{p_email:m.email,p_roles:[...roles]})}catch(e){toast("Refusé : "+errTxt(e));loadMembers();return}m.roles=[...roles];toast("Enregistré")}});
+    if(m.admin)mk("span",{class:"note",text:"(l'admin global a déjà tous les droits)"},rw);
     const gen=mk("button",{class:"btn mini",type:"button",text:m.a_code?"Nouveau code":"Générer un code"},w);
     const out=mk("div",{class:"codebox"},w);out.hidden=true;
     const isMe=ME&&m.email.toLowerCase()===ME.email.toLowerCase();if(isMe){cb.disabled=true;del.disabled=true}
     f.onchange=()=>upd(m,{p_nom:null,p_fonction:f.value.trim(),p_admin:null});
-    cb.onchange=()=>upd(m,{p_nom:null,p_fonction:null,p_admin:cb.checked});
+    cb.onchange=async()=>{await upd(m,{p_nom:null,p_fonction:null,p_admin:cb.checked});renderMembers()};
     gen.onclick=async()=>{
       if(m.a_code&&gen.dataset.sure!=="1"){gen.dataset.sure="1";gen.textContent=isMe?"Votre code actuel ne marchera plus : confirmer ?":"L'ancien code ne marchera plus : confirmer ?";setTimeout(()=>{gen.dataset.sure="";gen.textContent="Nouveau code"},5000);return}
       let c;try{c=await rpc("portail_code_generer",{p_email:m.email})}catch(e){toast("Refusé : "+errTxt(e));return}

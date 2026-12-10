@@ -1,5 +1,10 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.2.0 — 10 décembre 2026
+- Accueil : ordre des tuiles propre à chaque appareil (localStorage « .ordre », clé stable par tuile ; une tuile inconnue garde sa place par défaut). Mode « Réorganiser » avec flèches ◀ ▶, « Terminé », « Ordre par défaut ». Tuile « Prochain événement » en lignes 3-4 (au lieu de 2-3).
+- Rôles (demande Micha) : colonne portail_membres.roles (text[] : flyers, affichage). portail_role(code, rôle) = admin global OU rôle. Les fonctions portail_kv_* (gestion des flyers) acceptent le rôle « flyers » ; nouvelle portail_affichage_positions (rôle « affichage », ne touche que data.affichage.positions) ; nouvelle portail_membre_roles (admin global seulement). Tuile Élus : cases « Admin Flyers » / « Admin Affichage ». Élus, Réglages et codes restent réservés à l'admin global.
+- Affichage : le relais renvoie le n° du fichier Excel (en-tête X-Fichier-Id, exposé en CORS) → bouton « Modifier le fichier Excel dans Nextcloud » (/index.php/f/<id>) pour l'admin Affichage.
+
 3.1.0 — 10 décembre 2026
 - Agendas (Salle des fêtes) : plus de cadre Nextcloud (refusé sur certains téléphones, « n'autorise pas la connexion », cas de Bruno). Le relais lit l'export ICS du lien public (action « agenda », /remote.php/dav/public-calendars/<jeton>?export) ; l'appli affiche un calendrier du mois (jours réservés) + liste des réservations, cache local ; répétitions simples (RRULE DAILY/WEEKLY/MONTHLY/YEARLY, COUNT/UNTIL/INTERVAL).
 - Relais : le chemin réglé (MAIRIE/...) est recherché chez chaque élu (WebDAV SEARCH sur le 1er dossier) s'il n'existe pas tel quel : partages rangés ailleurs ou renommés (cas de Bruno, affichage 404).

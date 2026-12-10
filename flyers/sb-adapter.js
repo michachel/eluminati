@@ -157,7 +157,7 @@ async function tryPortail(){
   if(!data||data.erreur)return false; // code plus valable : écran habituel
   portailMode();
   portailLien();window.__portailNom=data.moi.nom||data.moi.email;
-  const adm=!!(data.moi&&data.moi.admin);enter(adm?"admin":"membre",portailDb(PORTAIL_CODE,adm,()=>{location.href="../"}));return true;
+  const adm=!!(data.moi&&(data.moi.admin||(data.moi.roles||[]).includes("flyers")));enter(adm?"admin":"membre",portailDb(PORTAIL_CODE,adm,()=>{location.href="../"}));return true;
   $("login").hidden=false;show("lgElu");$("lgElu").innerHTML='<p><b>Pas de campagne en cours.</b></p><p class="note">Quand une distribution sera lancée, elle apparaîtra dans Élu\'minati.</p><a class="primary" href="../" style="display:inline-block;padding:10px 14px;border-radius:8px;text-decoration:none">← Retour à Élu\'minati</a>';return true
 }
 
