@@ -6,7 +6,7 @@ window.NOUVEAUTES = [
     "Votre compte Nextcloud de la mairie devient votre identité dans Élu'minati.",
     "La première fois : tapez votre code (valable 3 jours, une seule fois), puis reliez Nextcloud. Ensuite votre téléphone est reconnu tout seul, sans code.",
     "Nouveau téléphone ? Touchez « Se connecter avec Nextcloud » sur l'écran de connexion.",
-    "Si vous étiez déjà connecté, l'appli vous demande une seule fois de vous reconnecter avec Nextcloud.",
+    "Si votre Nextcloud était déjà relié, vous n'avez rien à faire : votre téléphone est reconnu tout seul.",
     "Téléphone perdu : prévenez un administrateur, il le déconnecte à distance."
   ]},
   { v: "2.3", date: "9 décembre 2026", titre: "Les événements de Cépet sur l'accueil", points: [

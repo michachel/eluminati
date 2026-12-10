@@ -315,6 +315,19 @@ export async function handle(req: Request): Promise<Response> {
       return json({ url: d.login }); // le jeton de suivi reste côté serveur
     }
 
+    if (a === "migrer") { // reprise discrète (v3.0) : élu relié AVANT la 3.0, jamais d'appareil, code encore valable
+      if (!parCode) return json({ erreur: "Déjà reconnu" }, 400);
+      const cle = cleValide(body.cle);
+      if (!cle) return json({ erreur: "Clé d'appareil invalide" }, 400);
+      if (!moi.login || !moi.secret || +moi.nb_appareils > 0) return json({ erreur: "PREMIERE_CONNEXION" }, 403);
+      const pass = await secretDe(moi);
+      const r = await nc("/ocs/v2.php/cloud/user?format=json", moi.login, pass);
+      if (r.status === 401 && await vraimentRefuse(moi.login, pass)) { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "PREMIERE_CONNEXION" }, 403); }
+      if (!r.ok) return json({ erreur: "Nextcloud injoignable (" + r.status + ")" }, 502);
+      const appareil = await rpc("portail_appareil_creer", { p_email: moi.email, p_cle: cle, p_nom: nomAppareil(body.nom) }, ip);
+      return json({ appareil });
+    }
+
     if (a === "suivi") { // avec un code : liaison terminée -> création de l'appareil (le code est alors consommé)
       if (!parCode) return json({ lie: !!moi.login, login: moi.login });
       const cle = cleValide(body.cle);

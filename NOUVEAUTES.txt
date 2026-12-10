@@ -3,7 +3,7 @@
 3.0.0 — 10 décembre 2026
 - Sécurité (décision Micha) : le compte Nextcloud devient l'identité. Le code n'est plus qu'un code de première connexion : valable 3 jours, consommé à la création du premier appareil, et il ne donne accès qu'à l'écran « Relier mon Nextcloud » (PREMIERE_CONNEXION / CODE_EXPIRE).
 - Appareils : chaque téléphone crée une clé ECDSA P-256 non exportable (IndexedDB). Le serveur ne garde que la clé publique (table portail_appareils). À chaque ouverture : défi HMAC (2 min) signé par l'appareil, vérifié par le relais, qui délivre un accès « S-… » de 12 h (portail_sessions, seul le hachage est gardé). L'accès Nextcloud est revérifié une fois par jour ; mot de passe d'application retiré dans Nextcloud = tous les appareils coupés.
-- Connexion directe « Se connecter avec Nextcloud » (sans code) pour les comptes dont l'identifiant Nextcloud est noté par un admin dans la tuile Élus (décision Micha : pas de groupe Nextcloud). Les élus déjà reliés gardent leur compte (repris automatiquement).
+- Connexion directe « Se connecter avec Nextcloud » (sans code) pour les comptes dont l'identifiant Nextcloud est noté par un admin dans la tuile Élus (décision Micha : pas de groupe Nextcloud). Les élus déjà reliés gardent leur compte (repris automatiquement) et leur téléphone est enregistré en silence (action « migrer » : code encore valable + liaison existante + aucun appareil jamais créé, donc une seule fois ; ensuite un nouveau code oblige à passer par Nextcloud).
 - Tuile Élus : identifiant Nextcloud, liste des appareils avec « Retirer », date de fin de validité du code. Se déconnecter = appareil retiré. Délier Nextcloud = tous les appareils coupés.
 - Flyers : un accès à renouveler renvoie vers Élu'minati, qui le renouvelle.
 

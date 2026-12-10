@@ -411,6 +411,7 @@ begin
   select * into n from portail_nc where email = m.email;
   return jsonb_build_object('email', m.email, 'nom', m.nom, 'login', n.login, 'secret', n.secret,
     'mode', case when coalesce(p_code,'') like 'S-%' then 'appareil' else 'code' end, 'nc_uid', m.nc_uid,
+    'nb_appareils', (select count(*) from portail_appareils a where a.email = m.email),  -- y compris retirés : la reprise discrète ne sert qu'une fois
     'aides', (select data->'aides'->>'dossier' from portail_config where id = 1),
     'affichage', (select data->'affichage'->>'fichier' from portail_config where id = 1),
     'flux_token', case when n.flux_le > now() - interval '20 minutes' then n.flux_token end, 'flux_endpoint', n.flux_endpoint);

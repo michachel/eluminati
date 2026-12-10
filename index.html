@@ -728,7 +728,8 @@ async function loadLive(fromLogin){
   try{await ouvrir()}catch(e){if(e.code==="APPAREIL_RETIRE"){oublierLocal();toast("Cet appareil n'a plus accès : reconnectez-vous");return}}
   if(!CODE()){ME=null;return}
   try{
-    const r=await rpc("portail_etat");ACCES=r.acces||"code";CODE_EXP=r.code_expire_le||null;
+    let r=await rpc("portail_etat");ACCES=r.acces||"code";CODE_EXP=r.code_expire_le||null;
+    if(ACCES==="code"&&r.nc&&r.nc.lie&&await migrer())r=await rpc("portail_etat"),ACCES=r.acces||"code",CODE_EXP=r.code_expire_le||null;
     applyLive(r.moi,r.config,r.flyers,r.flyers_nb,r.nc);LS.set(".cache",{me:r.moi,conf:r.config,fly:r.flyers,nb:r.flyers_nb,nc:r.nc,acces:ACCES});
   }catch(e){
     if(e.code==="CODE_INCONNU"||e.code==="CODE_EXPIRE"||e.code==="APPAREIL_RETIRE"){const ap=String(CODE()||"").startsWith("S-");oublierLocal();
@@ -772,6 +773,12 @@ async function ouvrir(force){
     throw new Error(o.d.erreur||"Serveur injoignable");
   })().finally(()=>{ouvrant=null});
   return ouvrant;
+}
+/* Reprise discrète : élu déjà relié avant la 3.0 → ce téléphone est enregistré sans rien demander */
+async function migrer(){
+  try{const k=await cleNouvelle();const d=await ncCall("migrer",{cle:k.pub,nom:nomApp()});if(!d.appareil)return false;
+    await cleEcrire("appareil",{id:d.appareil,priv:k.priv});AP=undefined;LS.set(".exp",null);return await ouvrir(true)}
+  catch(e){return false}
 }
 /* Appel du relais Nextcloud avec l'accès en cours (renouvelé si besoin) */
 async function relais(body,re){
