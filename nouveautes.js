@@ -2,6 +2,11 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.5", date: "10 décembre 2026", titre: "Des blasons pour chaque saison", points: [
+    "Noël : une guirlande qui clignote autour du blason et un bonhomme de neige.",
+    "Automne : des feuilles qui tombent. Été : un crabe qui emporte le seau à côté du château de sable.",
+    "Et aussi un avion cargo qui largue un colis en parachute, et un drop entre les poteaux de rugby."
+  ]},
   { v: "3.4", date: "10 décembre 2026", titre: "Plus de blasons animés", points: [
     "Dans la tuile Signature, cinq nouveaux blasons : papillon sur la croix occitane, cigogne et son balluchon, flocons, feu d'artifice et reflet brillant.",
     "Touchez un blason pour voir son animation avant de copier la signature."

@@ -98,6 +98,10 @@ ajout(image(), 400)                        # finit sur le blason seul
 planche = Image.new("RGB", (W, H * len(frames)))
 for i, f in enumerate(frames): planche.paste(f, (0, H * i))
 pal = planche.quantize(colors=128, method=Image.Quantize.MEDIANCUT)
+pv = pal.getpalette()                      # blanc presque pur -> blanc pur (pas de cadre gris)
+for i in range(0, len(pv), 3):
+    if min(pv[i:i + 3]) >= 244: pv[i:i + 3] = [255, 255, 255]
+pal.putpalette(pv)
 q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
 q[0].save(OUT, save_all=True, append_images=q[1:], duration=durees, loop=2, optimize=True, disposal=1)
 print(OUT, len(frames), "images")
