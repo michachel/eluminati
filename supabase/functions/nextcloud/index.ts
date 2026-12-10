@@ -170,6 +170,38 @@ async function lister(uid: string, pass: string, chemin: string) {
   }
   return out.slice(1); // la 1re réponse est le dossier lui-même
 }
+// Le dossier partagé n'a pas forcément le même chemin chez chaque élu (rangé dans « Partagés », renommé « MAIRIE (2) »…) :
+// si le chemin réglé n'existe pas chez lui, on cherche le 1er dossier du chemin (ex. MAIRIE) dans tout son Nextcloud.
+const CHEMINS = new Map<string, string>();
+async function existe(uid: string, pass: string, p: string) {
+  const r = await nc(davBase(uid) + "/" + encPath(p), uid, pass, { method: "PROPFIND", headers: { Depth: "0", "Content-Type": "application/xml" }, body: PROPS });
+  if (r.status === 401) throw new Error("NC_REFUSE");
+  return r.status === 207 || r.ok;
+}
+const xmlEsc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+async function resoudre(uid: string, pass: string, chemin: string) {
+  const k = uid + "|" + chemin;
+  if (CHEMINS.has(k)) return CHEMINS.get(k)!;
+  if (await existe(uid, pass, chemin)) { CHEMINS.set(k, chemin); return chemin; }
+  const parts = chemin.split("/"), tete = parts[0], reste = parts.slice(1).join("/");
+  const q = '<?xml version="1.0" encoding="UTF-8"?><d:searchrequest xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:basicsearch>'
+    + '<d:select><d:prop><d:resourcetype/></d:prop></d:select><d:from><d:scope><d:href>/files/' + xmlEsc(uid) + '</d:href><d:depth>infinity</d:depth></d:scope></d:from>'
+    + '<d:where><d:eq><d:prop><d:displayname/></d:prop><d:literal>' + xmlEsc(tete) + '</d:literal></d:eq></d:where></d:basicsearch></d:searchrequest>';
+  const r = await nc("/remote.php/dav/", uid, pass, { method: "SEARCH", headers: { "Content-Type": "text/xml" }, body: q });
+  if (r.status === 401) throw new Error("NC_REFUSE");
+  if (!r.ok && r.status !== 207) { console.log("recherche impossible", r.status); return chemin; }
+  const prefixe = "/remote.php/dav/files/" + uid + "/";
+  const hrefs = [...(await r.text()).matchAll(/<([\w-]+:)?href>([^<]*)</g)].map((m) => { try { return decodeURIComponent(m[2]); } catch (_) { return ""; } });
+  for (const h of hrefs.slice(0, 15)) {
+    const i = h.indexOf(prefixe);
+    if (i < 0) continue;
+    const base = h.slice(i + prefixe.length).replace(/\/+$/, "");
+    const cand = base + (reste ? "/" + reste : "");
+    if (base && cand !== chemin && await existe(uid, pass, cand)) { CHEMINS.set(k, cand); return cand; }
+  }
+  console.log("chemin introuvable chez", uid, ":", chemin, "(" + hrefs.length + " dossiers " + tete + ")");
+  return chemin;
+}
 async function unzip(buf: ArrayBuffer, name: string): Promise<string | null> {
   const v = new DataView(buf), u8 = new Uint8Array(buf); let e = -1;
   for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
@@ -354,10 +386,11 @@ export async function handle(req: Request): Promise<Response> {
 
     if (a === "aides" || a === "fiche") {
       if (!moi.login) return json({ erreur: "NON_LIE" }, 403);
-      const dossier = normDossier(moi.aides);
+      let dossier = normDossier(moi.aides);
       if (!dossier) return json({ erreur: "Le dossier des aides n'est pas encore réglé (Réglages > Liaison Nextcloud)" }, 400);
       const pass = await secretDe(moi);
       try {
+        dossier = await resoudre(moi.login, pass, dossier);
         if (a === "aides") return json({ aides: await aides(moi.login, pass, dossier), lien: NC() + "/index.php/apps/files/?dir=/" + encPath(dossier) });
         // fiche : renvoie un fichier (note .md, image, PDF, Word) SITUÉ DANS le dossier des aides
         const chemin = String(body.chemin || (body.titre && body.pdf ? body.titre + "/" + body.pdf : ""));
@@ -383,7 +416,9 @@ export async function handle(req: Request): Promise<Response> {
       const f = normDossier(moi.affichage);
       if (!f || !/\.xlsx$/i.test(f)) return json({ erreur: "Le fichier du planning d'affichage n'est pas encore réglé (Réglages > Liaison Nextcloud)" }, 400);
       const pass = await secretDe(moi);
-      const r = await nc(davBase(moi.login) + "/" + encPath(f), moi.login, pass);
+      let chemin = f;
+      try { chemin = await resoudre(moi.login, pass, f); } catch (_) { /* 401 : traité juste en dessous */ }
+      const r = await nc(davBase(moi.login) + "/" + encPath(chemin), moi.login, pass);
       if (r.status === 401 && await vraimentRefuse(moi.login, pass)) { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "NON_LIE" }, 403); }
       if (!r.ok) return json({ erreur: "Planning introuvable dans votre Nextcloud (" + r.status + ")" }, 404);
       return new Response(r.body, { headers: { ...CORS, "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" } });
