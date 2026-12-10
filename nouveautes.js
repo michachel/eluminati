@@ -6,7 +6,8 @@ window.NOUVEAUTES = [
     "Les élus « Admin Salle des fêtes » peuvent ajouter, modifier ou supprimer une réservation directement dans l'appli : touchez « + Nouvelle réservation », ou touchez une réservation pour la changer.",
     "C'est enregistré dans l'agenda Nextcloud de la mairie, avec votre propre compte. Les autres élus voient le planning sans pouvoir le modifier.",
     "Après une mise à jour, l'appli vous montre ce qui a changé depuis votre dernière visite.",
-    "La tuile du prochain événement est encadrée, avec « Prochain événement » écrit en gros au-dessus de l'affiche entière."
+    "La tuile du prochain événement est encadrée, avec « Prochain événement » écrit en gros au-dessus de l'affiche entière.",
+    "Dans le calendrier de la salle des fêtes, le nom de la réservation s'affiche directement dans chaque jour réservé."
   ]},
   { v: "3.9", date: "10 décembre 2026", titre: "Réorganiser : plus que le doigt", points: [
     "Les flèches ◀ ▶ disparaissent du mode « Réorganiser les tuiles » : gardez le doigt appuyé sur une tuile puis faites-la glisser."
