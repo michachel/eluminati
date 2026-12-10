@@ -1,5 +1,9 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.6.0 — 10 décembre 2026
+- Accueil (demande Micha) : glisser-déposer des tuiles en mode « Réorganiser » (appui long 0,25 s au doigt, tirer directement à la souris ; défilement auto près des bords ; mouvement rapide = défilement normal ; touchmove bloqué seulement tuile prise). Ordre lu dans le DOM (data-k) → localStorage « .ordre ». Flèches ◀ ▶ gardées.
+- Mises à jour immédiates : sw.js redemande chaque fichier au serveur (fetch cache:"no-cache", revalidation ETag) au lieu du cache navigateur GitHub Pages (max-age 600) ; enregistrement updateViaCache:"none" + reg.update() au retour au premier plan. Le passage à cette version peut encore prendre ~10 min une dernière fois.
+
 3.5.0 — 10 décembre 2026
 - Signature (idées Micha) : correctif fond blanc pur réellement appliqué à tous les GIF (la 3.4.0 avait encore les anciens) ; blasons Noël (guirlande clignotante qui suit le contour du blason + bonhomme de neige), Automne, Été (château de sable, crabe qui soulève le seau), Avion cargo à 4 hélices type A400M (dessin générique, sans marque ni logo Airbus ; largue une caisse en parachute rouge et or), Rugby (drop entre les poteaux, protections bleu Cépet). 27 à 60 Ko. outils/blasons-animes.py.
 

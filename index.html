@@ -154,6 +154,9 @@ button.av::after{content:"📷";position:absolute;right:-2px;bottom:-2px;font-si
 .ordreBar .btn{font-size:.85rem}
 .grid.ordre .tile{cursor:default;outline:2px dashed color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:-2px;animation:none}
 .grid.ordre .tile:active{transform:none}
+.grid.ordre .tile{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .12s,box-shadow .12s}
+.grid.ordre .tile.prise{transform:scale(1.06);box-shadow:0 12px 28px rgba(0,0,0,.28);outline:3px solid var(--accent);z-index:5;opacity:.95}
+.grid.ordre .tile.prise *{pointer-events:none}
 .grid.ordre .evTile{display:none}
 .tile .tMv{position:absolute;bottom:8px;right:8px;display:flex;gap:6px}
 .tile .tMv button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line,#ccd);background:var(--surface);color:var(--ink);font-size:1.15rem;font-weight:700;cursor:pointer;display:grid;place-items:center}
@@ -926,10 +929,33 @@ function tiles(){
   const g=$("tiles");g.textContent="";g.classList.toggle("ordre",ORDRE_MODE);
   o.forEach((x,i)=>{const a=ORDRE_MODE?mk("div",{class:"tile"+(x.lock?" lock":"")},g):x.off?mk("div",{class:"tile off","aria-disabled":"true"},g):mk("a",{class:"tile"+(x.live?" live":"")+(x.lock?" lock":""),href:x.href||"#/"+x.id},g);a.style.setProperty("--c",x.c);
     a.innerHTML=(ORDRE_MODE?'':x.live?'<em class="badge"><i></i>En cours</em>':x.nouveau?'<em class="badge"><i></i>Nouveau</em>':'')+'<div class="ic">'+svg(x.ic)+'</div><b>'+esc(x.title)+'</b><span>'+esc(x.desc)+'</span>'+(x.ext&&!ORDRE_MODE?EXT:"");
-    if(ORDRE_MODE){a.style.paddingBottom="54px";const mv=mk("div",{class:"tMv"},a);
+    if(ORDRE_MODE){a.dataset.k=x.k;a.style.paddingBottom="54px";const mv=mk("div",{class:"tMv"},a);
       const b1=mk("button",{type:"button","aria-label":"Avancer « "+x.title+" »",text:"◀"},mv),b2=mk("button",{type:"button","aria-label":"Reculer « "+x.title+" »",text:"▶"},mv);
       b1.disabled=i===0;b2.disabled=i===o.length-1;b1.onclick=()=>ordreBouger(i,-1);b2.onclick=()=>ordreBouger(i,1)}});
-  ordreBarre();
+  ordreBarre();if(ORDRE_MODE)ordreGlisser(g);
+}
+/* Glisser au doigt : appui long (0,25 s) pour prendre la tuile, on la promène, on lâche. À la souris : on tire directement. */
+function ordreGlisser(g){
+  let prise=null,t0=null,x0=0,y0=0,auto=0,px=0,py=0;
+  const lacher=()=>{clearTimeout(t0);t0=null;cancelAnimationFrame(auto);auto=0;if(!prise)return;prise.classList.remove("prise");prise=null;
+    LS.set(".ordre",[...g.querySelectorAll(".tile[data-k]")].map(e=>e.dataset.k));tiles();try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}};
+  const prendre=el=>{prise=el;el.classList.add("prise");try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}defiler()};
+  const placer=(cx,cy)=>{const sous=document.elementFromPoint(cx,cy)?.closest(".tile[data-k]");if(!sous||sous===prise||sous.parentNode!==g)return;
+    const r=sous.getBoundingClientRect(),tiles=[...g.querySelectorAll(".tile[data-k]")],ip=tiles.indexOf(prise),is=tiles.indexOf(sous);
+    const apres=is>ip?(cy>r.top+r.height*.25||cx>r.left+r.width*.25):false;g.insertBefore(prise,apres?sous.nextSibling:sous)};
+  const defiler=()=>{if(!prise)return;const h=innerHeight,m=70;const v=py<m?-(m-py)/4:py>h-m?(py-(h-m))/4:0;if(v){scrollBy(0,v);placer(px,py)}auto=requestAnimationFrame(defiler)};
+  g.querySelectorAll(".tile[data-k]").forEach(el=>{
+    el.addEventListener("pointerdown",e=>{if(e.target.closest("button")||prise)return;x0=px=e.clientX;y0=py=e.clientY;
+      if(e.pointerType==="mouse"){t0=-1;return}t0=setTimeout(()=>{t0=null;prendre(el)},250)});
+    el.addEventListener("pointermove",e=>{px=e.clientX;py=e.clientY;
+      if(!prise&&t0===-1&&Math.hypot(px-x0,py-y0)>6){t0=null;prendre(el);try{el.setPointerCapture(e.pointerId)}catch(_){}}
+      if(!prise&&t0&&t0!==-1&&Math.hypot(px-x0,py-y0)>10){clearTimeout(t0);t0=null} // le doigt bouge vite : c'est un défilement
+      if(prise)placer(px,py)});
+    el.addEventListener("pointerup",lacher);el.addEventListener("pointercancel",()=>{if(!prise){clearTimeout(t0);t0=null}}); // doigt pris : on attend touchend
+    el.addEventListener("touchmove",e=>{if(prise){e.preventDefault();const t=e.touches[0];px=t.clientX;py=t.clientY;placer(px,py)}},{passive:false});
+    el.addEventListener("touchend",lacher);
+    el.addEventListener("contextmenu",e=>e.preventDefault())});
+  if(!g.dataset.souris){g.dataset.souris=1;addEventListener("pointerup",()=>{if(t0===-1)t0=null})}
 }
 /* Ordre des tuiles : propre à chaque appareil (localStorage seulement). Une tuile nouvelle garde sa place par défaut. */
 let ORDRE_MODE=false,ORDRE_VU=[];
@@ -939,7 +965,7 @@ function ordreAppliquer(t){const sv=LS.get(".ordre");if(!Array.isArray(sv)||!sv.
 function ordreBouger(i,d){const o=[...ORDRE_VU];const j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];LS.set(".ordre",o);tiles();
   const b=$("tiles").children[j]?.querySelector(".tMv button:"+(d<0?"first-child":"last-child"));if(b&&!b.disabled)b.focus()}
 function ordreBarre(){const B=$("ordreBar");if(!B)return;B.textContent="";
-  if(!ORDRE_MODE){const b=mk("button",{type:"button",class:"btn mini",text:"⇅ Réorganiser les tuiles"},B);b.onclick=()=>{ORDRE_MODE=true;tiles();renderEvts();toast("Utilisez ◀ ▶ pour déplacer les tuiles")};return}
+  if(!ORDRE_MODE){const b=mk("button",{type:"button",class:"btn mini",text:"⇅ Réorganiser les tuiles"},B);b.onclick=()=>{ORDRE_MODE=true;tiles();renderEvts();toast("Gardez le doigt appuyé sur une tuile puis faites-la glisser")};return}
   const ok=mk("button",{type:"button",class:"btn mini primary",text:"Terminé"},B);ok.onclick=()=>{ORDRE_MODE=false;tiles();renderEvts();toast("Ordre enregistré sur cet appareil")};
   const rz=mk("button",{type:"button",class:"btn mini",text:"Ordre par défaut"},B);rz.onclick=()=>{LS.set(".ordre",null);tiles();toast("Ordre par défaut remis")}}
 
@@ -1879,7 +1905,9 @@ const VER=window.APP_VERSION||"";
 if(VER){$("verFoot").textContent="Élu'minati v"+VER+" · Les élus de Cépet";$("verSet").textContent="Version "+VER}
 if("serviceWorker" in navigator&&location.protocol==="https:"){
   const had=!!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register("sw.js?v="+encodeURIComponent(VER)).catch(()=>{});
+  navigator.serviceWorker.register("sw.js?v="+encodeURIComponent(VER),{updateViaCache:"none"}).then(reg=>{
+    // l'appli revient au premier plan : on regarde tout de suite s'il y a une nouvelle version
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")reg.update().catch(()=>{})})}).catch(()=>{});
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)toast("Élu'minati a été mis à jour")});
   try{const last=localStorage.getItem(KEY+".ver");if(last&&VER&&last!==VER)setTimeout(()=>toast("Nouvelle version "+VER+" : voir la tuile Nouveautés"),600);if(VER)localStorage.setItem(KEY+".ver",VER)}catch(e){}
 }
