@@ -2,7 +2,7 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
-  { v: "3.1", date: "10 décembre 2026", titre: "Un blason animé dans votre signature", points: [
+  { v: "3.3", date: "10 décembre 2026", titre: "Un blason animé dans votre signature", points: [
     "Dans la tuile Signature, choisissez le blason : fixe, avec un petit avion qui le survole, ou avec un pivert qui vient le piquer.",
     "L'animation passe trois fois puis s'arrête. Sur Outlook (ordinateur), seul le blason s'affiche."
   ]},
