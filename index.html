@@ -567,7 +567,7 @@ body.live .demo{display:none}
       </div>
       <div class="card"><h3>Couleur</h3><div class="sgCols" id="sgCols"></div><p class="note">Bleu Cépet par défaut. Le rond arc-en-ciel permet de choisir n'importe quelle couleur.</p></div>
       <div class="card"><h3>Blason</h3><div class="sgAnims" id="sgAnim" role="group" aria-label="Blason"></div>
-        <p class="note">Touchez un blason pour le voir bouger. L'animation passe trois fois puis s'arrête. Outlook sur ordinateur ne montre que le blason, sans animation : rien n'est perdu.</p></div>
+        <p class="note">Touchez un blason : il s'anime dans l'aperçu en dessous. L'animation passe trois fois puis s'arrête. Outlook sur ordinateur ne montre que le blason, sans animation : rien n'est perdu.</p></div>
       <div class="sigprev" id="sgPrev"></div>
       <div class="row">
         <button class="btn primary" id="sgCopy" type="button">Copier la signature</button>
@@ -1754,8 +1754,8 @@ function sigInit(){
 }
 function sigAnimSeg(){const B=$("sgAnim");B.textContent="";const cur=sigAnim();
   SIG_ANIMS.forEach(([a,n])=>{const b=mk("button",{type:"button","aria-pressed":String(a===cur)},B);
-    const im=mk("img",{alt:"",src:a?"logo-"+a+".gif":"logo.png"},b);mk("span",{text:n},b);
-    b.onclick=()=>{LS.set(".sigAnim",a||null);[...B.children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));if(a)im.src="logo-"+a+".gif?t="+Date.now();sigPrev()}})}
+    mk("img",{alt:"",width:"84",height:"60",loading:"lazy",src:a?"blasons-mini/"+a+".png":"logo.png"},b);mk("span",{text:n},b);
+    b.onclick=()=>{LS.set(".sigAnim",a||null);[...B.children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));sigPrev()}})}
 function sigPrev(){$("sgPrev").innerHTML=sigHtml()}
 async function copyRich(html){
   try{if(window.ClipboardItem&&navigator.clipboard?.write){await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([$("sgPrev").innerText],{type:"text/plain"})})]);return true}}catch(e){}

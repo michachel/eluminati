@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.7.0 — 10 décembre 2026
+- Signature (Micha : « il galère ») : les 12 GIF s'animaient tous à la fois (~500 Ko décodés en continu). Vignettes = PNG fixes 168 x 120 (blasons-mini/*.png, ~4 Ko), seul l'aperçu anime le GIF choisi. GIF retirés du pré-chargement de sw.js (mis en cache à l'usage).
+
 3.6.0 — 10 décembre 2026
 - Accueil (demande Micha) : glisser-déposer des tuiles en mode « Réorganiser » (appui long 0,25 s au doigt, tirer directement à la souris ; défilement auto près des bords ; mouvement rapide = défilement normal ; touchmove bloqué seulement tuile prise). Ordre lu dans le DOM (data-k) → localStorage « .ordre ». Flèches ◀ ▶ gardées.
 - Mises à jour immédiates : sw.js redemande chaque fichier au serveur (fetch cache:"no-cache", revalidation ETag) au lieu du cache navigateur GitHub Pages (max-age 600) ; enregistrement updateViaCache:"none" + reg.update() au retour au premier plan. Le passage à cette version peut encore prendre ~10 min une dernière fois.

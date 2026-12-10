@@ -2,6 +2,9 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.7", date: "10 décembre 2026", titre: "Page Signature plus rapide", points: [
+    "Les blasons à choisir sont maintenant des images fixes : la page s'ouvre et défile sans ramer. Le blason choisi s'anime dans l'aperçu."
+  ]},
   { v: "3.6", date: "10 décembre 2026", titre: "Les tuiles se déplacent au doigt", points: [
     "Touchez « Réorganiser les tuiles », gardez le doigt appuyé sur une tuile puis faites-la glisser où vous voulez. Les flèches restent là si vous préférez.",
     "Les mises à jour de l'appli arrivent maintenant tout de suite, sans attendre une dizaine de minutes."
