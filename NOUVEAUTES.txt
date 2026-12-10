@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.8.0 — 10 décembre 2026
+- Signature (demandes Micha) : « Avion cargo » devient « A400M » (silhouette fidèle : aile haute, 4 turbopropulseurs, empennage en T, rampe, cocarde et drapeau de dérive français ; pas de logo Airbus), roule de droite à gauche devant le blason puis décolle vers le haut à gauche. Rugby : buteur en maillot cerclé rouge et noir (couleurs de Toulouse, sans écusson de club), élan + frappe avant le drop. Fichiers logo-cargo.gif / logo-rugby.gif et vignettes mises à jour.
+
 3.7.0 — 10 décembre 2026
 - Signature (Micha : « il galère ») : les 12 GIF s'animaient tous à la fois (~500 Ko décodés en continu). Vignettes = PNG fixes 168 x 120 (blasons-mini/*.png, ~4 Ko), seul l'aperçu anime le GIF choisi. GIF retirés du pré-chargement de sw.js (mis en cache à l'usage).
 

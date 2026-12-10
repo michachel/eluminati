@@ -2,6 +2,10 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.8", date: "10 décembre 2026", titre: "L'A400M et un buteur toulousain", points: [
+    "Signature : l'avion devient un A400M qui roule devant le blason de droite à gauche, puis décolle.",
+    "Rugby : un buteur en rouge et noir, aux couleurs de Toulouse, tape la transformation."
+  ]},
   { v: "3.7", date: "10 décembre 2026", titre: "Page Signature plus rapide", points: [
     "Les blasons à choisir sont maintenant des images fixes : la page s'ouvre et défile sans ramer. Le blason choisi s'anime dans l'aperçu."
   ]},

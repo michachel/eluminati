@@ -378,51 +378,51 @@ def automne():
     frames = [image(apres=dessin(0))] + [image(apres=dessin(f)) for f in range(1, F)]
     sauver("automne", frames, [2200] + [80] * (F - 1), 128, cles=COUL)
 
-# ---------------------------------------------------------------- avion cargo à 4 hélices (type A400M, sans marque)
+# ---------------------------------------------------------------- A400M : roule de droite à gauche puis décolle
 def cargo():
-    GRIS, GRIS_F, VITRE, HEL = (128, 138, 146), (84, 94, 102), (40, 50, 62), (175, 182, 188)
-    TOILE = [(198, 13, 13), (240, 190, 0)]
-    def avion(d, x, y, f):
-        poly, ell, ligne = outil(d, x, y, e=1.05)
-        poly([(-27, -6), (-20, -6), (-25, -18), (-29, -18)], GRIS)                 # dérive
-        poly([(-33, -18.5), (-21, -18.5), (-21, -16.8), (-33, -16.8)], GRIS_F)     # empennage en T
-        poly([(-27, -6), (18, -6), (23, -4.3), (25.5, -1.5), (24.5, 1.8), (20, 4), (-8, 4), (-17, 1), (-27, -3.5)], GRIS)
-        ell(2, 4.2, 7, 1.7, GRIS_F)                                               # carénage du train
-        poly([(19.5, -4.3), (23, -3.2), (23.5, -1.8), (19.5, -2)], VITRE)          # cockpit
-        poly([(-7, -7.5), (11, -7.5), (10, -5.6), (-8, -5.6)], GRIS_F)            # aile haute
-        for nx in (-1, 6.5):                                                       # moteurs et hélices
-            ell(nx, -4.6, 4.6, 1.6, GRIS_F)
-            if f % 2: ell(nx + 5, -4.6, 0.9, 6.5, HEL)
-            else: ligne((nx + 5, -10), (nx + 5, 0.8), HEL, .7)
-        for k in range(6): ell(-14 + k * 5, -2.6, .7, .7, VITRE)                   # hublots
-    def para(d, x, y, ouv):
-        poly, ell, ligne = outil(d, x, y)
-        if ouv > 0:
-            n = 6
-            for j in range(n):
-                a0, a1 = math.pi + j * math.pi / n, math.pi + (j + 1) * math.pi / n
-                pts = [(0, 0)] + [(9 * ouv * math.cos(a0 + (a1 - a0) * u / 4), -14 + 6 * math.sin(a0 + (a1 - a0) * u / 4)) for u in range(5)]
-                poly(pts[1:] + [(9 * ouv * math.cos(a1) * .9, -14), (9 * ouv * math.cos(a0) * .9, -14)], TOILE[j % 2])
-            for c in (-1, 0, 1): ligne((c * 8.5 * ouv, -14), (0, -1), (110, 110, 110), .35)
-        poly([(-3, -1), (3, -1), (3, 4), (-3, 4)], (150, 105, 55), (100, 70, 35))  # caisse
+    GRIS, GRIS_F, GRIS_C, VITRE = (126, 136, 144), (86, 96, 104), (196, 202, 207), (35, 45, 58)
+    PNEU, BLEU_FR, ROUGE_FR = (30, 30, 30), (0, 35, 149), (237, 41, 57)
+    def avion(d, x, y, rot, f, train):
+        poly, ell, ligne = outil(d, x, y, -1, rot, e=1.25)
+        poly([(-31, -7), (-22, -7), (-27.5, -26), (-32.5, -26)], GRIS)                  # dérive
+        poly([(-30.6, -21), (-29.4, -21), (-31, -15), (-32.2, -15)], BLEU_FR)          # drapeau de dérive
+        poly([(-29.4, -21), (-28.2, -21), (-29.8, -15), (-31, -15)], (255, 255, 255))
+        poly([(-28.2, -21), (-27, -21), (-28.6, -15), (-29.8, -15)], ROUGE_FR)
+        poly([(-38, -26.8), (-23, -26.8), (-23, -24.6), (-38, -24.6)], GRIS_F)         # empennage en T
+        if train:
+            for wx in (-3, 2, 7): ell(wx, 8.6, 2.3, 2.3, PNEU)
+            ligne((23, 4.5), (23, 8), GRIS_F, .8); ell(23, 8.8, 2, 2, PNEU)
+        poly([(-31, -7), (20, -7), (26, -5.6), (29, -3.2), (30.6, 0), (29.6, 2.6), (26, 4.6), (20, 5.6),
+              (-8, 5.6), (-18, 3), (-30, -3.4)], GRIS)                                   # fuselage
+        ligne((-18, 3), (-29.5, -3.2), GRIS_F, .45)                                      # rampe arrière
+        ell(2, 5.9, 9.5, 2.3, GRIS_F)                                                    # carénages du train
+        poly([(22, -4.9), (27, -3.7), (28.2, -1.9), (22.6, -2.5)], VITRE)               # cockpit
+        ligne((24.6, -4.4), (25, -2.3), GRIS, .35)
+        for k in range(7): ell(-12 + k * 4.2, -2.4, .65, .75, VITRE)                    # hublots
+        ell(-16, 0.4, 2.3, 2.3, BLEU_FR); ell(-16, 0.4, 1.5, 1.5, (255, 255, 255)); ell(-16, 0.4, .8, .8, ROUGE_FR)
+        poly([(-7, -9.2), (14, -9.2), (13, -6.6), (-8, -6.6)], GRIS_F)                  # aile haute
+        for nx in (1, 9):                                                                # 4 turbopropulseurs
+            poly([(nx - 6, -6.4), (nx + 5, -6.4), (nx + 6.5, -5.2), (nx + 5, -3.4), (nx - 4, -3.8)], GRIS_F)
+            ell(nx + 7, -5, 1.4, 9.5, GRIS_C)                                            # disque d'hélice
+            L1, L2 = (9, 4) if f % 2 else (5, 8.5)
+            ligne((nx + 7, -5 - L1), (nx + 7, -5 + L2), GRIS_F, .45)
+            ell(nx + 7.4, -5, 1.1, 1.1, GRIS_F)                                          # cône
     frames, durees = [image()], [2600]
-    N, LACHER = 36, 25
-    px0, py = -40, 13
-    for i in range(N + 14):
-        def a(d, im, i=i):
-            if i <= N:
-                t = i / N
-                avion(d, px0 + t * (W + 80), py + 1.5 * math.sin(t * 6), i)
-            if i >= LACHER:
-                k = i - LACHER
-                x0 = px0 + LACHER / N * (W + 80) - 26
-                x = x0 + min(k, 22) * 0.9
-                y = min(py + 4 + k * 4.6, 140) if k < 3 else min(py + 4 + 3 * 4.6 + (k - 3) * 3.2, 136)
-                para(d, x, y, min(1, k / 3) if y < 136 else max(0, 1 - (k - 30) / 4))
-        frames.append(image(apres=a)); durees.append(60)
-    frames.append(image(apres=lambda d, im: para(d, px0 + LACHER / N * (W + 80) - 26 + 19.8, 136, 0))); durees.append(700)
-    frames.append(image()); durees.append(300)
-    sauver("cargo", frames, durees, 128, cles=[GRIS, GRIS_F, VITRE, HEL] + TOILE)
+    N, R = 28, 10
+    X0, XR, Y = W + 50, 70, 133
+    for i in range(1, N + 1):                                                            # roulage, de plus en plus vite
+        u = i / N
+        x = X0 - (X0 - XR) * u * u
+        rot = 0.16 * max(0, (i - (N - 5)) / 5)
+        frames.append(image(apres=lambda d, im, x=x, rot=rot, i=i: avion(d, x, Y - rot * 20, -rot, i, True))); durees.append(60)
+    for i in range(1, 16):                                                               # décollage vers le haut à gauche
+        u = i / 15
+        x = XR - (XR + 70) * u
+        y = Y - 3.2 - (Y - 12) * u ** 1.3
+        rot = 0.16 + 0.12 * min(1, u * 2)
+        frames.append(image(apres=lambda d, im, x=x, y=y, rot=rot, i=i: avion(d, x, y, -rot, i, i < 4))); durees.append(60)
+    frames.append(image()); durees.append(400)
+    sauver("cargo", frames, durees, 128, cles=[GRIS, GRIS_F, GRIS_C, VITRE, PNEU, BLEU_FR, ROUGE_FR])
 
 # ---------------------------------------------------------------- rugby : drop entre les poteaux
 def rugby():
@@ -441,26 +441,47 @@ def rugby():
         ell(0, 0, 7, 4.2, BALLON, (110, 55, 25))
         ligne((-5, 0), (5, 0), (110, 55, 25), .4)
         for k in range(4): ligne((-2.5 + k * 1.7, -1.3), (-2.5 + k * 1.7, 1.3), LACET, .45)
+    ROUGE_T, NOIR_T, PEAU = (200, 16, 30), (20, 20, 20), (225, 180, 140)
+    BX = 30
+    def joueur(d, a, bras=0.0):
+        """Buteur aux couleurs de Toulouse (rouge et noir), a = angle de la jambe de frappe."""
+        poly, ell, ligne = outil(d, 15, 144, e=1.15)
+        ligne((0, -16), (-1.5, -0.5), PEAU, 1.5); ligne((-1.5, -6), (-1.5, -0.5), ROUGE_T, 1.7)  # jambe d'appui
+        pied = (16 * math.sin(a), -16 + 16 * math.cos(a))
+        ligne((0.5, -16), pied, PEAU, 1.5)
+        ligne(((pied[0] * 10 + 0.5 * 6) / 16, (pied[1] * 10 - 16 * 6) / 16), pied, ROUGE_T, 1.7)
+        ell(pied[0] + .8, pied[1] + .3, 1.8, 1, NOIR_T)
+        ell(-1.8, 0, 1.8, 1, NOIR_T)
+        poly([(-4, -21), (4, -21), (4.5, -15), (-4.5, -15)], NOIR_T)                  # short noir
+        for k in range(4):                                                              # maillot cerclé rouge et noir
+            poly([(-4.2, -33 + k * 3), (4.2, -33 + k * 3), (4.2, -30 + k * 3), (-4.2, -30 + k * 3)], ROUGE_T if k % 2 == 0 else NOIR_T)
+        ligne((-3.5, -31), (-7.5 - bras, -24 - bras * 2), PEAU, 1.2)
+        ligne((3.5, -31), (7, -25 + bras * 3), PEAU, 1.2)
+        poly([(-4.2, -33), (4.2, -33), (5.5, -30), (-5.5, -30)], ROUGE_T)              # épaules
+        ell(.6, -36.5, 3.3, 3.5, PEAU); poly([(-2.8, -37.5), (3.5, -39), (3.2, -40.3), (-2.5, -39.8)], (60, 40, 25))
     def traj(t):
-        x = 20 + t * (218 - 20)
-        return x, 6 + 0.01288 * (x - 122) ** 2 * (134 / (0.01288 * 102 ** 2))
-    frames, durees = [image(avant=None, apres=lambda d, im: (decor(d), ballon(d, 20, 136, 0)))], [2600]
+        x = BX + t * (218 - BX)
+        return x, 6 + (x - 122) ** 2 * (134 / (122 - BX) ** 2)
+    frames, durees = [image(apres=lambda d, im: (decor(d), joueur(d, 0), ballon(d, BX, 140, -0.5)))], [2600]
+    for a, b in ((-0.4, .5), (-0.9, 1), (-0.2, 1), (0.6, .5)):                        # élan et frappe
+        frames.append(image(apres=lambda d, im, a=a, b=b: (decor(d), joueur(d, a, b), ballon(d, BX, 140, -0.5)))); durees.append(90)
     N = 30
     for i in range(1, N + 1):
         t = i / N
         x, y = traj(t)
-        frames.append(image(apres=lambda d, im, x=x, y=y, i=i: (decor(d), ballon(d, x, y, i * .55)))); durees.append(55)
+        jb = max(0.0, 1.2 - i * 0.12)
+        frames.append(image(apres=lambda d, im, x=x, y=y, i=i, jb=jb: (decor(d), joueur(d, jb), ballon(d, x, y, i * .55)))); durees.append(55)
     # petites étoiles : la transformation est réussie
     for k in range(6):
         def et(d, im, k=k):
-            decor(d)
+            decor(d); joueur(d, 0, -1)
             for (ex, ey) in ((184, 70), (174, 84), (194, 84), (184, 94)):
                 r = 1.5 + 2.2 * math.sin((k + 1) / 7 * math.pi)
                 c = melange(OR, 1 - k / 7)
                 d.line(((ex - r) * S, ey * S, (ex + r) * S, ey * S), fill=c, width=int(.8 * S))
                 d.line((ex * S, (ey - r) * S, ex * S, (ey + r) * S), fill=c, width=int(.8 * S))
         frames.append(image(apres=et)); durees.append(90)
-    frames.append(image(apres=lambda d, im: (decor(d), ballon(d, 20, 136, 0)))); durees.append(400)
-    sauver("rugby", frames, durees, 128, cles=[POT_F, BALLON, HERBE, (110, 55, 25)])
+    frames.append(image(apres=lambda d, im: (decor(d), joueur(d, 0), ballon(d, BX, 140, -0.5)))); durees.append(400)
+    sauver("rugby", frames, durees, 128, cles=[POT_F, BALLON, HERBE, (110, 55, 25), ROUGE_T, NOIR_T, PEAU])
 
 for q in QUOI: globals()[q]()
