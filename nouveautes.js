@@ -2,6 +2,11 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.1", date: "10 décembre 2026", titre: "Un vrai calendrier pour la salle des fêtes", points: [
+    "La salle des fêtes s'affiche en calendrier du mois : les jours réservés sont colorés. Touchez un jour pour voir ses réservations.",
+    "En dessous, la liste des prochaines réservations. Marche sur tous les téléphones, même hors connexion (dernières infos connues).",
+    "FAQ et Affichage marchent aussi quand le dossier MAIRIE est rangé ailleurs dans votre Nextcloud."
+  ]},
   { v: "3.0", date: "10 décembre 2026", titre: "Connexion plus sûre avec Nextcloud", points: [
     "Votre compte Nextcloud de la mairie devient votre identité dans Élu'minati.",
     "La première fois : tapez votre code (valable 3 jours, une seule fois), puis reliez Nextcloud. Ensuite votre téléphone est reconnu tout seul, sans code.",

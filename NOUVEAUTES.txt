@@ -1,6 +1,9 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
-3.0.0 — 10 décembre 2026
+3.1.0 — 10 décembre 2026
+- Agendas (Salle des fêtes) : plus de cadre Nextcloud (refusé sur certains téléphones, « n'autorise pas la connexion », cas de Bruno). Le relais lit l'export ICS du lien public (action « agenda », /remote.php/dav/public-calendars/<jeton>?export) ; l'appli affiche un calendrier du mois (jours réservés) + liste des réservations, cache local ; répétitions simples (RRULE DAILY/WEEKLY/MONTHLY/YEARLY, COUNT/UNTIL/INTERVAL).
+- Relais : le chemin réglé (MAIRIE/...) est recherché chez chaque élu (WebDAV SEARCH sur le 1er dossier) s'il n'existe pas tel quel : partages rangés ailleurs ou renommés (cas de Bruno, affichage 404).
+
 - Sécurité (décision Micha) : le compte Nextcloud devient l'identité. Le code n'est plus qu'un code de première connexion : valable 3 jours, consommé à la création du premier appareil, et il ne donne accès qu'à l'écran « Relier mon Nextcloud » (PREMIERE_CONNEXION / CODE_EXPIRE).
 - Appareils : chaque téléphone crée une clé ECDSA P-256 non exportable (IndexedDB). Le serveur ne garde que la clé publique (table portail_appareils). À chaque ouverture : défi HMAC (2 min) signé par l'appareil, vérifié par le relais, qui délivre un accès « S-… » de 12 h (portail_sessions, seul le hachage est gardé). L'accès Nextcloud est revérifié une fois par jour ; mot de passe d'application retiré dans Nextcloud = tous les appareils coupés.
 - Connexion directe « Se connecter avec Nextcloud » (sans code) pour les comptes dont l'identifiant Nextcloud est noté par un admin dans la tuile Élus (décision Micha : pas de groupe Nextcloud). Les élus déjà reliés gardent leur compte (repris automatiquement) et leur téléphone est enregistré en silence (action « migrer » : code encore valable + liaison existante + aucun appareil jamais créé, donc une seule fois ; ensuite un nouveau code oblige à passer par Nextcloud).

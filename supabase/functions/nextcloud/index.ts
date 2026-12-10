@@ -376,6 +376,14 @@ export async function handle(req: Request): Promise<Response> {
 
     if (parCode) return json({ erreur: "PREMIERE_CONNEXION" }, 403); // les données Nextcloud demandent un appareil reconnu
 
+    if (a === "agenda") { // agenda partagé par lien public (ex. Salle des fêtes) : export ICS, lu pour l'appli (pas de cadre)
+      const u = String(body.url || ""), m = u.match(/\/apps\/calendar\/(?:p|embed)\/([A-Za-z0-9]{8,64})/);
+      if (!m || !u.startsWith(NC() + "/")) return json({ erreur: "Adresse d'agenda invalide" }, 400);
+      const r = await fetch(NC() + "/remote.php/dav/public-calendars/" + m[1] + "?export", { headers: { "User-Agent": UA } });
+      if (!r.ok) return json({ erreur: "Agenda illisible (" + r.status + ")" }, 502);
+      return new Response(r.body, { headers: { ...CORS, "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "private, max-age=120" } });
+    }
+
     if (a === "delier") {
       if (moi.login && moi.secret) {
         try { await nc("/ocs/v2.php/core/apppassword", moi.login, await secretDe(moi), { method: "DELETE" }); } catch (_) { /* déjà révoqué */ }
