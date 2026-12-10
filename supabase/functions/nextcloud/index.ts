@@ -270,6 +270,98 @@ async function aides(uid: string, pass: string, dossier: string) {
   return liste.sort((a: any, b: any) => (a.categorie || "~").localeCompare(b.categorie || "~", "fr") || a.titre.localeCompare(b.titre, "fr"));
 }
 
+// ---------- Réservations (v3.10) : l'élu « Admin Salle des fêtes » modifie l'agenda avec SON compte Nextcloud (CalDAV) ----------
+const AGENDAS = new Map<string, string>(); // uid|jeton -> adresse CalDAV de l'agenda chez cet élu
+const tagTxt = (b: string, tag: string) => (b.match(new RegExp("<([\\w-]+:)?" + tag + "\\b[^>]*>([\\s\\S]*?)</\\1?" + tag + ">")) || [])[2] || "";
+async function agendaDe(uid: string, pass: string, jeton: string, nom: string) {
+  const k = uid + "|" + jeton;
+  if (AGENDAS.has(k)) return AGENDAS.get(k)!;
+  const base = "/remote.php/dav/calendars/" + encodeURIComponent(uid) + "/";
+  const q = '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:cs="http://calendarserver.org/ns/" xmlns:c="urn:ietf:params:xml:ns:caldav">'
+    + "<d:prop><d:displayname/><d:resourcetype/><cs:publish-url/><d:current-user-privilege-set/></d:prop></d:propfind>";
+  const r = await nc(base, uid, pass, { method: "PROPFIND", headers: { Depth: "1", "Content-Type": "application/xml" }, body: q });
+  if (r.status === 401) throw new Error("NC_REFUSE");
+  if (!r.ok && r.status !== 207) throw new Error("Agendas Nextcloud illisibles (" + r.status + ")");
+  const norm = (t: string) => decode(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const cands: any[] = [];
+  for (const m of (await r.text()).matchAll(/<([\w-]+:)?response\b[^>]*>([\s\S]*?)<\/\1?response>/g)) {
+    const b = m[2];
+    if (!/<([\w-]+:)?calendar\s*\/>/.test(b)) continue;
+    cands.push({ href: decode(tagTxt(b, "href")) /* gardée encodée, telle que Nextcloud la donne */, nom: norm(tagTxt(b, "displayname")), pub: tagTxt(b, "publish-url"),
+      ecrit: /<([\w-]+:)?(write|write-content|all)\s*\/>/.test(tagTxt(b, "current-user-privilege-set")) });
+  }
+  const c = cands.find((x) => x.pub.includes(jeton)) || cands.find((x) => x.nom === norm(nom)) || cands.find((x) => norm(nom) && x.nom.includes(norm(nom)));
+  if (!c) throw new Error("L'agenda « " + nom + " » n'est pas partagé avec votre compte Nextcloud : demandez à son propriétaire de vous le partager avec le droit de modifier.");
+  if (!c.ecrit) throw new Error("Votre compte Nextcloud peut voir l'agenda « " + nom + " » mais pas le modifier : demandez à son propriétaire de cocher « peut modifier » dans son partage.");
+  const i = c.href.indexOf("/remote.php/");
+  const href = (i >= 0 ? c.href.slice(i) : c.href).replace(/\/?$/, "/");
+  AGENDAS.set(k, href);
+  return href;
+}
+const icsEsc = (t: string) => String(t || "").replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n").slice(0, 300);
+const icsUtc = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const icsJour = (s: string) => String(s).slice(0, 10).replace(/-/g, "");
+function resaLignes(b: any) {
+  const deb = new Date(String(b.debut)), fin = new Date(String(b.fin));
+  if (isNaN(+deb) || isNaN(+fin) || +fin <= +deb || +fin - +deb > 62 * 864e5) throw new Error("Dates de réservation invalides");
+  const titre = String(b.titre || "").trim();
+  if (!titre) throw new Error("Donnez un titre à la réservation");
+  const l = ["SUMMARY:" + icsEsc(titre), "DTSTAMP:" + icsUtc(new Date()), "LAST-MODIFIED:" + icsUtc(new Date())];
+  if (b.jour) l.push("DTSTART;VALUE=DATE:" + icsJour(b.debut), "DTEND;VALUE=DATE:" + icsJour(b.fin));
+  else l.push("DTSTART:" + icsUtc(deb), "DTEND:" + icsUtc(fin));
+  return l;
+}
+async function resaTrouver(uid: string, pass: string, cal: string, evUid: string) {
+  const q = '<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop>'
+    + '<c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:prop-filter name="UID"><c:text-match collation="i;octet">' + xmlEsc(evUid)
+    + "</c:text-match></c:prop-filter></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>";
+  const r = await nc(cal, uid, pass, { method: "REPORT", headers: { Depth: "1", "Content-Type": "application/xml" }, body: q });
+  if (r.status === 401) throw new Error("NC_REFUSE");
+  const m = [...(await r.text()).matchAll(/<([\w-]+:)?response\b[^>]*>([\s\S]*?)<\/\1?response>/g)][0];
+  if (!m) throw new Error("Réservation introuvable : elle a peut-être déjà été modifiée ou supprimée");
+  const href = decode(tagTxt(m[2], "href")), i = href.indexOf("/remote.php/"); // encodée telle quelle
+  return { href: i >= 0 ? href.slice(i) : href, etag: decode(tagTxt(m[2], "getetag")), ics: decode(tagTxt(m[2], "calendar-data")) };
+}
+async function reservation(uid: string, pass: string, cal: string, b: any) {
+  const op = String(b.op || "");
+  const ifm = (e: string) => (e ? { "If-Match": e } : {});
+  if (op === "creer") {
+    const evUid = crypto.randomUUID() + "@eluminati";
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Eluminati//Cepet//FR", "BEGIN:VEVENT", "UID:" + evUid, ...resaLignes(b), "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+    const r = await nc(cal + encodeURIComponent(evUid) + ".ics", uid, pass, { method: "PUT", headers: { "Content-Type": "text/calendar; charset=utf-8", "If-None-Match": "*" }, body: ics });
+    if (r.status === 401) throw new Error("NC_REFUSE");
+    if (!r.ok) throw new Error("Nextcloud a refusé la réservation (" + r.status + ")");
+    return { ok: true, uid: evUid };
+  }
+  const evUid = String(b.uid || "");
+  if (!evUid || evUid.length > 300) throw new Error("Réservation inconnue");
+  const ev = await resaTrouver(uid, pass, cal, evUid);
+  if (op === "supprimer") {
+    const r = await nc(ev.href, uid, pass, { method: "DELETE", headers: ifm(ev.etag) });
+    if (r.status === 401) throw new Error("NC_REFUSE");
+    if (!r.ok && r.status !== 404) throw new Error("Nextcloud a refusé l'annulation (" + r.status + ")");
+    return { ok: true };
+  }
+  if (op === "modifier") {
+    const lignes = ev.ics.replace(/\r?\n[ \t]/g, "").split(/\r?\n/);
+    const nb = lignes.filter((l) => l === "BEGIN:VEVENT").length;
+    if (nb !== 1 || lignes.some((l) => /^(RRULE|RECURRENCE-ID)[;:]/.test(l))) throw new Error("Réservation répétée : modifiez-la dans Nextcloud");
+    let dans = false; const out: string[] = [];
+    for (const l of lignes) {
+      if (l === "BEGIN:VEVENT") dans = true;
+      if (l === "END:VEVENT") { out.push(...resaLignes(b)); dans = false; }
+      if (dans && /^(DTSTART|DTEND|DURATION|SUMMARY|DTSTAMP|LAST-MODIFIED)[;:]/.test(l)) continue;
+      if (l !== "") out.push(l);
+    }
+    const r = await nc(ev.href, uid, pass, { method: "PUT", headers: { "Content-Type": "text/calendar; charset=utf-8", ...ifm(ev.etag) }, body: out.join("\r\n") + "\r\n" });
+    if (r.status === 401) throw new Error("NC_REFUSE");
+    if (r.status === 412) throw new Error("Quelqu'un vient de modifier cette réservation : rechargez et recommencez");
+    if (!r.ok) throw new Error("Nextcloud a refusé la modification (" + r.status + ")");
+    return { ok: true };
+  }
+  throw new Error("Opération inconnue");
+}
+
 export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ erreur: "POST seulement" }, 405);
@@ -389,6 +481,22 @@ export async function handle(req: Request): Promise<Response> {
       const r = await fetch(NC() + "/remote.php/dav/public-calendars/" + m[1] + "?export", { headers: { "User-Agent": UA } });
       if (!r.ok) return json({ erreur: "Agenda illisible (" + r.status + ")" }, 502);
       return new Response(r.body, { headers: { ...CORS, "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "private, max-age=120" } });
+    }
+
+    if (a === "resa") { // créer / modifier / annuler une réservation (admin global ou « Admin Salle des fêtes »)
+      if (!moi.login) return json({ erreur: "NON_LIE" }, 403);
+      if (!(moi.admin || (moi.roles || []).includes("salle"))) return json({ erreur: "Réservé aux administrateurs de la salle des fêtes" }, 403);
+      const c = (moi.cals || [])[+body.i], m = String(c?.url || "").match(/\/apps\/calendar\/(?:p|embed)\/([A-Za-z0-9]{8,64})/);
+      if (!m) return json({ erreur: "Agenda inconnu" }, 400);
+      const pass = await secretDe(moi);
+      try {
+        const cal = await agendaDe(moi.login, pass, m[1], String(c.name || ""));
+        return json(await reservation(moi.login, pass, cal, body));
+      } catch (e) {
+        if ((e as Error).message === "NC_REFUSE" && await vraimentRefuse(moi.login, pass)) { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "NON_LIE" }, 403); }
+        if ((e as Error).message === "NC_REFUSE") return json({ erreur: "Nextcloud refuse l'accès pour le moment, réessayez dans une minute" }, 503);
+        return json({ erreur: (e as Error).message }, 400);
+      }
     }
 
     if (a === "delier") {

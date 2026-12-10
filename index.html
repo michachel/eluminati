@@ -92,7 +92,7 @@ main{flex:1;padding:16px var(--padx) calc(24px + env(safe-area-inset-bottom,0px)
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .row>.btn{flex:1 1 140px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-input[type=text],input[type=tel],input[type=email],input[type=url],input[type=search],textarea,select{
+input[type=text],input[type=tel],input[type=email],input[type=url],input[type=search],input[type=date],input[type=time],textarea,select{
   width:100%;min-width:0;font-size:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-transform:none;letter-spacing:0;color:var(--ink)}
 textarea{resize:vertical;min-height:80px}
 ol.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
@@ -271,13 +271,14 @@ details.q .a{padding:0 14px 14px 38px;white-space:pre-line}
 #v-outil{--otc:#0e69bd}.otI svg{width:24px;height:24px}
 .otT{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.otT b{font-size:1rem}.otT small{color:var(--muted);font-size:.82rem;line-height:1.3}
 .otG{flex:none;font-size:1.1rem;color:var(--muted)}
-.evTile{position:relative;grid-column:-2/-1;grid-row:3/5;border-radius:18px;overflow:hidden;min-height:250px;background:#1d2b24;box-shadow:0 4px 14px rgba(0,0,0,.14)}
-.evTile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.evTile.vide{background:linear-gradient(150deg,#0e69bd,#7a4fb5)}
-.evTO{position:absolute;left:0;right:0;bottom:0;padding:34px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;display:flex;flex-direction:column;gap:2px}
-.evTO small{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;opacity:.85;font-weight:700}
-.evTO b{font-family:var(--display);font-size:1.05rem;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.evTO span{font-size:.78rem;font-weight:600;color:#ffd8a8;text-transform:capitalize}
+.evTile{position:relative;grid-column:-2/-1;grid-row:3/5;border-radius:18px;overflow:hidden;min-height:250px;display:flex;flex-direction:column;background:var(--surface);border:2px solid #e8590c;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.evTH{background:#e8590c;color:#fff;font-family:var(--display);font-weight:700;font-size:1.12rem;line-height:1.15;padding:9px 8px;text-align:center;letter-spacing:.01em}
+.evTI{position:relative;flex:1;min-height:120px;background:color-mix(in srgb,var(--ink) 7%,var(--surface))}
+.evTI img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.evTile.vide .evTI{background:linear-gradient(150deg,#0e69bd,#7a4fb5)}
+.evTO{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px;color:var(--ink)}
+.evTO b{font-family:var(--display);font-size:1rem;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.evTO span{font-size:.8rem;font-weight:700;color:#c2410c;text-transform:capitalize}
 .evD{gap:10px}.evPoster{width:100%;max-height:70vh;object-fit:contain;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .evTitre{margin:0;font-family:var(--display);font-size:1.35rem}.evQ{margin:0;font-weight:600}.evTx{margin:0;white-space:pre-line;color:var(--muted);line-height:1.45}
 label.chk{display:flex;gap:8px;align-items:center;font-size:.88rem;margin:-2px 0 8px}
@@ -307,6 +308,14 @@ body.live .demo{display:none}
 .cgGrid button.pris::after{content:"";position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent)}
 .cgGrid button[aria-pressed=true]{background:var(--accent);color:#fff}.cgGrid button[aria-pressed=true]::after{background:#fff}
 .cgTitre{margin:6px 2px 0;font-size:1rem}
+.cgAdd{align-self:flex-start}
+.cgForm .cgL{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cgForm .cgL label.f{min-width:0}
+.cgForm .cgB{display:flex;flex-wrap:wrap;gap:8px}.cgForm .cgB .del{margin-left:auto;color:#b42318}
+.cgEv.edit{cursor:pointer}.cgEv.edit:active{transform:scale(.99)}
+.nwOv{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.nwOv .card{width:100%;max-width:520px;max-height:85vh;overflow:auto;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+.nwOv h2{margin:0;font-family:var(--display);font-size:1.3rem}.nwOv h3{margin:6px 0 0;font-size:1rem}.nwOv ul{margin:4px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+@media (min-width:600px){.nwOv{align-items:center}}
 .cgEv{display:flex;flex-direction:row;gap:12px;align-items:flex-start;padding:12px}.cgEv .cgD{min-width:52px;text-align:center;border-radius:10px;background:color-mix(in srgb,var(--accent) 14%,transparent);padding:6px 4px;line-height:1.1}
 .cgEv .cgD b{display:block;font-size:1.3rem}.cgEv .cgD span{font-size:.72rem;text-transform:uppercase}.cgEv .cgT{display:flex;flex-direction:column;gap:2px;min-width:0}.cgEv .cgT b{overflow-wrap:anywhere}
 .ou{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.85rem;margin:6px 0}.ou::before,.ou::after{content:"";flex:1;border-top:1px solid var(--line,#ccc)}
@@ -457,6 +466,16 @@ body.live .demo{display:none}
         <div class="cgHead"><button class="iconbtn cgNav" id="cgPrev" type="button" aria-label="Mois précédent">‹</button><b id="cgMois"></b><button class="iconbtn cgNav" id="cgNext" type="button" aria-label="Mois suivant">›</button></div>
         <div class="cgGrid" id="cgGrid"></div>
       </div>
+      <button class="btn primary cgAdd" id="cgAdd" type="button" hidden>+ Nouvelle réservation</button>
+      <form class="card cgForm" id="cgForm" hidden>
+        <h3 id="cgFT">Nouvelle réservation</h3>
+        <label class="f">Titre<input type="text" id="cgFTitre" maxlength="120" placeholder="Ex. Mariage, Loto de l'école…" required></label>
+        <label class="chk"><input type="checkbox" id="cgFJour"> Toute la journée</label>
+        <div class="cgL"><label class="f">Du<input type="date" id="cgFD1" required></label><label class="f cgH">À<input type="time" id="cgFH1" value="09:00"></label>
+          <label class="f">Au<input type="date" id="cgFD2" required></label><label class="f cgH">À<input type="time" id="cgFH2" value="18:00"></label></div>
+        <p class="note" id="cgFMsg" hidden></p>
+        <div class="cgB"><button class="btn primary" type="submit" id="cgFOk">Enregistrer</button><button class="btn" type="button" id="cgFNon">Annuler</button><button class="btn del" type="button" id="cgFDel" hidden>Supprimer</button></div>
+      </form>
       <h3 class="cgTitre" id="cgListeT" hidden></h3>
       <div class="view" id="cgListe" style="gap:8px"></div>
       <p class="note" id="cgInfo" hidden></p>
@@ -997,7 +1016,7 @@ function route(){
   else if(v==="link"){const l=D.links[+p[1]];if(!l){location.hash="#/";return}show("link",l.name);$("linkTxt").textContent=l.desc||l.url;$("linkGo").href=l.url}
   else if(v==="users"&&LIVE&&isAdmin()){show("users","Élus et codes");loadMembers()}
   else if(v==="set"){show("set","Réglages");setInit()}
-  else{show("home");$("hname").textContent=D.profile.name;tiles();evts()}
+  else{show("home");$("hname").textContent=D.profile.name;tiles();evts();nouvMontrer()}
 }
 window.addEventListener("hashchange",route);
 $("back").onclick=()=>{location.hash="#/"};
@@ -1017,7 +1036,7 @@ function icsLire(t){
   const out=[],lim=new Date();lim.setFullYear(lim.getFullYear()+1);
   evs.forEach(x=>{const a=icsDate(x.DTSTART);if(!a)return;let b=icsDate(x.DTEND);
     let dur=b?b.d-a.d:(a.jour?864e5:0);if(a.jour&&dur<864e5)dur=864e5;
-    const base={titre:icsTxt(x.SUMMARY&&x.SUMMARY.v)||"Réservé",lieu:icsTxt(x.LOCATION&&x.LOCATION.v),jour:a.jour};
+    const base={titre:icsTxt(x.SUMMARY&&x.SUMMARY.v)||"Réservé",lieu:icsTxt(x.LOCATION&&x.LOCATION.v),jour:a.jour,uid:x.UID?x.UID.v:"",rep:!!x.RRULE};
     const push=d=>out.push(Object.assign({debut:new Date(d),fin:new Date(+d+dur)},base));
     const rr=x.RRULE&&Object.fromEntries(x.RRULE.v.split(";").map(z=>z.split("=")));
     if(!rr||!/^(DAILY|WEEKLY|MONTHLY|YEARLY)$/.test(rr.FREQ)){push(a.d);return}
@@ -1036,7 +1055,7 @@ function cgQuand(e){const j=e.debut.toLocaleDateString("fr-FR",{weekday:"long",d
   return j+" · "+hm(e.debut)+(+e.fin>+e.debut?" – "+hm(e.fin):"")}
 function cgRendu(){
   const L=$("cgListe");L.textContent="";$("cgBox").hidden=!CG.ev;$("cgInfo").hidden=!CG.err;$("cgInfo").textContent=CG.err;
-  if(!CG.ev){$("cgListeT").hidden=true;return}
+  if(!CG.ev){$("cgListeT").hidden=true;$("cgAdd").hidden=true;return}
   const m=CG.mois,an=m.getFullYear(),mo=m.getMonth();$("cgMois").textContent=m.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
   const pris=new Map();CG.ev.forEach(e=>cgJours(e).forEach(k=>{pris.set(k,(pris.get(k)||0)+1)}));
   const G=$("cgGrid");G.textContent="";["L","M","M","J","V","S","D"].forEach(t=>mk("span",{class:"cgJ",text:t},G));
@@ -1051,8 +1070,39 @@ function cgRendu(){
   $("cgListeT").hidden=false;$("cgListeT").textContent=titre;
   if(!liste.length)mk("p",{class:"note",text:CG.jour?"Libre ce jour-là.":"Aucune réservation à venir."},L);
   liste.forEach(e=>{const c=mk("div",{class:"card cgEv"},L);const q=mk("div",{class:"cgD"},c);mk("b",{text:String(e.debut.getDate())},q);mk("span",{text:e.debut.toLocaleDateString("fr-FR",{month:"short"}).replace(".","")},q);
-    const t=mk("div",{class:"cgT"},c);mk("b",{text:e.titre},t);mk("span",{class:"note",text:cgQuand(e)},t);if(e.lieu)mk("span",{class:"note",text:e.lieu},t)});
+    const t=mk("div",{class:"cgT"},c);mk("b",{text:e.titre},t);mk("span",{class:"note",text:cgQuand(e)},t);if(e.lieu)mk("span",{class:"note",text:e.lieu},t);
+    if(cgEditeur()){if(e.rep)mk("span",{class:"note",text:"Répétée : à modifier dans Nextcloud"},t);else if(e.uid){c.classList.add("edit");c.tabIndex=0;c.setAttribute("role","button");c.setAttribute("aria-label","Modifier « "+e.titre+" »");c.onclick=()=>cgOuvrir(e);c.onkeydown=k=>{if(k.key==="Enter")cgOuvrir(e)}}}});
+  $("cgAdd").hidden=!cgEditeur()||!$("cgForm").hidden;
 }
+/* Réservations modifiables : admin global ou « Admin Salle des fêtes », avec son compte Nextcloud (droit de modifier l'agenda) */
+const cgEditeur=()=>LIVE&&aRole("salle")&&NC.lie&&!!CG.ev&&/salle/i.test((D.cals[CG.i]||{}).name||"");
+let CGE=null; // réservation en cours de modification (null = nouvelle)
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const hhmm=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+function cgOuvrir(e){CGE=e||null;const F=$("cgForm");F.hidden=false;$("cgAdd").hidden=true;$("cgFMsg").hidden=true;$("cgFDel").hidden=!e;$("cgFT").textContent=e?"Modifier la réservation":"Nouvelle réservation";
+  let d1,d2;if(e){d1=e.debut;d2=e.jour?new Date(+e.fin-864e5):e.fin}else{const p=CG.jour?CG.jour.split("-"):null;d1=p?new Date(+p[0],+p[1],+p[2]):new Date();d2=d1}
+  $("cgFTitre").value=e?e.titre:"";$("cgFJour").checked=e?e.jour:false;$("cgFD1").value=ymd(d1);$("cgFD2").value=ymd(d2);
+  $("cgFH1").value=e&&!e.jour?hhmm(e.debut):"09:00";$("cgFH2").value=e&&!e.jour?hhmm(e.fin):"18:00";cgHeures();F.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("cgFTitre").focus(),300)}
+function cgFermer(){$("cgForm").hidden=true;CGE=null;$("cgAdd").hidden=!cgEditeur()}
+function cgHeures(){const j=$("cgFJour").checked;document.querySelectorAll("#cgForm .cgH").forEach(l=>l.hidden=j)}
+$("cgFJour").onchange=cgHeures;$("cgFNon").onclick=cgFermer;
+$("cgFD1").onchange=()=>{if($("cgFD2").value<$("cgFD1").value)$("cgFD2").value=$("cgFD1").value};
+async function cgEnvoyer(op,extra){const M=$("cgFMsg");M.hidden=false;M.textContent="Enregistrement dans Nextcloud…";
+  document.querySelectorAll("#cgForm button").forEach(b=>b.disabled=true);
+  try{const r=await relais(Object.assign({action:"resa",op,i:CG.i},extra));let d={};try{d=await r.json()}catch(e){}
+    if(!r.ok||d.erreur)throw new Error(d.erreur==="NON_LIE"?"Reliez d'abord votre Nextcloud":d.erreur||"Erreur "+r.status);
+    toast(op==="creer"?"Réservation ajoutée":op==="supprimer"?"Réservation supprimée":"Réservation modifiée");cgFermer();await renderCal(CG.i)}
+  catch(e){M.textContent=e.message}
+  finally{document.querySelectorAll("#cgForm button").forEach(b=>b.disabled=false)}}
+$("cgForm").onsubmit=ev=>{ev.preventDefault();const j=$("cgFJour").checked,d1=$("cgFD1").value,d2=$("cgFD2").value||d1;
+  let debut,fin;
+  if(j){debut=d1;const f=new Date(d2+"T12:00:00");f.setDate(f.getDate()+1);fin=ymd(f)}
+  else{debut=new Date(d1+"T"+($("cgFH1").value||"00:00")).toISOString();fin=new Date(d2+"T"+($("cgFH2").value||"00:00")).toISOString()}
+  if((j?d2<d1:fin<=debut)){$("cgFMsg").hidden=false;$("cgFMsg").textContent="La fin doit être après le début.";return}
+  cgEnvoyer(CGE?"modifier":"creer",{uid:CGE?CGE.uid:undefined,titre:$("cgFTitre").value.trim(),debut,fin,jour:j})};
+$("cgFDel").onclick=()=>{const b=$("cgFDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Confirmer la suppression ?";setTimeout(()=>{b.dataset.sure="";b.textContent="Supprimer"},4000);return}
+  b.dataset.sure="";b.textContent="Supprimer";cgEnvoyer("supprimer",{uid:CGE.uid})};
+$("cgAdd").onclick=()=>cgOuvrir(null);
 $("cgPrev").onclick=()=>{CG.mois=new Date(CG.mois.getFullYear(),CG.mois.getMonth()-1,1);CG.jour=null;cgRendu()};
 $("cgNext").onclick=()=>{CG.mois=new Date(CG.mois.getFullYear(),CG.mois.getMonth()+1,1);CG.jour=null;cgRendu()};
 async function renderCal(i){
@@ -1062,7 +1112,7 @@ async function renderCal(i){
   const raw=D.cals[i]?.url,u=calEmbedUrl(raw);const f=$("calFrame");f.hidden=true;f.removeAttribute("src");
   $("calEmpty").hidden=!!u;$("calOpen").hidden=!u;if(u)$("calOpen").href=u.replace("/apps/calendar/embed/","/apps/calendar/p/");
   if(!u){CG.ev=null;CG.err="";cgRendu();return}
-  if(CG.i!==i){CG.i=i;CG.ev=LS.get(".cal"+i)?.map(e=>Object.assign(e,{debut:new Date(e.debut),fin:new Date(e.fin)}))||null;CG.jour=null;CG.mois=new Date(new Date().getFullYear(),new Date().getMonth(),1)}
+  if(CG.i!==i){$("cgForm").hidden=true;CGE=null;CG.i=i;CG.ev=LS.get(".cal"+i)?.map(e=>Object.assign(e,{debut:new Date(e.debut),fin:new Date(e.fin)}))||null;CG.jour=null;CG.mois=new Date(new Date().getFullYear(),new Date().getMonth(),1)}
   CG.err=CG.ev?"":"Chargement de l'agenda…";cgRendu();
   if(!LIVE){CG.ev=[];CG.err="";cgRendu();return}
   try{const r=await relais({action:"agenda",url:u});if(!r.ok){let d={};try{d=await r.json()}catch(e){}throw new Error(d.erreur==="PREMIERE_CONNEXION"?"Reliez d'abord votre Nextcloud":d.erreur||"Agenda illisible")}
@@ -1433,13 +1483,14 @@ function evQuand(e){if(!e.debut)return "";const a=new Date(e.debut),b=new Date(e
 function evBadge(e){const a=new Date(e.debut),b=new Date(e.fin||e.debut),now=new Date();
   if(a.toDateString()===now.toDateString())return "Aujourd'hui";if(a<now&&b>=now)return "En cours · jusqu'au "+b.getDate()+" "+b.toLocaleDateString("fr-FR",{month:"short"}).replace(".","");
   return new Date(now.getTime()+864e5).toDateString()===a.toDateString()?"Demain":""}
-/* Prochain événement IntraMuros : une grande tuile (2 lignes, dernière colonne), juste pour l'œil, sans clic */
+/* Prochain événement IntraMuros : une grande tuile encadrée (titre en haut, affiche entière, nom et date dessous), sans clic */
 function renderEvts(){const g=$("tiles");if(!g)return;g.querySelector(".evTile")?.remove();
   const L=((EVTS&&EVTS.evenements)||[]).filter(e=>!e.fin||new Date(e.fin)>=new Date());if(!LIVE||!L.length)return;
   const e=L.find(x=>x.debut&&new Date(x.debut)>=new Date(new Date().toDateString()))||L[0];
   const t=mk("div",{class:"evTile","aria-label":"Prochain événement : "+e.titre},null);
-  if(e.image){const im=mk("img",{src:e.image,alt:"",loading:"lazy",referrerpolicy:"no-referrer"},t);im.onerror=()=>{im.remove();t.classList.add("vide")}}else t.classList.add("vide");
-  const o=mk("div",{class:"evTO"},t);mk("small",{text:"Prochain événement"},o);mk("b",{text:e.titre},o);
+  mk("div",{class:"evTH",text:"Prochain événement"},t);const fr=mk("div",{class:"evTI"},t);
+  if(e.image){const im=mk("img",{src:e.image,alt:"",loading:"lazy",referrerpolicy:"no-referrer"},fr);im.onerror=()=>{im.remove();t.classList.add("vide")}}else t.classList.add("vide");
+  const o=mk("div",{class:"evTO"},t);mk("b",{text:e.titre},o);
   const bd=evBadge(e);mk("span",{text:bd||(e.debut?new Date(e.debut).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):"")},o);
   const pos=Math.min(g.children.length,3);g.insertBefore(t,g.children[pos]||null)}
 
@@ -1475,6 +1526,18 @@ function evIcs(e){const f=d=>new Date(d).toISOString().replace(/[-:]/g,"").repla
   const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Eluminati//Cepet//FR","BEGIN:VEVENT","UID:intramuros-"+e.id+"@eluminati","DTSTAMP:"+f(Date.now()),"DTSTART:"+f(e.debut),"DTEND:"+f(e.fin&&e.fin!==e.debut?e.fin:new Date(new Date(e.debut).getTime()+3600e3)),
     "SUMMARY:"+x(e.titre),e.lieu?"LOCATION:"+x(e.lieu):"","DESCRIPTION:"+x((e.texte||"").slice(0,800)),"END:VEVENT","END:VCALENDAR"].filter(Boolean).join("\r\n");
   const a=mk("a",{href:URL.createObjectURL(new Blob([ics],{type:"text/calendar"})),download:(e.titre||"evenement").replace(/[^\p{L}\p{N} -]+/gu,"").slice(0,40)+".ics"},document.body);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+
+/* Nouveautés depuis la dernière visite : affichées une fois, à l'ouverture après une mise à jour */
+const verNum=v=>String(v||"0").split(".").map(Number);
+const verPlus=(a,b)=>{const x=verNum(a),y=verNum(b);for(let k=0;k<2;k++){if((x[k]||0)!==(y[k]||0))return (x[k]||0)>(y[k]||0)}return false};
+function nouvMontrer(){const N=window.NOUVEAUTES||[],vu=LS.get(".verVue"),VER=window.APP_VERSION||"";
+  if(!VER||document.querySelector(".nwOv"))return;if(!vu){LS.set(".verVue",VER);return}if(vu===VER)return;
+  const liste=N.filter(n=>verPlus(n.v,vu));LS.set(".verVue",VER);if(!liste.length)return;
+  const ov=mk("div",{class:"nwOv",role:"dialog","aria-modal":"true","aria-labelledby":"nwOvT"},document.body);const c=mk("div",{class:"card"},ov);
+  mk("h2",{id:"nwOvT",text:liste.length>1?"Quoi de neuf depuis votre dernière visite":"Quoi de neuf"},c);
+  liste.forEach(n=>{mk("h3",{text:n.titre+" (version "+n.v+")"},c);const ul=mk("ul",{},c);n.points.forEach(p=>mk("li",{text:p},ul))});
+  const b=mk("button",{class:"btn primary",type:"button",text:"Compris"},c);
+  const fermer=()=>{ov.remove();if(N[0])LS.set(".vuNews",N[0].v);tiles()};b.onclick=fermer;ov.onclick=e=>{if(e.target===ov)fermer()};setTimeout(()=>b.focus(),50)}
 
 /* Nouveautés (nouveautes.js) */
 function renderNews(){
@@ -1830,7 +1893,7 @@ function renderMembers(){
     const f=mk("input",{type:"text","aria-label":"Fonction de "+(m.nom||m.email),placeholder:"Fonction"},w);f.value=m.fonction||"";
     const l=mk("label",{class:"chk"},w);const cb=mk("input",{type:"checkbox"},l);cb.checked=!!m.admin;l.append(" Admin global");
     const rw=mk("div",{class:"mbRo"},w);const roles=new Set(m.roles||[]);
-    [["flyers","Admin Flyers"],["affichage","Admin Affichage"]].forEach(([r,lib])=>{const lr=mk("label",{class:"chk"},rw);const c=mk("input",{type:"checkbox"},lr);c.checked=roles.has(r);c.disabled=!!m.admin;lr.append(" "+lib);
+    [["flyers","Admin Flyers"],["affichage","Admin Affichage"],["salle","Admin Salle des fêtes"]].forEach(([r,lib])=>{const lr=mk("label",{class:"chk"},rw);const c=mk("input",{type:"checkbox"},lr);c.checked=roles.has(r);c.disabled=!!m.admin;lr.append(" "+lib);
       c.onchange=async()=>{c.checked?roles.add(r):roles.delete(r);try{await rpc("portail_membre_roles",{p_email:m.email,p_roles:[...roles]})}catch(e){toast("Refusé : "+errTxt(e));loadMembers();return}m.roles=[...roles];toast("Enregistré")}});
     if(m.admin)mk("span",{class:"note",text:"(l'admin global a déjà tous les droits)"},rw);
     const gen=mk("button",{class:"btn mini",type:"button",text:m.a_code?"Nouveau code":"Générer un code"},w);
@@ -1902,8 +1965,8 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){
     // l'appli revient au premier plan : on regarde tout de suite s'il y a une nouvelle version
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")reg.update().catch(()=>{})})}).catch(()=>{});
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)toast("Élu'minati a été mis à jour")});
-  try{const last=localStorage.getItem(KEY+".ver");if(last&&VER&&last!==VER)setTimeout(()=>toast("Nouvelle version "+VER+" : voir la tuile Nouveautés"),600);if(VER)localStorage.setItem(KEY+".ver",VER)}catch(e){}
 }
+try{const last=localStorage.getItem(KEY+".ver");if(last&&LS.get(".verVue")==null)LS.set(".verVue",last.replace(/^"|"$/g,""));if(VER)localStorage.setItem(KEY+".ver",VER)}catch(e){} // dernière version vue (pour « Quoi de neuf »)
 if(CFG_MSG){const w=mk("div",{class:"card warn",role:"alert"},null);w.innerHTML="<b>Mode démo : la base n'est pas reliée</b>";mk("span",{class:"note",text:CFG_MSG},w);document.querySelector("main").prepend(w)}
 $("lgNc").hidden=!LIVE;document.querySelector("#v-login .ou").hidden=!LIVE;if(!LIVE){$("lgHelp").textContent="Tapez le code personnel que la mairie vous a donné."}
 (async()=>{if(LIVE)await loadLive();route();if(LIVE&&LS.get(".lien"))lienSuivre()})();
