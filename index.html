@@ -248,6 +248,10 @@ details.q .a{padding:0 14px 14px 38px;white-space:pre-line}
 .tag{display:inline-block;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-left:auto;flex:none}
 
 /* Signature */
+.sgAnims{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.sgAnims button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:2px solid var(--line);border-radius:12px;background:#fff;color:#222;font-weight:600;font-size:.85rem;cursor:pointer}
+.sgAnims button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.sgAnims img{width:84px;height:60px;object-fit:contain}
 .sigprev{background:#fff;color:#222;border:1px dashed var(--line);border-radius:12px;padding:14px;overflow-x:auto}
 
 /* Réglages */
@@ -559,8 +563,8 @@ body.live .demo{display:none}
         <label class="f">Adresse mail<input type="email" id="sgMail" autocomplete="email"></label>
       </div>
       <div class="card"><h3>Couleur</h3><div class="sgCols" id="sgCols"></div><p class="note">Bleu Cépet par défaut. Le rond arc-en-ciel permet de choisir n'importe quelle couleur.</p></div>
-      <div class="card"><h3>Blason</h3><div class="seg" id="sgAnim" role="group" aria-label="Blason"><button type="button" data-a="">Fixe</button><button type="button" data-a="pivert">Pivert</button></div>
-        <p class="note">Pivert : il se pose sur le bord, pique trois coups et repart. L'animation passe trois fois puis s'arrête. Outlook sur ordinateur ne montre que le blason, sans animation : rien n'est perdu.</p></div>
+      <div class="card"><h3>Blason</h3><div class="sgAnims" id="sgAnim" role="group" aria-label="Blason"></div>
+        <p class="note">Touchez un blason pour le voir bouger. L'animation passe trois fois puis s'arrête. Outlook sur ordinateur ne montre que le blason, sans animation : rien n'est perdu.</p></div>
       <div class="sigprev" id="sgPrev"></div>
       <div class="row">
         <button class="btn primary" id="sgCopy" type="button">Copier la signature</button>
@@ -1697,7 +1701,8 @@ async function dkCarte(id){
 }
 
 /* Signature */
-const sigAnim=()=>{const a=LS.get(".sigAnim");return a==="pivert"?"pivert":""};
+const SIG_ANIMS=[["","Fixe"],["pivert","Pivert"],["papillon","Papillon"],["cigogne","Cigogne"],["flocons","Flocons"],["feu","Feu d'artifice"],["reflet","Reflet"]];
+const sigAnim=()=>{const a=LS.get(".sigAnim");return SIG_ANIMS.some(x=>x[0]&&x[0]===a)?a:""};
 const LOGO_URL=()=>new URL(sigAnim()?"logo-"+sigAnim()+".gif":"logo.png",location.href).href;
 const SIG_COULS=[["#0e69bd","Bleu Cépet"],["#0e5a43","Vert"],["#c60d0d","Rouge du blason"],["#b08d00","Or du blason"],["#1d2b24","Gris foncé"]];
 const sigCoul=()=>{const c=(LS.get(".sigCoul")||"#0e69bd");return /^#[0-9a-f]{6}$/i.test(c)?c:"#0e69bd"};
@@ -1721,7 +1726,10 @@ function sigInit(){
   sigAnimSeg();
   sigCouls();sigPrev();
 }
-function sigAnimSeg(){document.querySelectorAll("#sgAnim button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.a===sigAnim()));b.onclick=()=>{LS.set(".sigAnim",b.dataset.a||null);sigAnimSeg();sigPrev()}})}
+function sigAnimSeg(){const B=$("sgAnim");B.textContent="";const cur=sigAnim();
+  SIG_ANIMS.forEach(([a,n])=>{const b=mk("button",{type:"button","aria-pressed":String(a===cur)},B);
+    const im=mk("img",{alt:"",src:a?"logo-"+a+".gif":"logo.png"},b);mk("span",{text:n},b);
+    b.onclick=()=>{LS.set(".sigAnim",a||null);[...B.children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));if(a)im.src="logo-"+a+".gif?t="+Date.now();sigPrev()}})}
 function sigPrev(){$("sgPrev").innerHTML=sigHtml()}
 async function copyRich(html){
   try{if(window.ClipboardItem&&navigator.clipboard?.write){await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([$("sgPrev").innerText],{type:"text/plain"})})]);return true}}catch(e){}

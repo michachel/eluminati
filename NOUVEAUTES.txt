@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.4.0 — 10 décembre 2026
+- Signature : 5 blasons animés en plus (logo-papillon, -cigogne, -flocons, -feu, -reflet .gif, 30 à 55 Ko, mêmes règles : 1re image = blason propre sauf flocons, 3 passages). Choix en grille de vignettes (SIG_ANIMS). Avion toujours en réserve (logo-avion.gif, hors liste). Script : outils/blasons-animes.py.
+
 3.3.0 — 10 décembre 2026
 - Signature : choix du blason Fixe / Pivert (décision Micha : avion gardé en réserve, d'autres animations plus tard ; logo-pivert.gif, 210 x 150 affiché en 105 x 75, ~30 Ko chacun, 3 passages puis arrêt sur le blason). 1re image = blason seul, car Outlook classique (Windows) n'affiche que la première image d'un GIF. Fond blanc (pas de transparence : bords propres). Scripts de fabrication : outils/blason-avion.py et outils/blason-pivert.py (Python + Pillow).
 
