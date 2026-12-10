@@ -42,7 +42,7 @@ alter table public.portail_membres add column if not exists vu_le timestamptz;
 
 -- v3.0 : identité = compte Nextcloud. Le code ne sert qu'à la première liaison (3 jours, une fois).
 alter table public.portail_membres add column if not exists nc_uid text unique;   -- compte Nextcloud de l'élu (fixé à la 1re liaison)
--- v3.2 : administrateurs par appli (en plus de l'admin global) : 'flyers', 'affichage'
+-- v3.2 : administrateurs par appli (en plus de l'admin global) : 'flyers', 'affichage', 'salle' (réservations, v3.10)
 alter table public.portail_membres add column if not exists roles text[] not null default '{}';
 
 -- Appareils : chaque téléphone a sa clé (privée, non copiable, gardée par le téléphone) ; le serveur n'a que la clé publique.
@@ -272,7 +272,7 @@ language plpgsql security definer set search_path = public as $$
 declare me public.portail_membres := portail_admin(p_code);
 begin
   if me.email is null then return 'CODE_INCONNU'; end if;
-  if exists (select 1 from unnest(coalesce(p_roles, '{}')) r where r not in ('flyers', 'affichage')) then raise exception 'Rôle inconnu'; end if;
+  if exists (select 1 from unnest(coalesce(p_roles, '{}')) r where r not in ('flyers', 'affichage', 'salle')) then raise exception 'Rôle inconnu'; end if;
   update portail_membres set roles = (select coalesce(array_agg(distinct r order by r), '{}') from unnest(coalesce(p_roles, '{}')) r) where email = lower(trim(p_email))::citext;
   if not found then raise exception 'Élu inconnu'; end if;
   return 'ok';
@@ -447,6 +447,7 @@ begin
   return jsonb_build_object('email', m.email, 'nom', m.nom, 'login', n.login, 'secret', n.secret,
     'mode', case when coalesce(p_code,'') like 'S-%' then 'appareil' else 'code' end, 'nc_uid', m.nc_uid,
     'nb_appareils', (select count(*) from portail_appareils a where a.email = m.email),  -- y compris retirés : la reprise discrète ne sert qu'une fois
+    'admin', m.admin, 'roles', to_jsonb(m.roles), 'cals', (select data->'cals' from portail_config where id = 1),
     'aides', (select data->'aides'->>'dossier' from portail_config where id = 1),
     'affichage', (select data->'affichage'->>'fichier' from portail_config where id = 1),
     'flux_token', case when n.flux_le > now() - interval '20 minutes' then n.flux_token end, 'flux_endpoint', n.flux_endpoint);

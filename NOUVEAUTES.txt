@@ -1,5 +1,10 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.10.0 — 10 décembre 2026
+- Réservations (demande Micha) : rôle « salle » (Admin Salle des fêtes, tuile Élus). Relais action « resa » (op creer/modifier/supprimer, i = n° d'agenda) : vérifie admin ou rôle salle côté serveur (portail_nc_qui renvoie admin, roles, cals) ; retrouve l'agenda chez l'élu par CalDAV (PROPFIND calendars/<uid>/ : publish-url contenant le jeton du lien public, sinon nom identique) et exige le droit d'écriture ; créer = PUT <uid>.ics (If-None-Match *) ; modifier = REPORT par UID puis PUT If-Match (remplace DTSTART/DTEND/SUMMARY, garde le reste ; refus si répétition) ; supprimer = DELETE If-Match. Heures en UTC, journées en VALUE=DATE. Lecture du planning inchangée (export ICS public).
+- « Quoi de neuf » : à l'ouverture après une mise à jour, fenêtre avec les nouveautés de toutes les versions X.Y publiées depuis la dernière visite (localStorage « .verVue », repris de « .ver »).
+- Tuile « Prochain événement » (demande Micha) : encadré orange, bandeau « Prochain événement » en haut, affiche entière (contain) puis titre et date sur fond clair.
+
 3.9.0 — 10 décembre 2026
 - Réorganiser (demande Micha) : flèches ◀ ▶ retirées, glisser-déposer seulement (curseur « grab » à la souris).
 
