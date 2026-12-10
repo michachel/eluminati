@@ -47,6 +47,7 @@ const DONE_RE=/^campaigns\/([A-Za-z0-9_-]+)\/done\/([A-Za-z0-9_-]+)$/;
 /* ---------- mode admin via Élu'minati : code personnel d'un administrateur, relecture toutes les 3 s ---------- */
 function portailDb(code,admin,onBad){
   async function rpc(fn,args){const {data,error}=await sb.rpc(fn,Object.assign({p_code:code},args||{}));
+    if(error&&/SESSION_EXPIREE|PREMIERE_CONNEXION|CODE_EXPIRE/.test(error.message||"")){onBad();throw err("invalid_argument","accès à renouveler")} // Élu'minati renouvelle l'accès
     if(error)throw err(/administrateur|terminée|invalide|inconnue/i.test(error.message||"")?"invalid_argument":"unavailable",error.message);
     if(data==="CODE_INCONNU"||(data&&data.erreur==="CODE_INCONNU")){onBad();throw err("invalid_argument","code inconnu")}return data}
   const pend=new Map();
@@ -151,6 +152,7 @@ function portailLien(){
 }
 async function tryPortail(){
   const {data,error}=await sb.rpc("portail_etat",{p_code:PORTAIL_CODE});
+  if(error&&/SESSION_EXPIREE|PREMIERE_CONNEXION|CODE_EXPIRE/.test(error.message||"")){location.href="../";return true} // accès à renouveler dans Élu'minati
   if(error){$("login").hidden=false;show("lgElu");$("lgMsg").textContent=/Trop d/.test(error.message||"")?"Trop d'essais : réessayez dans 10 minutes.":"Impossible de joindre la base. Vérifiez la connexion.";return true}
   if(!data||data.erreur)return false; // code plus valable : écran habituel
   portailMode();

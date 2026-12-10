@@ -2,6 +2,13 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.0", date: "10 décembre 2026", titre: "Connexion plus sûre avec Nextcloud", points: [
+    "Votre compte Nextcloud de la mairie devient votre identité dans Élu'minati.",
+    "La première fois : tapez votre code (valable 3 jours, une seule fois), puis reliez Nextcloud. Ensuite votre téléphone est reconnu tout seul, sans code.",
+    "Nouveau téléphone ? Touchez « Se connecter avec Nextcloud » sur l'écran de connexion.",
+    "Si vous étiez déjà connecté, l'appli vous demande une seule fois de vous reconnecter avec Nextcloud.",
+    "Téléphone perdu : prévenez un administrateur, il le déconnecte à distance."
+  ]},
   { v: "2.3", date: "9 décembre 2026", titre: "Les événements de Cépet sur l'accueil", points: [
     "Sur l'accueil, une grande tuile montre l'affiche du prochain événement publié sur IntraMuros.",
     "L'agenda des événements de la mairie est retiré : IntraMuros le remplace."

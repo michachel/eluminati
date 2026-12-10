@@ -40,6 +40,38 @@ alter table public.portail_membres add column if not exists code_hash text uniqu
 alter table public.portail_membres add column if not exists code_le timestamptz;
 alter table public.portail_membres add column if not exists vu_le timestamptz;
 
+-- v3.0 : identité = compte Nextcloud. Le code ne sert qu'à la première liaison (3 jours, une fois).
+alter table public.portail_membres add column if not exists nc_uid text unique;   -- compte Nextcloud de l'élu (fixé à la 1re liaison)
+
+-- Appareils : chaque téléphone a sa clé (privée, non copiable, gardée par le téléphone) ; le serveur n'a que la clé publique.
+create table if not exists public.portail_appareils (
+  id         uuid primary key default gen_random_uuid(),
+  email      citext not null references public.portail_membres(email) on delete cascade,
+  nom        text not null default '',
+  cle_pub    jsonb not null,
+  cree_le    timestamptz not null default now(),
+  vu_le      timestamptz,
+  nc_ok_le   timestamptz not null default now(),  -- dernière vérification de l'accès Nextcloud
+  revoque_le timestamptz
+);
+-- Sessions : accès de 12 h délivré après signature d'un défi par la clé de l'appareil
+create table if not exists public.portail_sessions (
+  jeton_hash text primary key,
+  appareil   uuid not null references public.portail_appareils(id) on delete cascade,
+  email      citext not null references public.portail_membres(email) on delete cascade,
+  expire_le  timestamptz not null
+);
+create index if not exists portail_sessions_exp on public.portail_sessions(expire_le);
+-- Connexion d'un nouvel appareil par Nextcloud (sans code) : flux en cours
+create table if not exists public.portail_flux (
+  id_hash   text primary key,
+  token     text not null,
+  endpoint  text not null,
+  cle_pub   jsonb not null,
+  nom       text not null default '',
+  le        timestamptz not null default now()
+);
+
 create table if not exists public.portail_config (
   id         int primary key default 1 check (id = 1),
   data       jsonb not null default '{}'::jsonb,
@@ -51,7 +83,7 @@ create table if not exists public.portail_echecs (ip text not null, at timestamp
 create index if not exists portail_echecs_ip on public.portail_echecs(ip, at);
 
 do $$ declare t text; begin
-  foreach t in array array['portail_membres','portail_config','portail_echecs'] loop
+  foreach t in array array['portail_membres','portail_config','portail_echecs','portail_appareils','portail_sessions','portail_flux'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('drop policy if exists membres_lire on public.%I', t);
@@ -85,15 +117,37 @@ begin
   return substr(r,1,4) || '-' || substr(r,5,4);
 end $$;
 
--- Vérifie le code (fiche vide si code inconnu) ; bloque une adresse IP après 20 codes faux en 10 minutes (pendant 10 minutes).
-create or replace function public.portail_qui(p_code text) returns public.portail_membres
+create or replace function public.portail_jeton_hash(p text) returns text
+language sql immutable as $$ select encode(sha256(convert_to('eluminati-session:' || coalesce(p,''), 'UTF8')), 'hex') $$;
+
+-- Qui appelle ? p_code = jeton de session « S-… » (appareil reconnu) ou code de première connexion « XXXX-XXXX ».
+-- p_mode : 'normal' = session obligatoire ; 'etat' et 'nc' = le code (non expiré) est aussi accepté, pour relier Nextcloud.
+-- Fiche vide si inconnu ; une adresse IP est bloquée 10 minutes après 20 essais faux en 10 minutes.
+drop function if exists public.portail_qui(text);
+create or replace function public.portail_qui(p_code text, p_mode text default 'normal') returns public.portail_membres
 language plpgsql security definer set search_path = public as $$
-declare m public.portail_membres; v_ip text := portail_ip();
+declare m public.portail_membres; v_ip text := portail_ip(); s public.portail_sessions;
 begin
   if (select count(*) from portail_echecs where ip = v_ip and at > now() - interval '10 minutes') >= 20 then
     raise exception 'Trop d''essais : réessayez dans 10 minutes' using errcode = 'P0001';
   end if;
-  select * into m from portail_membres where code_hash is not null and code_hash = portail_hash(p_code);
+  if coalesce(p_code, '') like 'S-%' then
+    select * into s from portail_sessions where jeton_hash = portail_jeton_hash(p_code);
+    if s.jeton_hash is not null and s.expire_le > now()
+       and exists (select 1 from portail_appareils a where a.id = s.appareil and a.revoque_le is null) then
+      select * into m from portail_membres where email = s.email;
+    elsif s.jeton_hash is not null then
+      raise exception 'SESSION_EXPIREE' using errcode = 'P0005';  -- l'appli redemande un accès en signant un défi
+    end if;
+  else
+    select * into m from portail_membres where code_hash is not null and code_hash = portail_hash(p_code);
+    if m.email is not null and m.code_le < now() - interval '3 days' then
+      raise exception 'CODE_EXPIRE' using errcode = 'P0006';
+    end if;
+    if m.email is not null and p_mode = 'normal' then
+      raise exception 'PREMIERE_CONNEXION' using errcode = 'P0004';  -- reliez d'abord Nextcloud
+    end if;
+  end if;
   if m.email is null then -- pas d'exception ici, sinon l'essai raté ne serait pas compté
     insert into portail_echecs(ip) values (v_ip);
     delete from portail_echecs where at < now() - interval '1 day';
@@ -135,10 +189,12 @@ end $$;
 -- Connexion / ouverture : ma fiche + les réglages partagés
 create or replace function public.portail_etat(p_code text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare m public.portail_membres := portail_qui(p_code);
+declare m public.portail_membres := portail_qui(p_code, 'etat');
 begin
   if m.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
   return jsonb_build_object(
+    'acces', case when coalesce(p_code,'') like 'S-%' then 'appareil' else 'code' end,
+    'code_expire_le', case when coalesce(p_code,'') not like 'S-%' then m.code_le + interval '3 days' end,
     'moi', jsonb_build_object('email', m.email, 'nom', m.nom, 'fonction', m.fonction, 'admin', m.admin),
     'config', (select data from portail_config where id = 1),
     'flyers', portail_campagne_en_cours(),
@@ -164,7 +220,10 @@ declare me public.portail_membres := portail_admin(p_code);
 begin
   if me.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
   return coalesce((select jsonb_agg(jsonb_build_object('email', email, 'nom', nom, 'fonction', fonction, 'groupe', groupe,
-    'admin', admin, 'a_code', code_hash is not null, 'code_le', code_le, 'vu_le', vu_le) order by nom) from portail_membres), '[]'::jsonb);
+    'admin', admin, 'a_code', code_hash is not null and code_le > now() - interval '3 days', 'code_le', code_le, 'code_expire_le', code_le + interval '3 days', 'vu_le', vu_le,
+    'nc_uid', nc_uid, 'nc', exists (select 1 from portail_nc n where n.email = portail_membres.email and n.secret is not null),
+    'appareils', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'nom', a.nom, 'cree_le', a.cree_le, 'vu_le', a.vu_le) order by a.cree_le)
+       from portail_appareils a where a.email = portail_membres.email and a.revoque_le is null), '[]'::jsonb)) order by nom) from portail_membres), '[]'::jsonb);
 end $$;
 
 -- Admin : ajouter ou modifier un élu
@@ -346,11 +405,12 @@ revoke all on public.portail_nc from anon, authenticated;
 
 create or replace function public.portail_nc_qui(p_code text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare m public.portail_membres := portail_qui(p_code); n public.portail_nc;
+declare m public.portail_membres := portail_qui(p_code, 'nc'); n public.portail_nc;
 begin
   if m.email is null then return null; end if;
   select * into n from portail_nc where email = m.email;
   return jsonb_build_object('email', m.email, 'nom', m.nom, 'login', n.login, 'secret', n.secret,
+    'mode', case when coalesce(p_code,'') like 'S-%' then 'appareil' else 'code' end, 'nc_uid', m.nc_uid,
     'aides', (select data->'aides'->>'dossier' from portail_config where id = 1),
     'affichage', (select data->'affichage'->>'fichier' from portail_config where id = 1),
     'flux_token', case when n.flux_le > now() - interval '20 minutes' then n.flux_token end, 'flux_endpoint', n.flux_endpoint);
@@ -360,18 +420,132 @@ language sql security definer set search_path = public as $$
   insert into portail_nc(email, flux_token, flux_endpoint, flux_le) values (p_email::citext, p_token, p_endpoint, now())
     on conflict (email) do update set flux_token = excluded.flux_token, flux_endpoint = excluded.flux_endpoint, flux_le = now()
   returning 'ok' $$;
+-- Lier : le compte Nextcloud devient l'identité de l'élu (un compte = un élu ; on ne peut pas en changer ensuite)
 create or replace function public.portail_nc_lier(p_email text, p_login text, p_secret text) returns text
-language sql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
+declare u text;
+begin
+  select nc_uid into u from portail_membres where email = p_email::citext;
+  if u is not null and lower(u) <> lower(p_login) then raise exception 'Ce n''est pas le compte Nextcloud relié à cet élu'; end if;
+  if exists (select 1 from portail_membres where lower(nc_uid) = lower(p_login) and email <> p_email::citext) then
+    raise exception 'Ce compte Nextcloud est déjà relié à un autre élu'; end if;
+  update portail_membres set nc_uid = p_login where email = p_email::citext;
   insert into portail_nc(email, login, secret, lie_le) values (p_email::citext, p_login, p_secret, now())
-    on conflict (email) do update set login = excluded.login, secret = excluded.secret, lie_le = now(), flux_token = null, flux_endpoint = null
-  returning 'ok' $$;
+    on conflict (email) do update set login = excluded.login, secret = excluded.secret, lie_le = now(), flux_token = null, flux_endpoint = null;
+  return 'ok';
+end $$;
+-- Délier (ou accès retiré dans Nextcloud) : tous les appareils de l'élu sont coupés
 create or replace function public.portail_nc_delier(p_email text) returns text
-language sql security definer set search_path = public as $$
-  delete from portail_nc where email = p_email::citext returning 'ok' $$;
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from portail_nc where email = p_email::citext;
+  update portail_appareils set revoque_le = now() where email = p_email::citext and revoque_le is null;
+  delete from portail_sessions where email = p_email::citext;
+  return 'ok';
+end $$;
 revoke all on function public.portail_nc_qui(text), public.portail_nc_flux(text, text, text), public.portail_nc_lier(text, text, text),
   public.portail_nc_delier(text) from public, anon, authenticated;
 grant execute on function public.portail_nc_qui(text), public.portail_nc_flux(text, text, text), public.portail_nc_lier(text, text, text),
   public.portail_nc_delier(text) to service_role;
+
+-- 3 quater) Appareils (v3.0) : utilisés UNIQUEMENT par le relais « nextcloud » (clé service_role)
+-- Nouvel appareil : après une liaison Nextcloud réussie. Le code de première connexion est alors consommé.
+create or replace function public.portail_appareil_creer(p_email text, p_cle jsonb, p_nom text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare i uuid;
+begin
+  if p_cle->>'kty' <> 'EC' or p_cle->>'crv' <> 'P-256' or p_cle ? 'd' then raise exception 'Clé d''appareil invalide'; end if;
+  if (select count(*) from portail_appareils where email = p_email::citext and revoque_le is null) >= 10 then
+    raise exception 'Trop d''appareils pour cet élu : demandez à un administrateur d''en retirer'; end if;
+  insert into portail_appareils(email, cle_pub, nom) values (p_email::citext, p_cle - 'd', left(coalesce(p_nom,''), 80)) returning id into i;
+  update portail_membres set code_hash = null where email = p_email::citext;
+  return i;
+end $$;
+-- Ce que le relais doit savoir d'un appareil pour vérifier sa signature
+create or replace function public.portail_appareil_lire(p_id uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', a.id, 'email', a.email, 'cle_pub', a.cle_pub, 'nc_ok_le', a.nc_ok_le, 'login', n.login, 'secret', n.secret)
+  from portail_appareils a left join portail_nc n on n.email = a.email where a.id = p_id and a.revoque_le is null $$;
+-- Accès de 12 h pour un appareil (après signature vérifiée par le relais)
+create or replace function public.portail_session_creer(p_appareil uuid, p_jeton text, p_nc_ok boolean) returns text
+language plpgsql security definer set search_path = public as $$
+declare e citext;
+begin
+  select email into e from portail_appareils where id = p_appareil and revoque_le is null;
+  if e is null then raise exception 'Appareil inconnu ou retiré'; end if;
+  delete from portail_sessions where expire_le < now() - interval '1 day';
+  insert into portail_sessions(jeton_hash, appareil, email, expire_le) values (portail_jeton_hash(p_jeton), p_appareil, e, now() + interval '12 hours');
+  update portail_appareils set vu_le = now(), nc_ok_le = case when p_nc_ok then now() else nc_ok_le end where id = p_appareil;
+  return 'ok';
+end $$;
+-- Connexion d'un nouvel appareil par Nextcloud (sans code)
+create or replace function public.portail_flux_creer(p_id text, p_token text, p_endpoint text, p_cle jsonb, p_nom text) returns text
+language sql security definer set search_path = public as $$
+  delete from portail_flux where le < now() - interval '1 hour';
+  insert into portail_flux(id_hash, token, endpoint, cle_pub, nom) values (portail_jeton_hash(p_id), p_token, p_endpoint, p_cle - 'd', left(coalesce(p_nom,''),80));
+  select 'ok' $$;
+create or replace function public.portail_flux_lire(p_id text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select to_jsonb(f) - 'id_hash' from portail_flux f where id_hash = portail_jeton_hash(p_id) and le > now() - interval '20 minutes' $$;
+create or replace function public.portail_flux_fin(p_id text) returns text
+language sql security definer set search_path = public as $$ delete from portail_flux where id_hash = portail_jeton_hash(p_id); select 'ok' $$;
+create or replace function public.portail_membre_par_nc(p_uid text) returns text
+language sql stable security definer set search_path = public as $$ select email::text from portail_membres where lower(nc_uid) = lower(p_uid) limit 1 $$;
+-- Déconnexion volontaire d'un appareil (« Se déconnecter ») : il est retiré
+create or replace function public.portail_session_fin(p_jeton text) returns text
+language plpgsql security definer set search_path = public as $$
+declare a uuid;
+begin
+  select appareil into a from portail_sessions where jeton_hash = portail_jeton_hash(p_jeton);
+  if a is null then return 'ok'; end if;
+  update portail_appareils set revoque_le = now() where id = a and revoque_le is null;
+  delete from portail_sessions where appareil = a;
+  return 'ok';
+end $$;
+-- Le secret Nextcloud déjà enregistré pour un élu (pour ne pas multiplier les mots de passe d'application)
+create or replace function public.portail_nc_secret(p_email text) returns jsonb
+language sql stable security definer set search_path = public as $$ select jsonb_build_object('login', login, 'secret', secret) from portail_nc where email = p_email::citext and secret is not null $$;
+revoke all on function public.portail_appareil_creer(text, jsonb, text), public.portail_appareil_lire(uuid), public.portail_session_creer(uuid, text, boolean),
+  public.portail_flux_creer(text, text, text, jsonb, text), public.portail_flux_lire(text), public.portail_flux_fin(text), public.portail_membre_par_nc(text), public.portail_nc_secret(text), public.portail_session_fin(text) from public, anon, authenticated;
+grant execute on function public.portail_appareil_creer(text, jsonb, text), public.portail_appareil_lire(uuid), public.portail_session_creer(uuid, text, boolean),
+  public.portail_flux_creer(text, text, text, jsonb, text), public.portail_flux_lire(text), public.portail_flux_fin(text), public.portail_membre_par_nc(text), public.portail_nc_secret(text), public.portail_session_fin(text) to service_role;
+
+-- Admin : retirer un appareil (téléphone perdu, changé…) : il est coupé tout de suite
+create or replace function public.portail_appareil_retirer(p_code text, p_id uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  update portail_appareils set revoque_le = now() where id = p_id and revoque_le is null;
+  delete from portail_sessions where appareil = p_id;
+  return 'ok';
+end $$;
+revoke all on function public.portail_appareil_retirer(text, uuid) from public;
+grant execute on function public.portail_appareil_retirer(text, uuid) to anon, authenticated;
+
+-- Admin : identifiant Nextcloud d'un élu (ex. DUPONT.J). Seuls les comptes notés ici entrent sans code.
+-- Changer l'identifiant d'un élu déjà relié coupe sa liaison et ses appareils.
+create or replace function public.portail_membre_nc_maj(p_code text, p_email text, p_uid text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code); e citext := lower(trim(p_email)); u text := nullif(trim(coalesce(p_uid,'')), ''); ancien text;
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if u is not null and (length(u) > 100 or u ~ '[/\\\s]') then raise exception 'Identifiant Nextcloud invalide'; end if;
+  select nc_uid into ancien from portail_membres where email = e;
+  if not found then raise exception 'Élu inconnu'; end if;
+  if u is not null and exists (select 1 from portail_membres where lower(nc_uid) = lower(u) and email <> e) then
+    raise exception 'Cet identifiant Nextcloud est déjà noté pour un autre élu'; end if;
+  if ancien is not null and (u is null or lower(u) <> lower(ancien)) then perform portail_nc_delier(e); end if;
+  update portail_membres set nc_uid = u where email = e;
+  return 'ok';
+end $$;
+revoke all on function public.portail_membre_nc_maj(text, text, text) from public;
+grant execute on function public.portail_membre_nc_maj(text, text, text) to anon, authenticated;
+
+-- Reprise (v3.0) : les élus déjà reliés gardent leur compte Nextcloud comme identité
+update public.portail_membres m set nc_uid = n.login from public.portail_nc n
+  where n.email = m.email and m.nc_uid is null and n.login is not null
+    and not exists (select 1 from public.portail_membres x where lower(x.nc_uid) = lower(n.login));
 
 -- État de la liaison, renvoyé à l'appli (sans le secret)
 create or replace function public.portail_nc_etat(p_email citext) returns jsonb
@@ -381,7 +555,7 @@ revoke all on function public.portail_nc_etat(citext) from public, anon, authent
 
 -- 4) Droits : l'appli (clé publique) n'a accès qu'à ces fonctions-là
 revoke all on function public.portail_norm(text), public.portail_hash(text), public.portail_ip(), public.portail_nouveau_code(),
-  public.portail_qui(text), public.portail_admin(text), public.portail_campagne_en_cours(), public.portail_nb_campagnes() from public, anon, authenticated;
+  public.portail_jeton_hash(text), public.portail_qui(text, text), public.portail_admin(text), public.portail_campagne_en_cours(), public.portail_nb_campagnes() from public, anon, authenticated;
 revoke all on function public.portail_flyers_lire(text), public.portail_flyers_cocher(text, text, text, boolean, text) from public;
 grant execute on function public.portail_flyers_lire(text), public.portail_flyers_cocher(text, text, text, boolean, text) to anon, authenticated;
 revoke all on function public.portail_kv_lire(text), public.portail_kv_ecrire(text, text, jsonb), public.portail_kv_supprimer(text, text) from public;

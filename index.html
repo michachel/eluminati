@@ -286,6 +286,10 @@ body.live .demo{display:none}
 .login{display:flex;flex-direction:column;gap:14px;padding-top:8px}
 .login .big{font-size:22px;letter-spacing:.4em;text-align:center;font-weight:600}
 .demo{font-size:.8rem;text-align:center;color:var(--muted)}
+.ou{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.85rem;margin:6px 0}.ou::before,.ou::after{content:"";flex:1;border-top:1px solid var(--line,#ccc)}
+.mbNc,.mbAp{grid-column:1/-1}.mbNc .note{margin-top:0}
+.mbNc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.mbNc input{flex:1;min-width:140px}
+.mbAp{display:flex;flex-direction:column;gap:4px;width:100%}.mbAp div{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:.85rem}
 .mymail{display:flex;align-items:center;gap:10px;justify-content:space-between;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-radius:12px;padding:10px 12px}
 .mymail b{display:block;overflow-wrap:anywhere}
 .foot{text-align:center;color:var(--muted);font-size:.78rem;padding:4px var(--padx) calc(14px + env(safe-area-inset-bottom,0px))}
@@ -305,14 +309,31 @@ body.live .demo{display:none}
     <section class="view login" id="v-login" hidden>
       <div class="card">
         <h2>Connexion</h2>
-        <p class="note" id="lgHelp">Tapez le code personnel que la mairie vous a donné (8 caractères, par exemple K7P3-M9QX). Une seule fois : le téléphone reste ensuite connecté.</p>
+        <p class="note" id="lgHelp">Déjà inscrit ? Connectez-vous avec votre compte Nextcloud de la mairie.</p>
+        <button class="btn primary block" id="lgNc" type="button">Se connecter avec Nextcloud</button>
+        <p class="note lienWait" hidden>Une page Nextcloud s'est ouverte : connectez-vous, cliquez sur « Autoriser l'accès », puis revenez ici. <span class="dots">En attente</span></p>
+        <div class="ou"><span>ou, la première fois</span></div>
+        <p class="note">Tapez le code personnel que la mairie vous a donné (8 caractères, par exemple K7P3-M9QX). Il est valable 3 jours.</p>
         <form id="lgForm" class="view" style="gap:10px">
           <label class="f">Mon code personnel<input type="text" id="lgCode" class="big" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" required placeholder="XXXX-XXXX"></label>
-          <button class="btn primary block" type="submit">Entrer</button>
+          <button class="btn block" type="submit">Entrer avec mon code</button>
         </form>
         <p class="note">Pas de code ou code perdu ? Demandez-le à un administrateur de l'appli.</p>
       </div>
       <p class="demo">Démo : n'importe quel code de 8 caractères est accepté.</p>
+    </section>
+
+    <!-- PREMIÈRE CONNEXION : relier Nextcloud pour enregistrer ce téléphone -->
+    <section class="view login" id="v-first" hidden>
+      <div class="card">
+        <h2>Bienvenue<b id="frNom"></b> !</h2>
+        <p class="note">Dernière étape, une seule fois : reliez votre compte Nextcloud de la mairie. Ce téléphone sera ensuite reconnu tout seul, sans code.</p>
+        <p class="note">Votre mot de passe Nextcloud n'est jamais donné à l'appli : vous le tapez sur la vraie page Nextcloud.</p>
+        <button class="btn primary block" id="frLier" type="button">Relier mon Nextcloud</button>
+        <p class="note lienWait" hidden>Une page Nextcloud s'est ouverte : connectez-vous, cliquez sur « Autoriser l'accès », puis revenez ici. <span class="dots">En attente</span></p>
+        <p class="note" id="frExp"></p>
+        <button class="btn mini" id="frOut" type="button">Ce n'est pas moi</button>
+      </div>
     </section>
 
     <!-- ACCUEIL -->
@@ -540,7 +561,7 @@ body.live .demo{display:none}
     <!-- ÉLUS (administrateurs) -->
     <section class="view" id="v-users" hidden>
       <div class="card" id="stMembers">
-                <p class="note">Chaque élu entre avec son code personnel. « Nouveau code » coupe l'ancien ; « Retirer » coupe l'accès. Les changements sont enregistrés tout de suite.</p>
+                <p class="note">Première connexion : un code personnel (valable 3 jours, une fois), puis la liaison Nextcloud. Ensuite, chaque téléphone est reconnu tout seul. Si vous notez l'identifiant Nextcloud d'un élu, il peut aussi se connecter directement avec Nextcloud, sans code. « Retirer » sous un appareil le déconnecte ; « Retirer » à côté du nom coupe tout. Les changements sont enregistrés tout de suite.</p>
         <input type="search" id="mbQ" placeholder="Rechercher un élu" aria-label="Rechercher un élu">
         <div id="mbList" class="view" style="gap:10px"></div>
         <form id="mbAdd" class="setrow">
@@ -692,20 +713,110 @@ function applyLive(me,conf,fly,nb,nc){
   D.profile={name:me.nom||me.email,role:me.fonction||"",tel:sig.tel||"",mail:sig.mail||me.email};
 }
 const CODE=()=>LS.get(".code");
-async function rpc(fn,args){const r=await sb.rpc(fn,Object.assign({p_code:CODE()},args||{}));if(r.error)throw r.error;
-  if(r.data==="CODE_INCONNU"||(r.data&&r.data.erreur==="CODE_INCONNU")){const e=new Error("CODE_INCONNU");e.code="CODE_INCONNU";throw e}return r.data}
+let ACCES=null,CODE_EXP=null; // « appareil » (téléphone reconnu) ou « code » (première connexion, à finir)
+const ERR_CODES=["CODE_INCONNU","SESSION_EXPIREE","CODE_EXPIRE","PREMIERE_CONNEXION","APPAREIL_RETIRE","NC_INCONNU"];
+const errCode=(m,extra)=>{const e=new Error(m);e.code=m;return Object.assign(e,extra||{})};
+async function rpc(fn,args,re){
+  if(!re)try{await ouvrir()}catch(e){if(e.code==="APPAREIL_RETIRE")throw e}
+  const r=await sb.rpc(fn,Object.assign({p_code:CODE()},args||{}));
+  let c=r.error?ERR_CODES.find(k=>(r.error.message||"").includes(k)):(r.data==="CODE_INCONNU"||(r.data&&r.data.erreur==="CODE_INCONNU"))?"CODE_INCONNU":null;
+  if(c&&!re&&(c==="SESSION_EXPIREE"||c==="CODE_INCONNU")&&String(CODE()||"").startsWith("S-")&&await ouvrir(true).catch(()=>false))return rpc(fn,args,true);
+  if(c)throw errCode(c);if(r.error)throw r.error;return r.data}
 const errTxt=e=>(e&&e.message||"").replace(/^.*?:\s*/,"")||"erreur";
+function oublierLocal(){[".code",".exp",".cache",".annu",".photos",".deck",".aides",".affichage",".session",".lien"].forEach(k=>LS.set(k,null));ME=null;ACCES=null;AP=undefined;cleOublier()}
 async function loadLive(fromLogin){
+  try{await ouvrir()}catch(e){if(e.code==="APPAREIL_RETIRE"){oublierLocal();toast("Cet appareil n'a plus accès : reconnectez-vous");return}}
   if(!CODE()){ME=null;return}
   try{
-    const r=await rpc("portail_etat");
-    applyLive(r.moi,r.config,r.flyers,r.flyers_nb,r.nc);LS.set(".cache",{me:r.moi,conf:r.config,fly:r.flyers,nb:r.flyers_nb,nc:r.nc});
+    const r=await rpc("portail_etat");ACCES=r.acces||"code";CODE_EXP=r.code_expire_le||null;
+    applyLive(r.moi,r.config,r.flyers,r.flyers_nb,r.nc);LS.set(".cache",{me:r.moi,conf:r.config,fly:r.flyers,nb:r.flyers_nb,nc:r.nc,acces:ACCES});
   }catch(e){
-    if(e.code==="CODE_INCONNU"){LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".photos",null);LS.set(".deck",null);LS.set(".aides",null);LS.set(".affichage",null);ME=null;toast(fromLogin?"Code inconnu : vérifiez-le ou demandez-le à un administrateur":"Ce code ne marche plus : demandez-en un nouveau");return}
+    if(e.code==="CODE_INCONNU"||e.code==="CODE_EXPIRE"||e.code==="APPAREIL_RETIRE"){const ap=String(CODE()||"").startsWith("S-");oublierLocal();
+      toast(e.code==="CODE_EXPIRE"?"Ce code a expiré (3 jours) : demandez-en un nouveau":ap||e.code==="APPAREIL_RETIRE"?"Cet appareil n'a plus accès : reconnectez-vous":fromLogin?"Code inconnu : vérifiez-le ou demandez-le à un administrateur":"Ce code ne marche plus : demandez-en un nouveau");return}
     if(/Trop d/.test(e.message||"")){ME=null;toast("Trop d'essais : réessayez dans 10 minutes");return}
-    const k=LS.get(".cache");if(k&&k.me){applyLive(k.me,k.conf,k.fly,k.nb,k.nc);toast("Hors connexion : dernières infos connues")}else{ME=null;toast("Serveur injoignable, réessayez")}
+    const k=LS.get(".cache");if(k&&k.me){ACCES=k.acces||"appareil";applyLive(k.me,k.conf,k.fly,k.nb,k.nc);toast("Hors connexion : dernières infos connues")}else{ME=null;toast("Serveur injoignable, réessayez")}
   }
 }
+
+/* ---------- Appareil reconnu : clé propre à ce téléphone (non copiable), défi signé à chaque ouverture ---------- */
+function idb(mode,fn){return new Promise((ok,ko)=>{const o=indexedDB.open("eluminati",1);o.onupgradeneeded=()=>o.result.createObjectStore("cles");
+  o.onerror=()=>ko(o.error);o.onsuccess=()=>{const t=o.result.transaction("cles",mode),r=fn(t.objectStore("cles"));t.oncomplete=()=>{o.result.close();ok(r&&r.result)};t.onerror=()=>ko(t.error)}})}
+const cleLire=k=>idb("readonly",s=>s.get(k));
+const cleEcrire=(k,v)=>idb("readwrite",s=>s.put(v,k));
+const cleOublier=()=>idb("readwrite",s=>s.clear()).catch(()=>{});
+async function cleNouvelle(){const k=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},false,["sign","verify"]);
+  const j=await crypto.subtle.exportKey("jwk",k.publicKey);return {priv:k.privateKey,pub:{kty:j.kty,crv:j.crv,x:j.x,y:j.y}}}
+const nomApp=()=>{const u=navigator.userAgent;return (/iphone/i.test(u)?"iPhone":/ipad/i.test(u)?"iPad":/android/i.test(u)?"Android":/mac/i.test(u)?"Mac":/windows/i.test(u)?"PC Windows":"Appareil")+" · "+new Date().toLocaleDateString("fr-FR")};
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+async function relaisBrut(body){
+  const r=await fetch(CFG.supabaseUrl+"/functions/v1/nextcloud",{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseAnonKey,Authorization:"Bearer "+CFG.supabaseAnonKey},body:JSON.stringify(body)});
+  let d={};try{d=await r.json()}catch(e){}
+  if(r.status===404&&!d.erreur)throw new Error("Le relais « nextcloud » n'est pas encore installé dans Supabase");
+  return {r,d};
+}
+let AP,ouvrant=null;
+/* Accès de 12 h : renouvelé quand il reste moins de 2 h (ou s'il est refusé) */
+async function ouvrir(force){
+  if(!LIVE)return false;
+  const exp=LS.get(".exp"),c=String(CODE()||"");
+  if(!force&&c.startsWith("S-")&&exp&&Date.parse(exp)-Date.now()>2*3600e3)return true;
+  if(ouvrant)return ouvrant;
+  ouvrant=(async()=>{
+    if(AP===undefined)AP=await cleLire("appareil").catch(()=>null)||null;
+    if(!AP||!AP.id||!AP.priv)return false;
+    const a=await relaisBrut({action:"defi",appareil:AP.id});if(!a.d.defi)throw new Error(a.d.erreur||"Serveur injoignable");
+    const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},AP.priv,new TextEncoder().encode(a.d.defi));
+    const o=await relaisBrut({action:"ouvrir",appareil:AP.id,defi:a.d.defi,signature:b64u(sig)});
+    if(o.d.jeton){LS.set(".code",o.d.jeton);LS.set(".exp",o.d.expire);return true}
+    if(o.d.erreur==="APPAREIL_RETIRE"||o.d.erreur==="SIGNATURE_INVALIDE")throw errCode("APPAREIL_RETIRE");
+    throw new Error(o.d.erreur||"Serveur injoignable");
+  })().finally(()=>{ouvrant=null});
+  return ouvrant;
+}
+/* Appel du relais Nextcloud avec l'accès en cours (renouvelé si besoin) */
+async function relais(body,re){
+  if(!re)try{await ouvrir()}catch(e){}
+  const r=await fetch(CFG.supabaseUrl+"/functions/v1/nextcloud",{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseAnonKey,Authorization:"Bearer "+CFG.supabaseAnonKey},body:JSON.stringify(Object.assign({code:CODE()},body))});
+  if(r.status===401&&!re&&String(CODE()||"").startsWith("S-")){let d={};try{d=await r.clone().json()}catch(e){}
+    if((d.erreur==="SESSION_EXPIREE"||d.erreur==="CODE_INCONNU")&&await ouvrir(true).catch(()=>false))return relais(body,true)}
+  return r;
+}
+
+/* Liaison d'un nouvel appareil : avec le code (première fois) ou directement avec Nextcloud (compte noté par un admin) */
+let lienT=null;
+function lienAff(){const on=!!LS.get(".lien");document.querySelectorAll(".lienWait").forEach(e=>e.hidden=!on);$("lgNc").hidden=on;$("frLier").hidden=on}
+function lienStop(msg){clearInterval(lienT);lienT=null;LS.set(".lien",null);lienAff();if(msg)toast(msg)}
+async function lienDemarrer(mode){
+  const w=window.open("about:blank","_blank"); // ouvert tout de suite, sinon le téléphone bloque la fenêtre
+  try{
+    const k=await cleNouvelle();await cleEcrire("attente",k);
+    const d=mode==="code"?await ncCall("debut",{cle:k.pub,nom:nomApp()}):(await relaisBrut({action:"connexion_debut",cle:k.pub,nom:nomApp()})).d;
+    if(!d.url)throw new Error(d.erreur||"Nextcloud injoignable");
+    LS.set(".lien",{mode,flux:d.flux||null,fin:Date.now()+20*60e3});
+    if(w)w.location.href=d.url;else location.href=d.url;
+    lienSuivre();
+  }catch(e){if(w)w.close();toast(e.message)}
+}
+function lienSuivre(){lienAff();clearInterval(lienT);lienT=setInterval(lienSonder,2500)}
+let lienEnCours=false;
+async function lienSonder(){
+  const L=LS.get(".lien");if(!L){lienStop();return}
+  if(Date.now()>L.fin){lienStop("Délai dépassé : recommencez");return}
+  if(lienEnCours)return;lienEnCours=true;
+  try{
+    const att=await cleLire("attente").catch(()=>null);if(!att){lienStop("Connexion interrompue : recommencez");return}
+    const d=L.mode==="code"?await ncCall("suivi",{cle:att.pub,nom:nomApp()}):(await relaisBrut({action:"connexion_suivi",flux:L.flux})).d;
+    if(d.erreur==="NC_INCONNU"){lienStop();toast("Le compte Nextcloud « "+(d.login||"?")+" » n'est pas inscrit dans Élu'minati : demandez à un administrateur de le noter, ou entrez avec votre code.");return}
+    if(d.erreur)throw new Error(d.erreur);
+    if(d.appareil){
+      await cleEcrire("appareil",{id:d.appareil,priv:att.priv});await idb("readwrite",s=>s.delete("attente"));AP=undefined;
+      lienStop();LS.set(".exp",null);LS.set(".code",null);await ouvrir(true);await loadLive(true);
+      if(ME){toast("C'est fait : ce téléphone est reconnu");location.hash="#/"}route();return}
+    if(d.attente===false)lienStop("Connexion interrompue : recommencez");
+  }catch(e){lienStop(e.message)}
+  finally{lienEnCours=false}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&lienT)lienSonder()});
 const isAdmin=()=>!LIVE||!!(ME&&ME.admin);
 const ncActif=()=>LIVE&&!!(D.nc&&D.nc.actif);
 const ncBloque=()=>ncActif()&&D.nc.reserve!==false&&!NC.lie;
@@ -774,14 +885,16 @@ function tiles(){
 }
 
 /* ---------- Vues ---------- */
-const VIEWS=["evt","outil","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","annuaire","faq","sig","link","set"];
+const VIEWS=["first","evt","outil","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","annuaire","faq","sig","link","set"];
 function show(v,title){VIEWS.forEach(n=>$("v-"+n).hidden=n!==v);$("back").hidden=v==="home";$("hlogo").hidden=v!=="home";$("gear").hidden=v==="set";
   $("htitle").textContent=title||"Élu'minati";$("hsub").textContent="Les élus de Cépet";window.scrollTo(0,0)}
 
 function route(){
   const p=(location.hash.replace(/^#\/?/,"")||"home").split("/");
   const v=p[0];
-  if(!session()){show("login","Élu'minati");$("gear").hidden=true;$("back").hidden=true;$("hlogo").hidden=false;return}
+  if(!session()){show("login","Élu'minati");$("gear").hidden=true;$("back").hidden=true;$("hlogo").hidden=false;lienAff();return}
+  if(LIVE&&ACCES==="code"){show("first","Élu'minati");$("gear").hidden=true;$("back").hidden=true;$("hlogo").hidden=false;$("frNom").textContent=" "+((ME.nom||"").split(" ")[0]||"");
+    $("frExp").textContent=CODE_EXP?"Votre code reste valable jusqu'au "+new Date(CODE_EXP).toLocaleString("fr-FR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})+".":"";lienAff();return}
   if(v==="flyers"){show("flyers","Flyers");$("flyAdmin").hidden=!(LIVE&&isAdmin());const ok=!!D.flyers.url;$("flyGo").hidden=!ok;$("flyGo").parentElement.hidden=!ok&&!(LIVE&&isAdmin());$("flyNone").hidden=ok;
     if(ok){$("flyCamp").textContent=D.flyers.name||"Campagne en cours";$("flyGo").href=D.flyers.url}}
   else if(v==="mail"){show("mail","Mes mails");$("mailGo").href=D.mail.url;
@@ -967,12 +1080,13 @@ $("annFile").onchange=async ev=>{
 };
 
 /* ---------- Liaison Nextcloud (via le relais Supabase « nextcloud ») ---------- */
-async function ncCall(action){
-  const r=await fetch(CFG.supabaseUrl+"/functions/v1/nextcloud",{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseAnonKey,Authorization:"Bearer "+CFG.supabaseAnonKey},body:JSON.stringify({action,code:CODE()})});
+async function ncCall(action,extra){
+  const r=await relais(Object.assign({action},extra||{}));
   let d={};try{d=await r.json()}catch(e){}
   if(r.status===404&&!d.erreur)throw new Error("Le relais « nextcloud » n'est pas encore installé dans Supabase");
-  if(d.erreur==="CODE_INCONNU"){const e=new Error("CODE_INCONNU");e.code="CODE_INCONNU";throw e}
+  if(ERR_CODES.includes(d.erreur)&&d.erreur!=="NC_INCONNU")throw errCode(d.erreur);
   if(d.erreur==="NON_LIE"){NC={lie:false,login:null};const e=new Error("NON_LIE");e.code="NON_LIE";throw e}
+  if(d.erreur==="NC_INCONNU")return d;
   if(!r.ok||d.erreur)throw new Error(d.erreur||d.message||d.msg||("Relais : erreur "+r.status));
   return d;
 }
@@ -982,7 +1096,7 @@ function ncRender(){
   const on=ncActif();$("ncCard").hidden=!on;if(!on)return;
   $("ncTxt").textContent=NC.lie?"Relié au compte Nextcloud « "+NC.login+" ». Vous voyez vos cartes Deck dans « Mes objectifs »"+(D.nc.reserve!==false?" et les agendas de la mairie.":"."):
     "Connectez-vous une fois sur la vraie page Nextcloud et autorisez Élu'minati. Votre mot de passe Nextcloud n'est jamais donné à l'appli : Nextcloud lui crée un accès à part, que vous pouvez retirer quand vous voulez (Nextcloud, Paramètres, Sécurité)."+(ncBloque()?" Tant que ce n'est pas fait, les agendas et le PDF de l'annuaire restent fermés.":"");
-  $("ncLier").hidden=NC.lie||!!ncPoll;$("ncWait").hidden=!ncPoll;$("ncDelier").hidden=!NC.lie;
+  $("ncLier").hidden=true;$("ncWait").hidden=true;$("ncDelier").hidden=!NC.lie;
 }
 /* L'appli croit ne pas être reliée (liaison finie pendant que l'appli dormait, autre téléphone…) : on redemande au serveur */
 async function ncRelire(){if(!ncActif()||NC.lie||ncPoll)return;try{const d=await ncCall("etat");if(d.lie){NC={lie:true,login:d.login};ncCache();ncRender();tiles()}}catch(e){}}
@@ -991,15 +1105,9 @@ async function ncSuivi(){
   if(Date.now()>ncFin){ncStop();toast("Délai dépassé : recommencez");return}
   try{const d=await ncCall("suivi");if(d.lie){NC={lie:true,login:d.login};ncCache();ncStop();toast("Nextcloud relié !");tiles()}else if(d.attente===false){ncStop()}}catch(e){ncStop();toast(e.message)}
 }
-$("ncLier").onclick=async()=>{
-  const w=window.open("about:blank","_blank"); // ouvert tout de suite, sinon le téléphone bloque la fenêtre
-  try{const d=await ncCall("debut");if(w)w.location.href=d.url;else location.href=d.url;
-    ncFin=Date.now()+20*60e3;clearInterval(ncPoll);ncPoll=setInterval(ncSuivi,2500);ncRender()}
-  catch(e){if(w)w.close();toast(e.message)}
-};
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ncPoll)ncSuivi()});
-$("ncDelier").onclick=async()=>{if(!confirm("Délier votre compte Nextcloud ? L'accès donné à Élu'minati sera retiré."))return;
-  try{await ncCall("delier");NC={lie:false,login:null};ncCache();ncRender();toast("Nextcloud délié")}catch(e){toast(e.message)}};
+$("ncLier").onclick=()=>lienDemarrer("code");
+$("ncDelier").onclick=async()=>{if(!confirm("Délier votre compte Nextcloud ? Élu'minati sera déconnecté sur tous vos appareils. Pour revenir : « Se connecter avec Nextcloud »."))return;
+  try{await ncCall("delier")}catch(e){toast(e.message);return}oublierLocal();toast("Nextcloud délié : vous êtes déconnecté");location.hash="#/";route()};
 
 /* ---------- Affichage : planning Atria (Excel dans Nextcloud) sur une carte ---------- */
 const MOIS=["janvier","fevrier","mars","avril","mai","juin","juillet","aout","septembre","octobre","novembre","decembre"];
@@ -1043,7 +1151,7 @@ const affNom=c=>{const m=String(c).match(/^(\d+)\s*([A-Za-z])$/);return m?"Panne
 const affPos=p=>((D.affichage||{}).positions||{})[p.code]||AFF_DEFAUT[p.code]||null;
 async function chargerAffichage(){
   const L=$("afInfo");
-  try{const r=await fetch(CFG.supabaseUrl+"/functions/v1/nextcloud",{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseAnonKey,Authorization:"Bearer "+CFG.supabaseAnonKey},body:JSON.stringify({action:"affichage",code:CODE()})});
+  try{const r=await relais({action:"affichage"});
     if(!r.ok){let d={};try{d=await r.json()}catch(e){}if(d.erreur==="NON_LIE"){NC={lie:false,login:null};ncCache();location.replace("#/cloud");return}throw new Error(d.erreur||"Planning illisible")}
     AFF=await lireXlsx(await r.arrayBuffer(),+((D.affichage||{}).annee)||new Date().getFullYear());LS.set(".affichage",AFF)}
   catch(e){AFF=AFF||LS.get(".affichage");toast(e.message);if(!AFF){L.textContent=e.message;return}}
@@ -1269,7 +1377,7 @@ async function renderAides(load){
 $("adQ").oninput=()=>renderAides(false);
 async function ouvrirFiche(a){
   const w=window.open("about:blank","_blank");
-  try{const r=await fetch(CFG.supabaseUrl+"/functions/v1/nextcloud",{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseAnonKey,Authorization:"Bearer "+CFG.supabaseAnonKey},body:JSON.stringify({action:"fiche",code:CODE(),chemin:a.pdf})});
+  try{const r=await relais({action:"fiche",chemin:a.pdf});
     if(!r.ok){let d={};try{d=await r.json()}catch(e){}throw new Error(d.erreur==="NON_LIE"?"Reliez d'abord votre Nextcloud":d.erreur||"Fiche illisible")}
     const u=URL.createObjectURL(await r.blob());if(w)w.location.href=u;else location.href=u;setTimeout(()=>URL.revokeObjectURL(u),120000)}
   catch(e){if(w)w.close();toast(e.message)}
@@ -1397,7 +1505,7 @@ async function mdRendu(text,base,box){
     if(/^https:\/\//i.test(src)){im.src=src;return}
     let p=decodeURI(src.split(/[?#]/)[0]).replace(/^\.\//,"");if(p.startsWith("/"))return im.remove();
     const parts=(base?base.split("/"):[]).concat(p.split("/"));const out=[];for(const x of parts){if(x==="..")out.pop();else if(x&&x!==".")out.push(x)}
-    fetch(CFG.supabaseUrl+"/functions/v1/nextcloud",{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseAnonKey,Authorization:"Bearer "+CFG.supabaseAnonKey},body:JSON.stringify({action:"fiche",code:CODE(),chemin:out.join("/")})})
+    relais({action:"fiche",chemin:out.join("/")})
       .then(r=>r.ok?r.blob():null).then(b=>{if(!b){im.alt="(image introuvable) "+(alt||"");im.classList.add("manque");return}const u=URL.createObjectURL(b);urls.push(u);im.src=u}).catch(()=>{});
   };
   mdBlocs(text,box,img);return urls;
@@ -1415,7 +1523,7 @@ async function renderFiche(titre){
   $("fcPdf").hidden=!a.pdf;$("fcPdf").onclick=()=>ouvrirFiche(a);
   const eid=a.md_id||a.doc_id;$("fcEdit").hidden=!(eid&&isAdmin());if(eid)$("fcEdit").href=D.cloud.url.replace(/\/+$/,"")+"/index.php/f/"+eid;
   box.textContent="";mk("p",{class:"note",text:"Ouverture de la fiche…"},box);
-  try{const r=await fetch(CFG.supabaseUrl+"/functions/v1/nextcloud",{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseAnonKey,Authorization:"Bearer "+CFG.supabaseAnonKey},body:JSON.stringify({action:"fiche",code:CODE(),chemin:a.md||a.doc})});
+  try{const r=await relais({action:"fiche",chemin:a.md||a.doc});
     if(!r.ok){let d={};try{d=await r.json()}catch(e){}throw new Error(d.erreur==="NON_LIE"?"Reliez d'abord votre Nextcloud":d.erreur||"Fiche illisible")}
     if(a.md){const t=await r.text();if(!location.hash.startsWith("#/fiche/"))return;FICHE_IMGS=await mdRendu(t,a.md.split("/").slice(0,-1).join("/"),box);return}
     const buf=await r.arrayBuffer();if(!location.hash.startsWith("#/fiche/"))return;FICHE_IMGS=await docxRendu(buf,a.titre,box)}
@@ -1562,7 +1670,18 @@ function renderMembers(){
   MB.filter(m=>!q||(m.nom+" "+m.email+" "+m.fonction).toLowerCase().includes(q)).forEach(m=>{
     const w=mk("div",{class:"mb"},L);mk("b",{text:m.nom||m.email},w);
     const del=mk("button",{class:"btn mini",type:"button",text:"Retirer"},w);
-    mk("span",{class:"note",text:m.email+" · "+(m.a_code?(m.vu_le?"connecté le "+fmtD(m.vu_le):"code donné"+(m.code_le?" le "+fmtD(m.code_le):"")+", pas encore utilisé"):"pas encore de code")},w);
+    const ap=m.appareils||[];
+    mk("span",{class:"note",text:m.email+" · "+(ap.length?ap.length+" appareil"+(ap.length>1?"s":"")+(m.vu_le?", vu le "+fmtD(m.vu_le):""):m.nc?"Nextcloud relié, aucun appareil":"pas encore connecté")+(m.a_code?" · code valable jusqu'au "+fmtD(m.code_expire_le):"")},w);
+    const ncw=mk("div",{class:"mbNc"},w);
+    const ncI=mk("input",{type:"text","aria-label":"Identifiant Nextcloud de "+(m.nom||m.email),placeholder:"Identifiant Nextcloud (ex. DUPONT.J)",autocapitalize:"off",spellcheck:"false"},ncw);ncI.value=m.nc_uid||"";
+    mk("span",{class:"note",text:m.nc?"✓ relié":m.nc_uid?"peut se connecter avec Nextcloud":"sans identifiant : code obligatoire"},ncw);
+    ncI.onchange=async()=>{const v=ncI.value.trim();
+      if(m.nc&&v.toLowerCase()!==(m.nc_uid||"").toLowerCase()&&!confirm("Changer l'identifiant Nextcloud de "+(m.nom||m.email)+" ? Sa liaison et tous ses appareils seront coupés.")){ncI.value=m.nc_uid||"";return}
+      try{await rpc("portail_membre_nc_maj",{p_email:m.email,p_uid:v})}catch(e){toast("Refusé : "+errTxt(e));ncI.value=m.nc_uid||"";return}toast("Enregistré");loadMembers()};
+    if(ap.length){const al=mk("div",{class:"mbAp"},w);ap.forEach(a=>{const r=mk("div",{},al);mk("span",{text:"📱 "+(a.nom||"Appareil")+(a.vu_le?" · vu le "+fmtD(a.vu_le):"")},r);
+      const b=mk("button",{class:"btn mini",type:"button",text:"Retirer"},r);
+      b.onclick=async()=>{if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Confirmer ?";setTimeout(()=>{b.dataset.sure="";b.textContent="Retirer"},4000);return}
+        try{await rpc("portail_appareil_retirer",{p_id:a.id})}catch(e){toast("Refusé : "+errTxt(e));return}toast("Appareil retiré : il est déconnecté");loadMembers()}})}
     const f=mk("input",{type:"text","aria-label":"Fonction de "+(m.nom||m.email),placeholder:"Fonction"},w);f.value=m.fonction||"";
     const l=mk("label",{class:"chk"},w);const cb=mk("input",{type:"checkbox"},l);cb.checked=!!m.admin;l.append(" Administrateur");
     const gen=mk("button",{class:"btn mini",type:"button",text:m.a_code?"Nouveau code":"Générer un code"},w);
@@ -1573,10 +1692,9 @@ function renderMembers(){
     gen.onclick=async()=>{
       if(m.a_code&&gen.dataset.sure!=="1"){gen.dataset.sure="1";gen.textContent=isMe?"Votre code actuel ne marchera plus : confirmer ?":"L'ancien code ne marchera plus : confirmer ?";setTimeout(()=>{gen.dataset.sure="";gen.textContent="Nouveau code"},5000);return}
       let c;try{c=await rpc("portail_code_generer",{p_email:m.email})}catch(e){toast("Refusé : "+errTxt(e));return}
-      if(isMe){LS.set(".code",normCode(c))}
-      m.a_code=true;m.code_le=new Date().toISOString();m.vu_le=null;gen.dataset.sure="";gen.textContent="Nouveau code";
+      m.a_code=true;m.code_le=new Date().toISOString();m.code_expire_le=new Date(Date.now()+3*864e5).toISOString();gen.dataset.sure="";gen.textContent="Nouveau code";
       const url=new URL("./",location.href).href,prenom=(m.nom||"").split(" ")[0];
-      const msg="Bonjour"+(prenom?" "+prenom:"")+" ! Voici ton code personnel pour Élu'minati, l'appli des élus : "+c+"\nOuvre "+url+" sur ton téléphone, ajoute-la à l'écran d'accueil, puis tape ce code. Il est personnel, ne le partage pas.";
+      const msg="Bonjour"+(prenom?" "+prenom:"")+" ! Voici ton code personnel pour Élu'minati, l'appli des élus : "+c+"\nOuvre "+url+" sur ton téléphone, ajoute-la à l'écran d'accueil, tape ce code puis relie ton compte Nextcloud. Il est personnel et valable 3 jours, ne le partage pas.";
       out.hidden=false;out.textContent="";mk("div",{class:"code",text:c},out);mk("div",{class:"note",text:"Affiché une seule fois : envoyez-le maintenant."},out);
       const cp=mk("button",{class:"btn mini primary",type:"button",text:"Copier le message à envoyer"},out);
       cp.onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast("Message copié : collez-le dans un SMS ou WhatsApp")}catch(e){toast("Copie impossible : recopiez le code")}};
@@ -1601,10 +1719,16 @@ const normCode=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,"");
 $("lgCode").addEventListener("input",()=>{const n=normCode($("lgCode").value).slice(0,8);$("lgCode").value=n.length>4?n.slice(0,4)+"-"+n.slice(4):n});
 $("lgForm").onsubmit=async e=>{e.preventDefault();const c=normCode($("lgCode").value);if(c.length!==8){toast("Le code fait 8 caractères");return}
   const b=$("lgForm").querySelector("button");b.disabled=true;
-  if(LIVE){LS.set(".code",c);await loadLive(true);b.disabled=false;if(!ME)return}
+  if(LIVE){oublierLocal();LS.set(".code",c);await loadLive(true);b.disabled=false;if(!ME)return}
   else{b.disabled=false;LS.set(".session",{at:Date.now()})}
   $("lgCode").value="";toast("Bienvenue !");location.hash="#/";route()};
-$("stOut").onclick=()=>{LS.set(".code",null);LS.set(".cache",null);LS.set(".annu",null);LS.set(".photos",null);LS.set(".deck",null);LS.set(".aides",null);LS.set(".affichage",null);LS.set(".session",null);ME=null;location.hash="#/";route()};
+$("stOut").onclick=async()=>{
+  if(LIVE&&!confirm("Se déconnecter ? Pour revenir sur ce téléphone, il faudra vous reconnecter avec Nextcloud."))return;
+  if(LIVE&&String(CODE()||"").startsWith("S-"))try{await relais({action:"fin"})}catch(e){}
+  oublierLocal();if(!LIVE)LS.set(".session",null);location.hash="#/";route()};
+$("lgNc").onclick=()=>lienDemarrer("nc");
+$("frLier").onclick=()=>lienDemarrer("code");
+$("frOut").onclick=()=>{lienStop();oublierLocal();location.hash="#/";route()};
 
 /* ---------- Installation (Android : bouton ; iPhone : explication) ---------- */
 let deferred=null;
@@ -1630,7 +1754,8 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){
   try{const last=localStorage.getItem(KEY+".ver");if(last&&VER&&last!==VER)setTimeout(()=>toast("Nouvelle version "+VER+" : voir la tuile Nouveautés"),600);if(VER)localStorage.setItem(KEY+".ver",VER)}catch(e){}
 }
 if(CFG_MSG){const w=mk("div",{class:"card warn",role:"alert"},null);w.innerHTML="<b>Mode démo : la base n'est pas reliée</b>";mk("span",{class:"note",text:CFG_MSG},w);document.querySelector("main").prepend(w)}
-(async()=>{if(LIVE)await loadLive();route()})();
+$("lgNc").hidden=!LIVE;document.querySelector("#v-login .ou").hidden=!LIVE;if(!LIVE){$("lgHelp").textContent="Tapez le code personnel que la mairie vous a donné."}
+(async()=>{if(LIVE)await loadLive();route();if(LIVE&&LS.get(".lien"))lienSuivre()})();
 </script>
 </body>
 </html>

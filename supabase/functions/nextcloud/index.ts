@@ -48,6 +48,54 @@ async function dechiffrer(s: string) {
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, await cle(), unb64(c)));
 }
 
+// ---------- Appareils (v3.0) : clé propre à chaque téléphone, défi signé à chaque ouverture ----------
+const b64u = (u: Uint8Array) => b64(u).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (s: string) => unb64(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4));
+const hasard = (n: number) => b64u(crypto.getRandomValues(new Uint8Array(n)));
+async function hmac(t: string) {
+  const k = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode("defi:" + env("NC_CLE"))),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64u(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(t))));
+}
+const egal = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+const cleValide = (c: any) => c && c.kty === "EC" && c.crv === "P-256" && typeof c.x === "string" && typeof c.y === "string"
+  && c.x.length < 64 && c.y.length < 64 && !("d" in c) ? { kty: "EC", crv: "P-256", x: c.x, y: c.y } : null;
+const nomAppareil = (s: unknown) => String(s || "").replace(/[\u0000-\u001f]/g, "").slice(0, 80);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DEFI_MS = 2 * 60 * 1000, NC_VERIF_MS = 24 * 3600 * 1000;
+async function signatureOk(cle: any, texte: string, sig: string) {
+  try {
+    const k = await crypto.subtle.importKey("jwk", { ...cle, ext: true }, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, unb64u(sig), new TextEncoder().encode(texte));
+  } catch (_) { return false; }
+}
+// Résultat d'une connexion Nextcloud (Login Flow v2) : on retrouve l'uid, on garde le NOUVEAU mot de passe d'application
+// (chiffré) et on retire l'ancien s'il y en avait un, pour ne pas les accumuler dans Nextcloud.
+async function uidDe(d: any) {
+  const u = await nc("/ocs/v2.php/cloud/user?format=json", d.loginName, d.appPassword);
+  if (!u.ok) throw new Error("Nextcloud n'a pas confirmé le compte (" + u.status + ")");
+  return String((await u.json())?.ocs?.data?.id || d.loginName);
+}
+async function enregistrer(email: string, uid: string, d: any, ip: string) {
+  const ancien = await rpc("portail_nc_secret", { p_email: email }, ip).catch(() => null);
+  await rpc("portail_nc_lier", { p_email: email, p_login: uid, p_secret: await chiffrer(JSON.stringify({ p: d.appPassword, l: d.loginName })) }, ip);
+  if (ancien && ancien.secret) try { // l'ancien accès est rendu, pour ne pas les accumuler dans Nextcloud
+    await nc("/ocs/v2.php/core/apppassword", ancien.login, await secretDe(ancien), { method: "DELETE" });
+  } catch (_) { /* déjà retiré ou illisible */ }
+}
+async function sonder(endpoint: string, token: string) { // Login Flow v2 : l'élu a-t-il cliqué « Autoriser » ?
+  if (!String(endpoint).startsWith(NC() + "/")) throw new Error("Adresse de suivi inattendue");
+  const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": UA }, body: "token=" + encodeURIComponent(token) });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error("Nextcloud : " + r.status);
+  return await r.json();
+}
+async function loginFlow() {
+  const r = await fetch(NC() + "/index.php/login/v2", { method: "POST", headers: { "User-Agent": UA } });
+  if (!r.ok) throw new Error("Nextcloud injoignable (" + r.status + ")");
+  return await r.json();
+}
+
 // Identifiant de connexion de chaque compte (uid -> loginName). Nextcloud n'accepte un mot de passe d'application
 // qu'avec l'identifiant tapé à la connexion (souvent l'adresse mail), pas avec l'identifiant interne (uid).
 const LOGINS = new Map<string, string>();
@@ -190,38 +238,98 @@ export async function handle(req: Request): Promise<Response> {
   let body: any;
   try { body = await req.json(); } catch { return json({ erreur: "Requête invalide" }, 400); }
   try {
-    const moi = await rpc("portail_nc_qui", { p_code: String(body.code || "") }, ip);
-    if (!moi || !moi.email) return json({ erreur: "CODE_INCONNU" }, 401);
     const a = body.action;
 
-    if (a === "etat") return json({ lie: !!moi.login, login: moi.login || null });
+    // --- Actions sans identifiant : ouverture d'un appareil connu, connexion d'un nouvel appareil par Nextcloud ---
+    if (a === "defi") { // défi à signer par la clé de l'appareil (valable 2 minutes, lié à l'appareil)
+      const id = String(body.appareil || "");
+      if (!UUID.test(id)) return json({ erreur: "APPAREIL_INCONNU" }, 400);
+      const t = id + "." + Date.now() + "." + hasard(16);
+      return json({ defi: t + "." + await hmac(t) });
+    }
+    if (a === "ouvrir") { // défi signé : accès de 12 h
+      const id = String(body.appareil || ""), defi = String(body.defi || ""), p = defi.split(".");
+      if (!UUID.test(id) || p.length !== 4 || p[0] !== id || !egal(p[3], await hmac(p.slice(0, 3).join("."))) || Math.abs(Date.now() - +p[1]) > DEFI_MS)
+        return json({ erreur: "DEFI_INVALIDE" }, 401);
+      const ap = await rpc("portail_appareil_lire", { p_id: id }, ip);
+      if (!ap || !ap.id) return json({ erreur: "APPAREIL_RETIRE" }, 401);
+      if (!await signatureOk(ap.cle_pub, defi, String(body.signature || ""))) return json({ erreur: "SIGNATURE_INVALIDE" }, 401);
+      let ok = false;
+      if (Date.now() - Date.parse(ap.nc_ok_le) > NC_VERIF_MS) { // une fois par jour : le compte Nextcloud est-il toujours actif ?
+        if (!ap.secret) { await rpc("portail_nc_delier", { p_email: ap.email }, ip); return json({ erreur: "APPAREIL_RETIRE" }, 401); }
+        const pass = await secretDe(ap);
+        const r = await nc("/ocs/v2.php/cloud/user?format=json", ap.login, pass).catch(() => null);
+        if (r && r.status === 401 && await vraimentRefuse(ap.login, pass)) {
+          await rpc("portail_nc_delier", { p_email: ap.email }, ip);
+          return json({ erreur: "APPAREIL_RETIRE" }, 401);
+        }
+        ok = !!(r && r.ok); // Nextcloud en panne : on laisse entrer, on revérifiera
+      }
+      const jeton = "S-" + hasard(32);
+      await rpc("portail_session_creer", { p_appareil: id, p_jeton: jeton, p_nc_ok: ok }, ip);
+      return json({ jeton, expire: new Date(Date.now() + 12 * 3600 * 1000 - 60000).toISOString() });
+    }
+    if (a === "connexion_debut") { // nouvel appareil, sans code : connexion Nextcloud
+      const cle = cleValide(body.cle);
+      if (!cle) return json({ erreur: "Clé d'appareil invalide" }, 400);
+      const d = await loginFlow(), flux = hasard(24);
+      await rpc("portail_flux_creer", { p_id: flux, p_token: d.poll.token, p_endpoint: d.poll.endpoint, p_cle: cle, p_nom: nomAppareil(body.nom) }, ip);
+      return json({ url: d.login, flux });
+    }
+    if (a === "connexion_suivi") {
+      const flux = String(body.flux || "");
+      const f = flux.length > 20 ? await rpc("portail_flux_lire", { p_id: flux }, ip) : null;
+      if (!f) return json({ attente: false });
+      const d = await sonder(f.endpoint, f.token);
+      if (!d) return json({ attente: true });
+      await rpc("portail_flux_fin", { p_id: flux }, ip);
+      const uid = await uidDe(d);
+      const email = await rpc("portail_membre_par_nc", { p_uid: uid }, ip);
+      if (!email) { // compte Nextcloud non noté par un administrateur : on rend l'accès créé
+        await nc("/ocs/v2.php/core/apppassword", d.loginName, d.appPassword, { method: "DELETE" }).catch(() => null);
+        return json({ erreur: "NC_INCONNU", login: uid }, 403);
+      }
+      await enregistrer(email, uid, d, ip);
+      const appareil = await rpc("portail_appareil_creer", { p_email: email, p_cle: f.cle_pub, p_nom: f.nom }, ip);
+      return json({ appareil });
+    }
 
-    if (a === "debut") { // ouvre une connexion Nextcloud : l'élu s'identifie sur la VRAIE page Nextcloud
-      const r = await fetch(NC() + "/index.php/login/v2", { method: "POST", headers: { "User-Agent": UA } });
-      if (!r.ok) return json({ erreur: "Nextcloud injoignable (" + r.status + ")" }, 502);
-      const d = await r.json();
+    // --- Actions avec identifiant : accès d'appareil « S-… » ou code de première connexion ---
+    const moi = await rpc("portail_nc_qui", { p_code: String(body.code || "") }, ip);
+    if (!moi || !moi.email) return json({ erreur: "CODE_INCONNU" }, 401);
+    const parCode = moi.mode === "code";
+
+    if (a === "etat") return json({ lie: !!moi.login, login: moi.login || null, mode: moi.mode });
+
+    if (a === "fin") { // « Se déconnecter » : cet appareil est retiré
+      if (!parCode) await rpc("portail_session_fin", { p_jeton: String(body.code) }, ip);
+      return json({ ok: true });
+    }
+
+    if (a === "debut") { // première connexion avec un code : l'élu s'identifie sur la VRAIE page Nextcloud
+      if (!parCode) return json({ lie: true, login: moi.login });
+      const cle = cleValide(body.cle);
+      if (!cle) return json({ erreur: "Clé d'appareil invalide" }, 400);
+      const d = await loginFlow();
       await rpc("portail_nc_flux", { p_email: moi.email, p_token: d.poll.token, p_endpoint: d.poll.endpoint }, ip);
       return json({ url: d.login }); // le jeton de suivi reste côté serveur
     }
 
-    if (a === "suivi") { // l'élu a-t-il cliqué « Autoriser » ?
-      if (moi.login) return json({ lie: true, login: moi.login });
+    if (a === "suivi") { // avec un code : liaison terminée -> création de l'appareil (le code est alors consommé)
+      if (!parCode) return json({ lie: !!moi.login, login: moi.login });
+      const cle = cleValide(body.cle);
+      if (!cle) return json({ erreur: "Clé d'appareil invalide" }, 400);
       if (!moi.flux_token) return json({ lie: false, attente: false });
-      if (!String(moi.flux_endpoint).startsWith(NC() + "/")) return json({ erreur: "Adresse de suivi inattendue" }, 400);
-      const r = await fetch(moi.flux_endpoint, {
-        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": UA },
-        body: "token=" + encodeURIComponent(moi.flux_token),
-      });
-      if (r.status === 404) return json({ lie: false, attente: true });
-      if (!r.ok) return json({ erreur: "Nextcloud : " + r.status }, 502);
-      const d = await r.json();
-      // identifiant interne (uid), utile pour retrouver les cartes Deck attribuées
-      let uid = d.loginName;
-      const u = await nc("/ocs/v2.php/cloud/user?format=json", d.loginName, d.appPassword);
-      if (u.ok) uid = (await u.json())?.ocs?.data?.id || uid;
-      await rpc("portail_nc_lier", { p_email: moi.email, p_login: uid, p_secret: await chiffrer(JSON.stringify({ p: d.appPassword, l: d.loginName })) }, ip);
-      return json({ lie: true, login: uid });
+      const d = await sonder(moi.flux_endpoint, moi.flux_token);
+      if (!d) return json({ lie: false, attente: true });
+      const uid = await uidDe(d);
+      try { await enregistrer(moi.email, uid, d, ip); }
+      catch (e) { await nc("/ocs/v2.php/core/apppassword", d.loginName, d.appPassword, { method: "DELETE" }).catch(() => null); throw e; }
+      const appareil = await rpc("portail_appareil_creer", { p_email: moi.email, p_cle: cle, p_nom: nomAppareil(body.nom) }, ip);
+      return json({ lie: true, login: uid, appareil });
     }
+
+    if (parCode) return json({ erreur: "PREMIERE_CONNEXION" }, 403); // les données Nextcloud demandent un appareil reconnu
 
     if (a === "delier") {
       if (moi.login && moi.secret) {
@@ -281,7 +389,9 @@ export async function handle(req: Request): Promise<Response> {
     }
     return json({ erreur: "Action inconnue" }, 400);
   } catch (e) {
-    return json({ erreur: String((e as Error).message || e) }, 500);
+    const m = String((e as Error).message || e);
+    if (/^(SESSION_EXPIREE|CODE_EXPIRE|PREMIERE_CONNEXION)$/.test(m)) return json({ erreur: m }, 401);
+    return json({ erreur: m }, 500);
   }
 }
 
