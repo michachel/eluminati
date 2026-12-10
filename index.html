@@ -531,6 +531,8 @@ body.live .demo{display:none}
         <label class="f">Adresse mail<input type="email" id="sgMail" autocomplete="email"></label>
       </div>
       <div class="card"><h3>Couleur</h3><div class="sgCols" id="sgCols"></div><p class="note">Bleu Cépet par défaut. Le rond arc-en-ciel permet de choisir n'importe quelle couleur.</p></div>
+      <div class="card"><h3>Blason</h3><label class="ck"><input type="checkbox" id="sgAnim"> Blason animé : un petit avion le survole</label>
+        <p class="note">L'avion passe trois fois puis s'arrête. Outlook sur ordinateur ne montre que le blason, sans avion : rien n'est perdu.</p></div>
       <div class="sigprev" id="sgPrev"></div>
       <div class="row">
         <button class="btn primary" id="sgCopy" type="button">Copier la signature</button>
@@ -1589,7 +1591,8 @@ async function dkCarte(id){
 }
 
 /* Signature */
-const LOGO_URL=()=>new URL("logo.png",location.href).href;
+const sigAnim=()=>LS.get(".sigAnim")==="1";
+const LOGO_URL=()=>new URL(sigAnim()?"logo-avion.gif":"logo.png",location.href).href;
 const SIG_COULS=[["#0e69bd","Bleu Cépet"],["#0e5a43","Vert"],["#c60d0d","Rouge du blason"],["#b08d00","Or du blason"],["#1d2b24","Gris foncé"]];
 const sigCoul=()=>{const c=(LS.get(".sigCoul")||"#0e69bd");return /^#[0-9a-f]{6}$/i.test(c)?c:"#0e69bd"};
 function sigFonce(h,k){const n=parseInt(h.slice(1),16);const f=x=>Math.round(x*k).toString(16).padStart(2,"0");return "#"+f(n>>16)+f((n>>8)&255)+f(n&255)}
@@ -1599,7 +1602,7 @@ function sigCouls(){const B=$("sgCols");B.textContent="";const cur=sigCoul();
 function sigHtml(){
   const n=esc($("sgName").value||"Prénom Nom"),r=esc($("sgRole").value),t=esc($("sgTel").value),m=esc($("sgMail").value);
   return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#222;line-height:1.4">'+
-   '<tr><td style="padding-right:14px;border-right:3px solid '+sigCoul()+';vertical-align:top"><img src="'+esc(LOGO_URL())+'" width="48" alt="Blason de Cépet" style="display:block;border:0"></td>'+
+   '<tr><td style="padding-right:14px;border-right:3px solid '+sigCoul()+';vertical-align:top"><img src="'+esc(LOGO_URL())+'" width="'+(sigAnim()?105:48)+'"'+(sigAnim()?' height="75"':'')+' alt="Blason de Cépet" style="display:block;border:0"></td>'+
    '<td style="padding-left:14px;vertical-align:top"><div style="font-size:15px;font-weight:bold;color:'+sigFonce(sigCoul(),.85)+'">'+n+'</div>'+
    (r?'<div>'+r+'</div>':'')+'<div style="color:#555">Mairie de Cépet</div>'+
    (t?'<div style="margin-top:4px">Tél. '+t+'</div>':'')+(m?'<div><a href="mailto:'+m+'" style="color:'+sigCoul()+';text-decoration:none">'+m+'</a></div>':'')+
@@ -1609,6 +1612,7 @@ let sigReady=false;
 function sigInit(){
   if(!sigReady){sigReady=true;$("sgName").value=D.profile.name;$("sgRole").value=D.profile.role;$("sgTel").value=D.profile.tel||"";$("sgMail").value=D.profile.mail||"";
     ["sgName","sgRole","sgTel","sgMail"].forEach(id=>$(id).addEventListener("input",()=>{sigPrev();D.profile.tel=$("sgTel").value;D.profile.mail=$("sgMail").value;save()}))}
+  $("sgAnim").checked=sigAnim();$("sgAnim").onchange=()=>{LS.set(".sigAnim",$("sgAnim").checked?"1":null);sigPrev()};
   sigCouls();sigPrev();
 }
 function sigPrev(){$("sgPrev").innerHTML=sigHtml()}

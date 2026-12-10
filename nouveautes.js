@@ -2,6 +2,10 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.1", date: "10 décembre 2026", titre: "Une signature avec un petit avion", points: [
+    "Dans la tuile Signature, cochez « Blason animé » : un petit avion survole le blason de Cépet.",
+    "L'avion passe trois fois puis s'arrête. Sur Outlook (ordinateur), seul le blason s'affiche."
+  ]},
   { v: "3.0", date: "10 décembre 2026", titre: "Connexion plus sûre avec Nextcloud", points: [
     "Votre compte Nextcloud de la mairie devient votre identité dans Élu'minati.",
     "La première fois : tapez votre code (valable 3 jours, une seule fois), puis reliez Nextcloud. Ensuite votre téléphone est reconnu tout seul, sans code.",
