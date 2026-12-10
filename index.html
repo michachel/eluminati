@@ -531,8 +531,8 @@ body.live .demo{display:none}
         <label class="f">Adresse mail<input type="email" id="sgMail" autocomplete="email"></label>
       </div>
       <div class="card"><h3>Couleur</h3><div class="sgCols" id="sgCols"></div><p class="note">Bleu Cépet par défaut. Le rond arc-en-ciel permet de choisir n'importe quelle couleur.</p></div>
-      <div class="card"><h3>Blason</h3><div class="seg" id="sgAnim" role="group" aria-label="Blason"><button type="button" data-a="">Fixe</button><button type="button" data-a="avion">Avion</button><button type="button" data-a="pivert">Pivert</button></div>
-        <p class="note">Avion : il survole le blason. Pivert : il se pose sur le bord, pique trois coups et repart. L'animation passe trois fois puis s'arrête. Outlook sur ordinateur ne montre que le blason, sans animation : rien n'est perdu.</p></div>
+      <div class="card"><h3>Blason</h3><div class="seg" id="sgAnim" role="group" aria-label="Blason"><button type="button" data-a="">Fixe</button><button type="button" data-a="pivert">Pivert</button></div>
+        <p class="note">Pivert : il se pose sur le bord, pique trois coups et repart. L'animation passe trois fois puis s'arrête. Outlook sur ordinateur ne montre que le blason, sans animation : rien n'est perdu.</p></div>
       <div class="sigprev" id="sgPrev"></div>
       <div class="row">
         <button class="btn primary" id="sgCopy" type="button">Copier la signature</button>
@@ -1591,7 +1591,7 @@ async function dkCarte(id){
 }
 
 /* Signature */
-const sigAnim=()=>{const a=LS.get(".sigAnim");return a==="pivert"?"pivert":a?"avion":""};
+const sigAnim=()=>{const a=LS.get(".sigAnim");return a==="pivert"?"pivert":""};
 const LOGO_URL=()=>new URL(sigAnim()?"logo-"+sigAnim()+".gif":"logo.png",location.href).href;
 const SIG_COULS=[["#0e69bd","Bleu Cépet"],["#0e5a43","Vert"],["#c60d0d","Rouge du blason"],["#b08d00","Or du blason"],["#1d2b24","Gris foncé"]];
 const sigCoul=()=>{const c=(LS.get(".sigCoul")||"#0e69bd");return /^#[0-9a-f]{6}$/i.test(c)?c:"#0e69bd"};

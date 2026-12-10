@@ -3,7 +3,7 @@
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
   { v: "3.3", date: "10 décembre 2026", titre: "Un blason animé dans votre signature", points: [
-    "Dans la tuile Signature, choisissez le blason : fixe, avec un petit avion qui le survole, ou avec un pivert qui vient le piquer.",
+    "Dans la tuile Signature, choisissez le blason : fixe, ou avec un pivert qui vient le piquer. D'autres animations viendront.",
     "L'animation passe trois fois puis s'arrête. Sur Outlook (ordinateur), seul le blason s'affiche."
   ]},
   { v: "3.0", date: "10 décembre 2026", titre: "Connexion plus sûre avec Nextcloud", points: [
