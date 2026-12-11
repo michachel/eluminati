@@ -1092,7 +1092,7 @@ function route(){
   else{show("home");$("hname").textContent=D.profile.name;tiles();evts();nouvMontrer()}
 }
 window.addEventListener("hashchange",route);
-$("back").onclick=()=>{location.hash="#/"};
+$("back").onclick=()=>{const h=location.hash;location.hash=/^#\/perm\/./.test(h)?"#/perm":"#/"}; // fiche d'une permanence : retour au calendrier
 $("gear").onclick=()=>{location.hash="#/set"};
 
 /* Agendas */
@@ -1258,15 +1258,15 @@ function pmCal(){
   if(!PM.mois)PM.mois=new Date(new Date().getFullYear(),new Date().getMonth(),1);
   const m=PM.mois,an=m.getFullYear(),mo=m.getMonth();$("pmMoisT").textContent=m.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
   const par=new Map();((PM.d&&PM.d.creneaux)||[]).forEach(c=>{const k=ymd(new Date(c.debut));if(!par.has(k))par.set(k,[]);par.get(k).push(c)});
-  // seulement les week-ends (demande Micha) : 2 colonnes, de la place pour les noms et les rendez-vous
-  const G=$("pmGrid");G.textContent="";["Samedi","Dimanche"].forEach(t=>mk("span",{class:"cgJ",text:t},G));
+  // seulement les samedis (demande Micha) : 2 colonnes, de la place pour les noms et les rendez-vous
+  const G=$("pmGrid");G.textContent="";
   const auj=ymd(new Date()),j0=new Date(new Date().setHours(0,0,0,0));const d=new Date(an,mo,1);
-  while(d.getDay()!==6&&d.getDay()!==0)d.setDate(d.getDate()+1);if(d.getDay()===0)mk("span",{},G);
-  for(;d.getMonth()===mo;d.setDate(d.getDate()+(d.getDay()===6?1:6))){const c=ymd(d),ps=par.get(c)||[],ok=ps.some(p=>p.elus.length);
+  while(d.getDay()!==6)d.setDate(d.getDate()+1);
+  for(;d.getMonth()===mo;d.setDate(d.getDate()+7)){const c=ymd(d),ps=par.get(c)||[],ok=ps.some(p=>p.elus.length);
     const sam=d.getDay()===6&&d>=j0&&!ok;
     const b=mk("button",{type:"button",class:(c===auj?"auj ":"")+(ok?"ok ":"")+(sam?"sam":""),"aria-pressed":String(PM.jour===c),
       "aria-label":d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})+(ok?", permanence : "+ps.filter(p=>p.elus.length).map(pmNoms).join(", "):sam?", pas de permanence validée":"")},G);
-    mk("b",{class:"n",text:d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"}).replace(".","")},b);
+    mk("b",{class:"n",text:"Samedi "+d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"}).replace(".","")},b);
     ps.forEach(p=>{if(p.elus.length)p.elus.forEach(e=>mk("i",{class:"pmPt",text:e.nom,"aria-hidden":"true"},b));else mk("i",{class:"pmPt",text:"à pourvoir","aria-hidden":"true"},b);
       (p.rdv||[]).forEach(r=>mk("span",{class:"pmRc"+(r.pris?"":" libre"),text:(x=>x.getHours()+" h"+(x.getMinutes()?String(x.getMinutes()).padStart(2,"0"):""))(new Date(r.debut))+" "+(r.pris?(r.qui||"réservé"):"libre"),"aria-hidden":"true"},b))});
     b.onclick=()=>{PM.jour=PM.jour===c?null:c;pmRendu()}}}

@@ -3,11 +3,12 @@
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
   { v: "3.12", date: "11 décembre 2026", titre: "Permanences : le calendrier du samedi", points: [
-    "Un calendrier des week-ends en haut de la tuile Permanences : chaque samedi reste en orange tant qu'aucune permanence avec un élu n'y est validée, puis passe en vert, avec les élus et les rendez-vous écrits dans la case.",
+    "Un calendrier des samedis en haut de la tuile Permanences : chaque samedi reste en orange tant qu'aucune permanence avec un élu n'y est validée, puis passe en vert, avec les élus et les rendez-vous écrits dans la case.",
     "Les permanences ont toujours lieu le samedi de 9 h à 12 h, à la mairie : il suffit de choisir le samedi et les élus, une permanence à la fois.",
     "Pour les Admin Permanences : « Duo au hasard » tire deux élus parmi le maire et les adjoints (en priorité ceux qui en ont le moins), « Compléter au hasard » ajoute le second.",
     "Les rendez-vous s'ajoutent un par un avec leur heure et leur durée.",
-    "La fenêtre « Quoi de neuf » se ferme d'un coup avec la croix en haut, sans tout faire défiler ; seules les nouveautés de la dernière version sont dépliées."
+    "La fenêtre « Quoi de neuf » se ferme d'un coup avec la croix en haut, sans tout faire défiler ; seules les nouveautés de la dernière version sont dépliées.",
+    "Depuis une permanence, la flèche retour ramène au calendrier des permanences, et non plus à l'accueil."
   ]},
   { v: "3.11", date: "11 décembre 2026", titre: "Les permanences d'élus", points: [
     "Nouvelle tuile « Permanences » : les permanences à venir, avec les élus de permanence et, dans chacune, les rendez-vous libres ou réservés.",
