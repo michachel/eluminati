@@ -2,6 +2,11 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.11", date: "11 décembre 2026", titre: "Les permanences d'élus", points: [
+    "Nouvelle tuile « Permanences » : tous les créneaux à venir, avec le nom de l'élu de permanence, ou « Libre » quand personne n'est encore inscrit.",
+    "Filtres « Libres » et « Les miens » pour voir d'un coup d'œil ce qui reste à pourvoir et vos propres permanences.",
+    "Les élus « Admin Permanences » (adjoints et maire) ajoutent des créneaux, éventuellement répétés chaque semaine, et changent l'élu de permanence en touchant un créneau."
+  ]},
   { v: "3.10", date: "10 décembre 2026", titre: "Réserver la salle des fêtes depuis l'appli", points: [
     "Les élus « Admin Salle des fêtes » peuvent ajouter, modifier ou supprimer une réservation directement dans l'appli : touchez « + Nouvelle réservation », ou touchez une réservation pour la changer.",
     "C'est enregistré dans l'agenda Nextcloud de la mairie, avec votre propre compte. Les autres élus voient le planning sans pouvoir le modifier.",

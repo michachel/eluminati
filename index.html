@@ -91,7 +91,7 @@ main{flex:1;padding:16px var(--padx) calc(24px + env(safe-area-inset-bottom,0px)
 .btn.block{width:100%}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .row>.btn{flex:1 1 140px}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+label.f,.pmF>span{display:flex;flex-direction:column;gap:4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.pmF{display:flex;flex-direction:column;gap:4px}
 input[type=text],input[type=tel],input[type=email],input[type=url],input[type=search],input[type=date],input[type=time],textarea,select{
   width:100%;min-width:0;font-size:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-transform:none;letter-spacing:0;color:var(--ink)}
 textarea{resize:vertical;min-height:80px}
@@ -315,6 +315,17 @@ body.live .demo{display:none}
 .cgAdd{align-self:flex-start}
 .cgForm .cgL{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cgForm .cgL label.f{min-width:0}
 .cgForm .cgB{display:flex;flex-wrap:wrap;gap:8px}.cgForm .cgB .del{margin-left:auto;color:#b42318}
+.pmLibre{color:#b45309}.pmMoi{color:var(--accent)}
+.pmMois{margin:8px 2px 0;font-size:1rem}.pmMois::first-letter{text-transform:uppercase}
+.pmEv{cursor:pointer}.pmEv.afaire{border:1.5px dashed #d97706}.pmEv.afaire .cgD{background:color-mix(in srgb,#d97706 16%,transparent)}
+.pmEv.passe{opacity:.55}.pmEv .cgT{flex:1}
+.pmCh{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.pmCh i{font-style:normal;font-size:.75rem;padding:2px 7px;border-radius:999px;border:1px solid var(--line)}
+.pmCh i.libre{border-color:#16795a;color:#16795a;font-weight:700}.pmCh i.pris{background:color-mix(in srgb,var(--muted) 14%,transparent);color:var(--muted)}
+.pmBtns{display:flex;flex-wrap:wrap;gap:8px}
+.pmR{display:flex;flex-direction:row;gap:12px;align-items:center;padding:10px 12px}.pmR .h{font-weight:700;min-width:104px}.pmR .q{display:flex;flex-direction:column;min-width:0;flex:1}
+.pmR.libre .q b{color:#16795a}.pmR.edit{cursor:pointer}
+.pmElus{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-top:6px}
+.pmElus label.chk{margin:0;padding:4px 0}
 .cgEv.edit{cursor:pointer}.cgEv.edit:active{transform:scale(.99)}
 .nwOv{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:12px}
 .nwOv .card{width:100%;max-width:520px;max-height:85vh;overflow:auto;box-shadow:0 18px 40px rgba(0,0,0,.3)}
@@ -577,6 +588,50 @@ body.live .demo{display:none}
       </div>
     </section>
 
+    <!-- PERMANENCES D'ÉLUS -->
+    <section class="view" id="v-perm" hidden>
+      <div id="pmVueListe" class="view" style="gap:12px">
+        <div class="seg" id="pmSeg" role="group" aria-label="Filtrer les permanences"></div>
+        <button class="btn primary cgAdd" id="pmAdd" type="button" hidden>+ Nouvelle permanence</button>
+        <button class="btn" id="pmIcsTout" type="button" hidden>Ajouter toutes mes permanences à mon agenda</button>
+        <div id="pmListe" class="view" style="gap:8px"></div>
+        <button class="btn mini" id="pmPasse" type="button">Voir aussi les permanences passées</button>
+      </div>
+      <div id="pmVueDet" class="view" style="gap:12px" hidden>
+        <div class="card" id="pmDet"></div>
+        <div class="pmBtns"><button class="btn primary" id="pmIcs" type="button">Ajouter à mon agenda</button><button class="btn" id="pmModif" type="button" hidden>Modifier la permanence</button></div>
+        <h3 class="pmMois">Rendez-vous</h3>
+        <div id="pmRdv" class="view" style="gap:8px"></div>
+        <button class="btn cgAdd" id="pmRdvAdd" type="button" hidden>+ Ajouter un rendez-vous</button>
+        <form class="card cgForm" id="pmRForm" hidden>
+          <h3 id="pmRT">Rendez-vous</h3>
+          <div class="cgL"><label class="f">De<input type="time" id="pmRH1" required></label><label class="f">À<input type="time" id="pmRH2" required></label></div>
+          <label class="f">Personne reçue (vide = libre)<input type="text" id="pmRQ" maxlength="120" placeholder="Ex. M. Dupont"></label>
+          <label class="f">Objet (facultatif)<input type="text" id="pmRO" maxlength="300" placeholder="Ex. permis de construire"></label>
+          <p class="note">Le nom et l'objet ne sont visibles que des élus de cette permanence, des adjoints et du maire. Les autres élus voient seulement « Réservé ».</p>
+          <p class="note" id="pmRMsg" hidden></p>
+          <div class="cgB"><button class="btn primary" type="submit">Enregistrer</button><button class="btn" type="button" id="pmRNon">Annuler</button><button class="btn del" type="button" id="pmRDel" hidden>Supprimer</button></div>
+        </form>
+      </div>
+      <p class="note" id="pmInfo" hidden></p>
+      <form class="card cgForm" id="pmForm" hidden>
+        <h3 id="pmFT">Nouvelle permanence</h3>
+        <label class="f">Jour<input type="date" id="pmFD" required></label>
+        <div class="cgL"><label class="f">De<input type="time" id="pmFH1" value="09:00" required></label><label class="f">À<input type="time" id="pmFH2" value="12:00" required></label></div>
+        <label class="f">Lieu<input type="text" id="pmFL" maxlength="120" list="pmLieux" placeholder="Ex. Mairie, bureau des adjoints"></label><datalist id="pmLieux"></datalist>
+        <label class="f">Note (facultatif)<input type="text" id="pmFN" maxlength="300" placeholder="Ex. sur rendez-vous à l'accueil"></label>
+        <div class="f pmF"><span>Élus de permanence (aucun = à pourvoir)</span><input type="search" id="pmFEQ" placeholder="Rechercher un élu" aria-label="Rechercher un élu"><div id="pmFE" class="pmElus"></div></div>
+        <div id="pmFNouv">
+          <label class="f">Rendez-vous
+            <select id="pmFR"><option value="0">Pas de rendez-vous pour l'instant</option><option value="15">Découper en rendez-vous de 15 min</option><option value="20">Découper en rendez-vous de 20 min</option><option value="30">Découper en rendez-vous de 30 min</option><option value="45">Découper en rendez-vous de 45 min</option><option value="60">Découper en rendez-vous de 1 h</option></select></label>
+          <label class="f">Répéter chaque semaine
+            <select id="pmFS"><option value="1">Non, une seule fois</option><option value="2">Pendant 2 semaines</option><option value="4">Pendant 4 semaines</option><option value="8">Pendant 8 semaines</option><option value="13">Pendant 3 mois</option><option value="26">Pendant 6 mois</option><option value="52">Pendant 1 an</option></select></label>
+        </div>
+        <p class="note" id="pmFMsg" hidden></p>
+        <div class="cgB"><button class="btn primary" type="submit">Enregistrer</button><button class="btn" type="button" id="pmFNon">Annuler</button><button class="btn del" type="button" id="pmFDel" hidden>Supprimer</button></div>
+      </form>
+    </section>
+
     <!-- SIGNATURE -->
     <section class="view" id="v-sig" hidden>
       <div class="card">
@@ -780,7 +835,7 @@ async function rpc(fn,args,re){
   if(c&&!re&&(c==="SESSION_EXPIREE"||c==="CODE_INCONNU")&&String(CODE()||"").startsWith("S-")&&await ouvrir(true).catch(()=>false))return rpc(fn,args,true);
   if(c)throw errCode(c);if(r.error)throw r.error;return r.data}
 const errTxt=e=>(e&&e.message||"").replace(/^.*?:\s*/,"")||"erreur";
-function oublierLocal(){[".code",".exp",".cache",".annu",".photos",".deck",".aides",".affichage",".session",".lien"].forEach(k=>LS.set(k,null));try{Object.keys(localStorage).filter(k=>k.startsWith(KEY+".cal")).forEach(k=>localStorage.removeItem(k))}catch(e){}ME=null;ACCES=null;AP=undefined;cleOublier()}
+function oublierLocal(){[".code",".exp",".cache",".annu",".photos",".deck",".aides",".affichage",".perm",".session",".lien"].forEach(k=>LS.set(k,null));try{Object.keys(localStorage).filter(k=>k.startsWith(KEY+".cal")).forEach(k=>localStorage.removeItem(k))}catch(e){}ME=null;ACCES=null;AP=undefined;cleOublier()}
 async function loadLive(fromLogin){
   try{await ouvrir()}catch(e){if(e.code==="APPAREIL_RETIRE"){oublierLocal();toast("Cet appareil n'a plus accès : reconnectez-vous");return}}
   if(!CODE()){ME=null;return}
@@ -914,6 +969,7 @@ const I={
  appli:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3M9 7h6M9 10.5h6M9 14h3"/>',
  ecran:'<rect x="2.5" y="4" width="19" height="11" rx="1.5"/><path d="M6 8h.01M9 8h.01M12 8h.01M15 8h.01M18 8h.01M6 11h.01M9 11h.01M12 11h.01M12 15v6M8 21h8"/>',
  crayon:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+ perm:'<circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5 1.2 0 2.3.3 3.3.8"/><circle cx="17.5" cy="16.5" r="4.5"/><path d="M17.5 14.3v2.4l1.6 1"/>',
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
@@ -927,6 +983,7 @@ function tiles(){
     {id:"mail",title:"Mes mails",desc:"Webmail OVH",ic:I.mail,c:"#c0532b",ext:1},
     {id:"cloud",title:"Nextcloud",desc:ncActif()?(NC.lie?"Relié · documents":"À relier · documents"):"Documents partagés",ic:I.cloud,c:"#1b6fae",ext:1},
     {id:"annuaire",title:"Annuaire",desc:"Élus, services, contacts",ic:I.book,c:"#2f6f4e"},
+    {id:"perm",title:"Permanences",desc:pmResume(),ic:I.perm,c:"#9a5b13"},
     {id:"faq",title:"FAQ",desc:"Questions fréquentes",ic:I.faq,c:"#a07a12"},
     {id:"sig",title:"Signature",desc:"Pour vos mails",ic:I.sig,c:"#4b6358"}
   ];
@@ -986,7 +1043,7 @@ function ordreBarre(){const B=$("ordreBar");if(!B)return;B.textContent="";
   const rz=mk("button",{type:"button",class:"btn mini",text:"Ordre par défaut"},B);rz.onclick=()=>{LS.set(".ordre",null);tiles();toast("Ordre par défaut remis")}}
 
 /* ---------- Vues ---------- */
-const VIEWS=["first","evt","outil","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","annuaire","faq","sig","link","set"];
+const VIEWS=["first","evt","outil","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","annuaire","perm","faq","sig","link","set"];
 function show(v,title){VIEWS.forEach(n=>$("v-"+n).hidden=n!==v);$("back").hidden=v==="home";$("hlogo").hidden=v!=="home";$("gear").hidden=v==="set";
   $("htitle").textContent=title||"Élu'minati";$("hsub").textContent="Les élus de Cépet";window.scrollTo(0,0)}
 
@@ -1013,6 +1070,7 @@ function route(){
   else if(v==="cloud"){show("cloud","Nextcloud");ncRender();ncRelire();$("cloudGo").href=D.cloud.url;$("cloudHost").textContent=D.cloud.url.replace(/^https?:\/\//,"")}
   else if(v==="agenda"){const i=Math.min(+p[1]||0,D.cals.length-1);show("agenda",D.cals[i]?.name||"Agendas");renderCal(i)}
   else if(v==="annuaire"){show("annuaire","Annuaire");renderAnn();annLoad().then(()=>{if(location.hash.startsWith("#/annuaire"))renderAnn()})}
+  else if(v==="perm"){show("perm","Permanences d'élus");PM.det=p[1]||null;$("pmForm").hidden=true;PM.ed=null;pmRFermer();pmRendu();pmCharger()}
   else if(v==="faq"){if(ncActif()&&(D.aides||{}).dossier&&NC.lie){location.replace("#/aides");return}show("faq","FAQ");$("faqNc").hidden=!(ncActif()&&(D.aides||{}).dossier&&!NC.lie);renderFaq()}
   else if(v==="sig"){show("sig","Signature mail");sigInit()}
   else if(v==="evt"){show("evt","À venir à Cépet");renderEvt(p[1])}
@@ -1127,6 +1185,135 @@ async function renderCal(i){
   catch(e){CG.err=CG.ev?"Hors connexion : dernières réservations connues":e.message+". Utilisez « Ouvrir dans Nextcloud »."}
   if(location.hash.startsWith("#/agenda"))cgRendu();
 }
+
+/* ---------- Permanences d'élus (v3.11) ----------
+   Une permanence = jour, horaires, lieu, élus de permanence ; dedans, des rendez-vous libres ou réservés.
+   Gestionnaires (admin global ou « Admin Permanences ») : tout. Élus de la permanence : ses rendez-vous. */
+var PM={d:null,filtre:"tout",passe:false,err:"",ed:null,det:null,red:null};
+function pmDemo(){const r=[],b=new Date();b.setHours(0,0,0,0);b.setDate(b.getDate()+((6-b.getDay()+7)%7||7));
+  const noms=[["Jean-Marc R."],[],[D.profile.name],["Bruno G.","Julien V."],[]];
+  noms.forEach((n,k)=>{const d=new Date(b);d.setDate(d.getDate()+7*k);d.setHours(9);const f=new Date(d);f.setHours(12);
+    const rdv=[0,1,2].map(h=>{const x=new Date(d);x.setHours(9+h);const y=new Date(x);y.setHours(10+h);return {id:"r"+k+h,debut:x.toISOString(),fin:y.toISOString(),pris:(h+k)%2===0,qui:(h+k)%2===0?"M. Dupont":null,objet:""}});
+    r.push({id:"demo"+k,debut:d.toISOString(),fin:f.toISOString(),lieu:"Mairie",note:"",moi:k===2,elus:n.map(x=>({email:x,nom:x})),rdv})});
+  return {gerer:true,creneaux:r,elus:[{email:"Bruno G.",nom:"Bruno G."},{email:"Julien V.",nom:"Julien V."},{email:"Jean-Marc R.",nom:"Jean-Marc R."}]}}
+const pmLibres=c=>(c.rdv||[]).filter(r=>!r.pris&&+new Date(r.debut)>Date.now()).length;
+function pmResume(){const d=(PM&&PM.d)||LS.get(".perm");if(!d||!d.creneaux)return "Qui est de permanence";const now=Date.now(),av=d.creneaux.filter(c=>+new Date(c.fin)>now);
+  const moi=av.find(c=>c.moi);if(moi)return "Vous : "+new Date(moi.debut).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
+  const l=av.reduce((n,c)=>n+pmLibres(c),0);if(l)return l+(l>1?" rendez-vous libres":" rendez-vous libre");
+  const v=av.filter(c=>!c.elus.length).length;if(v)return v+(v>1?" permanences à pourvoir":" permanence à pourvoir");
+  return av.length?"Prochaine : "+new Date(av[0].debut).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}):"Aucune permanence à venir"}
+const pmNoms=c=>c.elus.map(e=>e.nom).join(", ");
+const pmPeutRdv=c=>!!(PM.d&&(PM.d.gerer||c.moi));
+async function pmCharger(){
+  if(!LIVE){if(!PM.d)PM.d=pmDemo();pmRendu();return}
+  if(!PM.d)PM.d=LS.get(".perm");PM.err=PM.d?"":"Chargement…";pmRendu();
+  try{const dep=PM.passe?ymd(new Date(Date.now()-90*864e5)):null;const r=await rpc("portail_permanences_lire",{p_depuis:dep});
+    PM.d=r;PM.err="";if(!PM.passe)LS.set(".perm",r)}
+  catch(e){PM.err=PM.d?"Hors connexion : dernières infos connues":"Permanences illisibles : "+errTxt(e)}
+  if(location.hash.startsWith("#/perm"))pmRendu()}
+function pmRendu(){
+  const d=PM.d,det=PM.det&&d?(d.creneaux||[]).find(c=>c.id===PM.det):null;
+  $("pmVueListe").hidden=!!PM.det;$("pmVueDet").hidden=!PM.det;
+  $("pmInfo").hidden=!PM.err;$("pmInfo").textContent=PM.err;
+  if(PM.det){pmDetail(det);return}
+  const L=$("pmListe");L.textContent="";const g=!!(d&&d.gerer);$("pmAdd").hidden=!g||!$("pmForm").hidden;
+  const S=$("pmSeg");S.textContent="";[["tout","Toutes"],["libre","RDV libres"],["moi","Les miennes"]].forEach(([k,t])=>{const b=mk("button",{type:"button",text:t,"aria-pressed":String(PM.filtre===k)},S);b.onclick=()=>{PM.filtre=k;pmRendu()}});
+  $("pmPasse").textContent=PM.passe?"Masquer les permanences passées":"Voir aussi les permanences passées";
+  if(!d)return;
+  const now=Date.now();let liste=(d.creneaux||[]).filter(c=>PM.passe||+new Date(c.fin)>now);
+  if(PM.filtre==="libre")liste=liste.filter(c=>pmLibres(c)||!c.elus.length);else if(PM.filtre==="moi")liste=liste.filter(c=>c.moi);
+  $("pmIcsTout").hidden=!(PM.filtre==="moi"&&liste.some(c=>+new Date(c.fin)>now));
+  if(!liste.length){mk("p",{class:"note",text:PM.filtre==="libre"?"Aucun rendez-vous libre ni permanence à pourvoir.":PM.filtre==="moi"?"Vous n'êtes inscrit sur aucune permanence à venir.":g?"Aucune permanence pour l'instant. Touchez « + Nouvelle permanence ».":"Aucune permanence pour l'instant."},L);return}
+  let mois="";
+  liste.forEach(c=>{const a=new Date(c.debut),b=new Date(c.fin);const mo=a.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+    if(mo!==mois){mois=mo;mk("h3",{class:"pmMois",text:mo},L)}
+    const k=mk("div",{class:"card cgEv pmEv"+(c.elus.length?"":" afaire")+(+b<now?" passe":""),role:"button",tabindex:"0"},L);
+    const q=mk("div",{class:"cgD"},k);mk("b",{text:String(a.getDate())},q);mk("span",{text:a.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")},q);
+    const t=mk("div",{class:"cgT"},k);
+    if(c.elus.length)mk("b",{class:c.moi?"pmMoi":"",text:pmNoms(c)+(c.moi?" (vous)":"")},t);else mk("b",{class:"pmLibre",text:"À pourvoir : aucun élu"},t);
+    mk("span",{class:"note",text:hm(a)+" – "+hm(b)+(c.lieu?" · "+c.lieu:"")},t);if(c.note)mk("span",{class:"note",text:c.note},t);
+    if((c.rdv||[]).length){const ch=mk("div",{class:"pmCh"},t);c.rdv.forEach(r=>mk("i",{class:r.pris?"pris":"libre",text:hm(new Date(r.debut))+" "+(r.pris?"pris":"libre")},ch))}
+    const go=()=>{location.hash="#/perm/"+c.id};k.onclick=go;k.onkeydown=e=>{if(e.key==="Enter")go()}});
+}
+function pmDetail(c){
+  const B=$("pmDet");B.textContent="";$("pmRdvAdd").hidden=true;$("pmIcs").hidden=!c;$("pmModif").hidden=true;$("pmRdv").textContent="";
+  if(!c){mk("p",{class:"note",text:PM.d?"Cette permanence n'existe plus.":"Chargement…"},B);return}
+  const a=new Date(c.debut),b=new Date(c.fin),g=!!PM.d.gerer,pr=pmPeutRdv(c);
+  mk("h3",{class:"pmMois",style:"margin:0",text:a.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})+" · "+hm(a)+" – "+hm(b)},B);
+  if(c.lieu)mk("span",{class:"note",text:c.lieu},B);
+  mk("p",{style:"margin:8px 0 0",html:c.elus.length?"<b>De permanence :</b> "+esc(pmNoms(c)):'<b class="pmLibre">À pourvoir : aucun élu</b>'},B);
+  if(c.note)mk("p",{class:"note",text:c.note},B);
+  $("pmModif").hidden=!g;$("pmRdvAdd").hidden=!pr||!$("pmRForm").hidden;
+  const R=$("pmRdv");
+  if(!(c.rdv||[]).length)mk("p",{class:"note",text:pr?"Aucun rendez-vous. Touchez « + Ajouter un rendez-vous ».":"Pas de rendez-vous prévus."},R);
+  (c.rdv||[]).forEach(r=>{const x=new Date(r.debut),y=new Date(r.fin);const k=mk("div",{class:"card pmR"+(r.pris?"":" libre")},R);
+    mk("span",{class:"h",text:hm(x)+" – "+hm(y)},k);const q=mk("div",{class:"q"},k);
+    mk("b",{text:r.pris?(r.qui||"Réservé"):"Libre"},q);if(r.pris&&r.objet)mk("span",{class:"note",text:r.objet},q);
+    if(pr){k.classList.add("edit");k.tabIndex=0;k.setAttribute("role","button");k.onclick=()=>pmROuvrir(c,r);k.onkeydown=e=>{if(e.key==="Enter")pmROuvrir(c,r)}}});
+}
+/* Formulaire permanence (gestionnaires) */
+function pmElusRendu(sel){const E=$("pmFE"),q=$("pmFEQ").value.trim().toLowerCase();E.textContent="";
+  const tous=[...(PM.d.elus||[])];sel.forEach(e=>{if(!tous.some(x=>x.email===e.email))tous.push(e)});
+  tous.forEach(x=>{const lr=mk("label",{class:"chk"},E);const c=mk("input",{type:"checkbox",value:x.email},lr);c.checked=sel.some(e=>e.email===x.email);lr.append(" "+(x.nom||x.email)+(x.fonction?" · "+x.fonction:""));
+    if(q&&!(x.nom+" "+(x.fonction||"")).toLowerCase().includes(q))lr.hidden=true})}
+function pmOuvrir(c){PM.ed=c||null;const F=$("pmForm"),d=PM.d||{};F.hidden=false;$("pmAdd").hidden=true;$("pmFMsg").hidden=true;$("pmFDel").hidden=!c;$("pmFNouv").hidden=!!c;
+  $("pmVueListe").hidden=true;$("pmVueDet").hidden=true;
+  $("pmFT").textContent=c?"Modifier la permanence":"Nouvelle permanence";$("pmFEQ").value="";pmElusRendu(c?c.elus:[]);
+  $("pmFEQ").oninput=()=>pmElusRendu([...$("pmFE").querySelectorAll("input:checked")].map(i=>({email:i.value,nom:i.parentNode.textContent.trim()})));
+  const DL=$("pmLieux");DL.textContent="";[...new Set((d.creneaux||[]).map(x=>x.lieu).filter(Boolean))].forEach(l=>mk("option",{value:l},DL));
+  const last=(d.creneaux||[]).slice(-1)[0];
+  if(c){const a=new Date(c.debut),b=new Date(c.fin);$("pmFD").value=ymd(a);$("pmFH1").value=hhmm(a);$("pmFH2").value=hhmm(b);$("pmFL").value=c.lieu||"";$("pmFN").value=c.note||""}
+  else{const n=new Date();n.setDate(n.getDate()+1);$("pmFD").value=ymd(n);$("pmFH1").value=last?hhmm(new Date(last.debut)):"09:00";$("pmFH2").value=last?hhmm(new Date(last.fin)):"12:00";$("pmFL").value=last?last.lieu||"":"";$("pmFN").value="";$("pmFS").value="1";$("pmFR").value="0"}
+  window.scrollTo(0,0)}
+function pmFermer(){$("pmForm").hidden=true;PM.ed=null;if(location.hash.startsWith("#/perm"))pmRendu()}
+async function pmEnvoyer(form,fn,args,ok,apres){const M=$(form==="pmForm"?"pmFMsg":"pmRMsg");M.hidden=false;M.textContent="Enregistrement…";
+  document.querySelectorAll("#"+form+" button").forEach(b=>b.disabled=true);
+  try{if(!LIVE)throw new Error("Démonstration : rien n'est enregistré");await rpc(fn,args);toast(ok);if(apres)apres();form==="pmForm"?pmFermer():pmRFermer();await pmCharger()}
+  catch(e){M.textContent=e.code||errTxt(e)}
+  finally{document.querySelectorAll("#"+form+" button").forEach(b=>b.disabled=false)}}
+$("pmForm").onsubmit=ev=>{ev.preventDefault();const j=$("pmFD").value,a=new Date(j+"T"+$("pmFH1").value),b=new Date(j+"T"+$("pmFH2").value);
+  if(!j||isNaN(a)||isNaN(b)||b<=a){$("pmFMsg").hidden=false;$("pmFMsg").textContent="L'heure de fin doit être après l'heure de début.";return}
+  const n=PM.ed?1:+$("pmFS").value||1,elus=[...$("pmFE").querySelectorAll("input:checked")].map(i=>i.value);
+  pmEnvoyer("pmForm","portail_permanence_maj",{p_id:PM.ed?PM.ed.id:null,p_debut:a.toISOString(),p_fin:b.toISOString(),p_lieu:$("pmFL").value.trim(),p_note:$("pmFN").value.trim(),p_elus:elus,p_semaines:n,p_rdv_min:PM.ed?0:+$("pmFR").value||0},
+    PM.ed?"Permanence modifiée":n>1?n+" permanences ajoutées":"Permanence ajoutée")};
+$("pmFDel").onclick=()=>{const b=$("pmFDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Supprimer aussi ses rendez-vous ?";setTimeout(()=>{b.dataset.sure="";b.textContent="Supprimer"},4000);return}
+  b.dataset.sure="";b.textContent="Supprimer";pmEnvoyer("pmForm","portail_permanence_retirer",{p_id:PM.ed.id},"Permanence supprimée",()=>{location.hash="#/perm"})};
+$("pmFNon").onclick=pmFermer;$("pmAdd").onclick=()=>pmOuvrir(null);
+$("pmModif").onclick=()=>{const c=(PM.d.creneaux||[]).find(x=>x.id===PM.det);if(c)pmOuvrir(c)};
+$("pmPasse").onclick=()=>{PM.passe=!PM.passe;pmCharger()};
+/* Formulaire rendez-vous (gestionnaires + élus de la permanence) */
+function pmROuvrir(c,r){PM.red={c,r:r||null};const F=$("pmRForm");F.hidden=false;$("pmRdvAdd").hidden=true;$("pmRMsg").hidden=true;$("pmRDel").hidden=!r;
+  $("pmRT").textContent=r?"Rendez-vous":"Nouveau rendez-vous";
+  let a,b;if(r){a=new Date(r.debut);b=new Date(r.fin)}else{const l=(c.rdv||[]).slice(-1)[0];a=l?new Date(l.fin):new Date(c.debut);b=new Date(+a+(l?new Date(l.fin)-new Date(l.debut):30*6e4))}
+  $("pmRH1").value=hhmm(a);$("pmRH2").value=hhmm(b);$("pmRQ").value=r&&r.qui||"";$("pmRO").value=r&&r.objet||"";
+  F.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("pmRQ").focus(),300)}
+function pmRFermer(){$("pmRForm").hidden=true;const c=PM.red&&PM.red.c;PM.red=null;$("pmRdvAdd").hidden=!(c&&pmPeutRdv(c))}
+$("pmRForm").onsubmit=ev=>{ev.preventDefault();const {c,r}=PM.red,j=ymd(new Date(c.debut)),a=new Date(j+"T"+$("pmRH1").value),b=new Date(j+"T"+$("pmRH2").value);
+  if(isNaN(a)||isNaN(b)||b<=a){$("pmRMsg").hidden=false;$("pmRMsg").textContent="L'heure de fin doit être après l'heure de début.";return}
+  const qui=$("pmRQ").value.trim();
+  pmEnvoyer("pmRForm","portail_rdv_maj",{p_perm:c.id,p_id:r?r.id:null,p_debut:a.toISOString(),p_fin:b.toISOString(),p_qui:qui,p_objet:$("pmRO").value.trim(),p_suppr:false},
+    !r?"Rendez-vous ajouté":qui?"Rendez-vous enregistré":"Rendez-vous libéré")};
+$("pmRDel").onclick=()=>{const b=$("pmRDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Confirmer la suppression ?";setTimeout(()=>{b.dataset.sure="";b.textContent="Supprimer"},4000);return}
+  b.dataset.sure="";b.textContent="Supprimer";pmEnvoyer("pmRForm","portail_rdv_maj",{p_perm:PM.red.c.id,p_id:PM.red.r.id,p_debut:null,p_fin:null,p_qui:null,p_objet:null,p_suppr:true},"Rendez-vous supprimé")};
+$("pmRNon").onclick=pmRFermer;$("pmRdvAdd").onclick=()=>{const c=(PM.d.creneaux||[]).find(x=>x.id===PM.det);if(c)pmROuvrir(c,null)};
+/* Ajouter à mon agenda : fichier .ics que le téléphone propose d'ouvrir dans son agenda */
+const icsEsc=t=>String(t||"").replace(/\\/g,"\\\\").replace(/([,;])/g,"\\$1").replace(/\r?\n/g,"\\n");
+const icsUtc=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+function icsPli(l){const o=[];let s=l;while(s.length>73){o.push(s.slice(0,73));s=" "+s.slice(73)}o.push(s);return o.join("\r\n")}
+function pmIcs(liste,nom){
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Eluminati//Cepet//FR","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+  liste.forEach(c=>{const desc=["Élus de permanence : "+(pmNoms(c)||"à pourvoir")];if(c.note)desc.push(c.note);
+    (c.rdv||[]).forEach(r=>desc.push(hm(new Date(r.debut))+" – "+hm(new Date(r.fin))+" : "+(r.pris?(r.qui||"réservé")+(r.objet?" ("+r.objet+")":""):"libre")));
+    L.push("BEGIN:VEVENT","UID:permanence-"+c.id+"@eluminati","DTSTAMP:"+icsUtc(new Date()),"DTSTART:"+icsUtc(c.debut),"DTEND:"+icsUtc(c.fin),
+      "SUMMARY:"+icsEsc("Permanence d'élus"+(c.lieu?" – "+c.lieu:"")),c.lieu?"LOCATION:"+icsEsc(c.lieu):"","DESCRIPTION:"+icsEsc(desc.join("\n")),
+      "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Permanence d'élus","TRIGGER:-PT1H","END:VALARM","END:VEVENT")});
+  L.push("END:VCALENDAR");const txt=L.filter(Boolean).map(icsPli).join("\r\n");
+  // iPhone / iPad : Safari ouvre directement « Ajouter au calendrier » sur un lien data: ; ailleurs, fichier téléchargé à ouvrir
+  if(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){location.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(txt);return}
+  const u=URL.createObjectURL(new Blob([txt],{type:"text/calendar;charset=utf-8"})),a=mk("a",{href:u,download:nom},document.body);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
+  toast("Ouvrez le fichier pour l'ajouter à votre agenda")}
+$("pmIcs").onclick=()=>{const c=(PM.d.creneaux||[]).find(x=>x.id===PM.det);if(c)pmIcs([c],"permanence-"+ymd(new Date(c.debut))+".ics")};
+$("pmIcsTout").onclick=()=>{const l=(PM.d.creneaux||[]).filter(c=>c.moi&&+new Date(c.fin)>Date.now());if(l.length)pmIcs(l,"mes-permanences.ics")};
 
 /* FAQ */
 function renderFaq(){
@@ -1900,7 +2087,7 @@ function renderMembers(){
     const f=mk("input",{type:"text","aria-label":"Fonction de "+(m.nom||m.email),placeholder:"Fonction"},w);f.value=m.fonction||"";
     const l=mk("label",{class:"chk"},w);const cb=mk("input",{type:"checkbox"},l);cb.checked=!!m.admin;l.append(" Admin global");
     const rw=mk("div",{class:"mbRo"},w);const roles=new Set(m.roles||[]);
-    [["flyers","Admin Flyers"],["affichage","Admin Affichage"],["salle","Admin Salle des fêtes"]].forEach(([r,lib])=>{const lr=mk("label",{class:"chk"},rw);const c=mk("input",{type:"checkbox"},lr);c.checked=roles.has(r);c.disabled=!!m.admin;lr.append(" "+lib);
+    [["flyers","Admin Flyers"],["affichage","Admin Affichage"],["salle","Admin Salle des fêtes"],["permanences","Admin Permanences"]].forEach(([r,lib])=>{const lr=mk("label",{class:"chk"},rw);const c=mk("input",{type:"checkbox"},lr);c.checked=roles.has(r);c.disabled=!!m.admin;lr.append(" "+lib);
       c.onchange=async()=>{c.checked?roles.add(r):roles.delete(r);try{await rpc("portail_membre_roles",{p_email:m.email,p_roles:[...roles]})}catch(e){toast("Refusé : "+errTxt(e));loadMembers();return}m.roles=[...roles];toast("Enregistré")}});
     if(m.admin)mk("span",{class:"note",text:"(l'admin global a déjà tous les droits)"},rw);
     const gen=mk("button",{class:"btn mini",type:"button",text:m.a_code?"Nouveau code":"Générer un code"},w);
