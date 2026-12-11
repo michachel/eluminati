@@ -2,6 +2,10 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.15", date: "11 décembre 2026", titre: "Un journal pour les administrateurs", points: [
+    "Nouvelle tuile « Journal », réservée aux administrateurs : qui a fait quoi et quand, dans toute l'appli (permanences, élus et accès, salle des fêtes, campagnes de flyers, annuaire, affichage, réglages), avec un filtre par appli.",
+    "Les actions sur les permanences sont gardées un mois, le reste six mois."
+  ]},
   { v: "3.14", date: "11 décembre 2026", titre: "Prévenu quand vous êtes de permanence", points: [
     "Quand un administrateur vous inscrit sur une permanence, l'appli vous prévient à l'ouverture : « Vous êtes de permanence le samedi … », avec un bouton pour l'ajouter à votre agenda.",
     "La tuile Permanences porte une pastille « Nouveau » tant que vous n'avez pas vu cette affectation."

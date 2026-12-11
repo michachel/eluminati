@@ -896,3 +896,178 @@ language sql security definer set search_path = public as $$
   delete from portail_perm_journal where le < now() - interval '1 month' $$;
 revoke all on function public.portail_perm_purger() from public, anon, authenticated;
 -- (portail_permanences_lire et portail_perm_journal_lire appellent « perform portail_perm_purger(); » : voir migration eluminati_v313_effacement_1_mois)
+-- 3.15 : JOURNAL GLOBAL (demande Micha 11/12) : une tuile « Journal » pour les admins globaux, filtrable par appli.
+-- Qui ? portail_qui note l'élu appelant dans la transaction (set_config 'portail.qui'), les déclencheurs le relisent.
+-- Conservation : 1 mois pour les permanences (décision Micha), 6 mois pour le reste.
+alter table if exists public.portail_perm_journal rename to portail_journal;
+alter table public.portail_journal add column if not exists appli text not null default 'permanences';
+alter index if exists portail_perm_journal_le rename to portail_journal_le;
+drop function if exists public.portail_perm_journal_lire(text);
+
+create or replace function public.portail_qui(p_code text, p_mode text default 'normal') returns public.portail_membres
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres; v_ip text := portail_ip(); s public.portail_sessions;
+begin
+  if (select count(*) from portail_echecs where ip = v_ip and at > now() - interval '10 minutes') >= 20 then
+    raise exception 'Trop d''essais : réessayez dans 10 minutes' using errcode = 'P0001';
+  end if;
+  if coalesce(p_code, '') like 'S-%' then
+    select * into s from portail_sessions where jeton_hash = portail_jeton_hash(p_code);
+    if s.jeton_hash is not null and s.expire_le > now()
+       and exists (select 1 from portail_appareils a where a.id = s.appareil and a.revoque_le is null) then
+      select * into m from portail_membres where email = s.email;
+    elsif s.jeton_hash is not null then
+      raise exception 'SESSION_EXPIREE' using errcode = 'P0005';
+    end if;
+  else
+    select * into m from portail_membres where code_hash is not null and code_hash = portail_hash(p_code);
+    if m.email is not null and m.code_le < now() - interval '3 days' then
+      raise exception 'CODE_EXPIRE' using errcode = 'P0006';
+    end if;
+    if m.email is not null and p_mode = 'normal' then
+      raise exception 'PREMIERE_CONNEXION' using errcode = 'P0004';
+    end if;
+  end if;
+  if m.email is null then
+    insert into portail_echecs(ip) values (v_ip);
+    delete from portail_echecs where at < now() - interval '1 day';
+    return m;
+  end if;
+  perform set_config('portail.qui', m.email::text, true);  -- pour le journal (3.15)
+  update portail_membres set vu_le = now() where email = m.email and (vu_le is null or vu_le < now() - interval '1 hour');
+  return m;
+end $$;
+
+create or replace function public.portail_journal_ecrire(p_appli text, p_action text, p_detail text, p_samedi date default null) returns void
+language sql security definer set search_path = public as $$
+  insert into portail_journal(par, appli, samedi, action, detail)
+  values (nullif(current_setting('portail.qui', true), '')::citext, p_appli, p_samedi, p_action, coalesce(p_detail, '')) $$;
+revoke all on function public.portail_journal_ecrire(text, text, text, date) from public, anon, authenticated;
+
+create or replace function public.portail_perm_log(p_par citext, p_debut timestamptz, p_action text, p_detail text) returns void
+language sql security definer set search_path = public as $$
+  insert into portail_journal(par, appli, samedi, action, detail) values (p_par, 'permanences', (p_debut at time zone 'Europe/Paris')::date, p_action, coalesce(p_detail, '')) $$;
+
+create or replace function public.portail_perm_purger() returns void
+language sql security definer set search_path = public as $$
+  delete from portail_permanences where fin < now() - interval '1 month';
+  delete from portail_journal where (appli = 'permanences' and le < now() - interval '1 month') or le < now() - interval '6 months' $$;
+
+-- Élus : fiche, rôles, admin, code, identifiant Nextcloud
+create or replace function public.portail_j_membres() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare d text[] := '{}'; n text;
+begin
+  if tg_op = 'INSERT' then perform portail_journal_ecrire('elus', 'Élu ajouté', concat_ws(' · ', nullif(new.nom, ''), new.email::text, nullif(new.fonction, ''))); return new; end if;
+  if tg_op = 'DELETE' then perform portail_journal_ecrire('elus', 'Élu retiré', concat_ws(' · ', nullif(old.nom, ''), old.email::text)); return old; end if;
+  n := coalesce(nullif(new.nom, ''), new.email::text);
+  if new.nom is distinct from old.nom then d := d || ('nom : ' || coalesce(old.nom, '') || ' → ' || coalesce(new.nom, '')); end if;
+  if new.fonction is distinct from old.fonction then d := d || ('fonction : ' || coalesce(nullif(old.fonction, ''), '—') || ' → ' || coalesce(nullif(new.fonction, ''), '—')); end if;
+  if new.admin is distinct from old.admin then d := d || case when new.admin then 'devient administrateur' else 'n''est plus administrateur' end; end if;
+  if new.roles is distinct from old.roles then d := d || ('rôles : ' || coalesce(nullif(array_to_string(old.roles, ', '), ''), 'aucun') || ' → ' || coalesce(nullif(array_to_string(new.roles, ', '), ''), 'aucun')); end if;
+  if new.nc_uid is distinct from old.nc_uid then d := d || ('identifiant Nextcloud : ' || coalesce(old.nc_uid, '—') || ' → ' || coalesce(new.nc_uid, '—')); end if;
+  if array_length(d, 1) > 0 then perform portail_journal_ecrire('elus', 'Fiche modifiée', n || ' · ' || array_to_string(d, ' · ')); end if;
+  if new.code_hash is distinct from old.code_hash and new.code_hash is not null then perform portail_journal_ecrire('elus', 'Code de première connexion généré', n); end if;
+  return new;
+end $$;
+drop trigger if exists portail_j_membres on public.portail_membres;
+create trigger portail_j_membres after insert or update or delete on public.portail_membres for each row execute function public.portail_j_membres();
+
+-- Appareils : nouveau téléphone relié, appareil retiré
+create or replace function public.portail_j_appareils() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n text;
+begin
+  select coalesce(nullif(nom, ''), email::text) into n from portail_membres where email = new.email;
+  if tg_op = 'INSERT' then
+    insert into portail_journal(par, appli, action, detail) values (coalesce(nullif(current_setting('portail.qui', true), '')::citext, new.email), 'elus', 'Nouvel appareil reconnu', concat_ws(' · ', n, nullif(new.nom, '')));
+  elsif new.revoque_le is not null and old.revoque_le is null then
+    insert into portail_journal(par, appli, action, detail) values (coalesce(nullif(current_setting('portail.qui', true), '')::citext, new.email), 'elus', 'Appareil retiré', concat_ws(' · ', n, nullif(new.nom, '')));
+  end if;
+  return new;
+end $$;
+drop trigger if exists portail_j_appareils on public.portail_appareils;
+create trigger portail_j_appareils after insert or update of revoque_le on public.portail_appareils for each row execute function public.portail_j_appareils();
+
+-- Réglages (liens, agendas, panneaux d'affichage…) : rubriques changées
+create or replace function public.portail_j_config() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare k text;
+begin
+  select string_agg(key, ', ' order by key) into k from (
+    select key from jsonb_each(coalesce(new.data, '{}')) n where n.value is distinct from (old.data -> n.key)
+    union select key from jsonb_each(coalesce(old.data, '{}')) o where not (coalesce(new.data, '{}') ? o.key)) x;
+  if k is not null then perform portail_journal_ecrire(case when k = 'affichage' then 'affichage' else 'reglages' end, 'Réglages modifiés', 'rubriques : ' || k); end if;
+  return new;
+end $$;
+drop trigger if exists portail_j_config on public.portail_config;
+create trigger portail_j_config after update on public.portail_config for each row execute function public.portail_j_config();
+
+-- Annuaire et photos
+create or replace function public.portail_j_annuaire() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform portail_journal_ecrire('annuaire', 'Annuaire importé', coalesce(jsonb_array_length(new.data -> 'sections'), 0) || ' rubriques');
+  return new;
+end $$;
+drop trigger if exists portail_j_annuaire on public.portail_annuaire;
+create trigger portail_j_annuaire after insert or update on public.portail_annuaire for each row execute function public.portail_j_annuaire();
+
+create or replace function public.portail_j_photos() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then perform portail_journal_ecrire('annuaire', 'Photo retirée', old.cle); return old; end if;
+  perform portail_journal_ecrire('annuaire', case when tg_op = 'INSERT' then 'Photo ajoutée' else 'Photo changée' end, new.cle);
+  return new;
+end $$;
+drop trigger if exists portail_j_photos on public.portail_photos;
+create trigger portail_j_photos after insert or update or delete on public.portail_photos for each row execute function public.portail_j_photos();
+
+-- Flyers : campagnes créées, archivées, supprimées (pas chaque rue cochée)
+create or replace function public.portail_j_kv() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then
+    if old.parent = 'campaigns' then perform portail_journal_ecrire('flyers', 'Campagne supprimée', coalesce(old.data ->> 'name', old.path)); end if;
+    return old;
+  end if;
+  if new.parent <> 'campaigns' then return new; end if;
+  if tg_op = 'INSERT' then perform portail_journal_ecrire('flyers', 'Campagne créée', coalesce(new.data ->> 'name', new.path));
+  elsif coalesce((new.data ->> 'archived')::boolean, false) <> coalesce((old.data ->> 'archived')::boolean, false) then
+    perform portail_journal_ecrire('flyers', case when coalesce((new.data ->> 'archived')::boolean, false) then 'Campagne archivée' else 'Campagne réactivée' end, coalesce(new.data ->> 'name', new.path));
+  elsif (new.data ->> 'name') is distinct from (old.data ->> 'name') then
+    perform portail_journal_ecrire('flyers', 'Campagne renommée', coalesce(old.data ->> 'name', '') || ' → ' || coalesce(new.data ->> 'name', ''));
+  end if;
+  return new;
+end $$;
+do $$ begin
+  if to_regclass('public.kv') is not null then
+    execute 'drop trigger if exists portail_j_kv on public.kv';
+    execute 'create trigger portail_j_kv after insert or update or delete on public.kv for each row execute function public.portail_j_kv()';
+  end if;
+end $$;
+
+-- Salle des fêtes : la réservation passe par Nextcloud ; l'appli note ensuite l'action (admin ou rôle « salle » seulement)
+create or replace function public.portail_journal_noter(p_code text, p_appli text, p_action text, p_detail text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_qui(p_code);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if p_appli <> 'salle' then raise exception 'Appli inconnue'; end if;
+  if not (me.admin or 'salle' = any(me.roles)) then raise exception 'Réservé aux administrateurs' using errcode = 'P0003'; end if;
+  perform portail_journal_ecrire('salle', left(coalesce(p_action, ''), 80), left(coalesce(p_detail, ''), 300));
+  return 'ok';
+end $$;
+
+-- Lecture : admins globaux, 500 dernières lignes, filtre facultatif par appli
+create or replace function public.portail_journal_lire(p_code text, p_appli text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  perform portail_perm_purger();
+  return coalesce((select jsonb_agg(jsonb_build_object('le', j.le, 'appli', j.appli, 'par', coalesce(nullif(m.nom, ''), j.par::text, 'système'), 'samedi', j.samedi, 'action', j.action, 'detail', j.detail) order by j.le desc, j.id desc)
+    from (select * from portail_journal where p_appli is null or appli = p_appli order by le desc, id desc limit 500) j left join portail_membres m on m.email = j.par), '[]'::jsonb);
+end $$;
+revoke all on function public.portail_journal_lire(text, text), public.portail_journal_noter(text, text, text, text) from public;
+grant execute on function public.portail_journal_lire(text, text), public.portail_journal_noter(text, text, text, text) to anon, authenticated;

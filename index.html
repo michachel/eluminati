@@ -330,8 +330,9 @@ body.live .demo{display:none}
 .pmGrid .pmRc{font-size:.72rem;line-height:1.25;overflow-wrap:anywhere}.pmGrid .pmRc.libre{color:#16795a;font-weight:700}.pmGrid button[aria-pressed=true] .pmRc{color:#fff}
 .pmGrid button:not(.ok):not(.sam){background:color-mix(in srgb,var(--muted) 6%,transparent)}
 .pmLeg{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:8px 0 0}.pmLeg i{display:inline-block;width:12px;height:12px;border-radius:3px}.pmLeg i.o{background:#ea8a0c}.pmLeg i.v{background:#16795a}
-.pmJ summary{cursor:pointer}.pmJ #pmJL{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:420px;overflow:auto}
-.pmJ .l{border-left:3px solid var(--line);padding-left:8px;font-size:.85rem;display:flex;flex-direction:column;gap:1px}.pmJ .l b{font-size:.88rem}
+.jnJ{margin:8px 2px 0;font-size:.95rem}.jnJ::first-letter{text-transform:uppercase}
+.jnL{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-left:4px solid var(--jc,var(--line))}.jnL b{font-size:.92rem}.jnL .d{font-size:.88rem;overflow-wrap:anywhere}
+.jnL .t{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:.78rem;color:var(--muted)}.jnL .t i{font-style:normal;font-weight:700;color:var(--jc)}
 .pmBtns{display:flex;flex-wrap:wrap;gap:8px}
 .pmR{display:flex;flex-direction:row;gap:12px;align-items:center;padding:10px 12px}.pmR .h{font-weight:700;min-width:104px}.pmR .q{display:flex;flex-direction:column;min-width:0;flex:1}
 .pmR.libre .q b{color:#16795a}.pmR.edit{cursor:pointer}
@@ -601,6 +602,13 @@ body.live .demo{display:none}
       </div>
     </section>
 
+    <!-- JOURNAL (admins globaux) -->
+    <section class="view" id="v-journal" hidden>
+      <div class="seg" id="jnSeg" role="group" aria-label="Filtrer par appli"></div>
+      <p class="note">Qui a fait quoi, et quand. Visible des seuls administrateurs. Les actions sur les permanences sont gardées un mois, le reste six mois.</p>
+      <div id="jnL" class="view" style="gap:8px"></div>
+    </section>
+
     <!-- PERMANENCES D'ÉLUS -->
     <section class="view" id="v-perm" hidden>
       <div id="pmVueListe" class="view" style="gap:12px">
@@ -615,7 +623,7 @@ body.live .demo{display:none}
         <button class="btn" id="pmIcsTout" type="button" hidden>Ajouter toutes mes permanences à mon agenda</button>
         <div id="pmListe" class="view" style="gap:8px"></div>
         <button class="btn mini" id="pmPasse" type="button">Voir aussi celles du mois écoulé</button>
-        <details class="card pmJ" id="pmJ" hidden><summary><b>Journal des modifications</b> <small class="note">(administrateurs)</small></summary><div id="pmJL"></div></details>
+        <a class="btn mini" id="pmJ" href="#/journal/permanences" hidden>Journal des modifications (administrateurs)</a>
       </div>
       <div id="pmVueDet" class="view" style="gap:12px" hidden>
         <div class="card" id="pmDet"></div>
@@ -983,6 +991,7 @@ const I={
  appli:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3M9 7h6M9 10.5h6M9 14h3"/>',
  ecran:'<rect x="2.5" y="4" width="19" height="11" rx="1.5"/><path d="M6 8h.01M9 8h.01M12 8h.01M15 8h.01M18 8h.01M6 11h.01M9 11h.01M12 11h.01M12 15v6M8 21h8"/>',
  crayon:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+ journal:'<path d="M5 3h11l3 3v15H5z"/><path d="M9 9h6M9 13h6M9 17h4"/><circle cx="17.5" cy="17.5" r="3.5" fill="none"/><path d="M17.5 16v1.6l1 .8"/>',
  perm:'<circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5 1.2 0 2.3.3 3.3.8"/><circle cx="17.5" cy="16.5" r="4.5"/><path d="M17.5 14.3v2.4l1.6 1"/>',
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
@@ -1005,6 +1014,7 @@ function tiles(){
   if(ncActif()&&(D.affichage||{}).fichier)t.splice(5,0,{id:"affichage",title:"Affichage sur Cépet",desc:NC.lie?"Panneaux et affiches":"Relier Nextcloud d'abord",ic:I.affiche,c:"#0b7285",nc:1,need:1});
   if(ncActif())t.splice(5,0,{id:"deck",title:"Mes objectifs",desc:NC.lie?"Mes cartes Deck":"Relier Nextcloud d'abord",ic:I.deck,c:"#b5446e",nc:1});
   if(LIVE&&isAdmin())t.push({id:"users",title:"Élus",desc:"Accès et codes (admin)",ic:I.users,c:"#8a3b5c"});
+  if(isAdmin())t.push({id:"journal",title:"Journal",desc:"Qui a fait quoi (admin)",ic:I.journal,c:"#475467"});
   // une tuile par agenda réglé (sauf congés/agents, outil à venir) ; la salle des fêtes garde son icône
   D.cals.map((c,i)=>[c,i]).filter(([c])=>(c.url||!LIVE)&&!/cong|agent/i.test(c.name||"")).forEach(([c,i],k)=>{const salle=/salle/i.test(c.name||"");
     t.splice(1+k,0,{id:"agenda/"+i,title:c.name||"Agenda",desc:salle?"Réservations":"Agenda",ic:salle?I.hall:I.cal,c:salle?"#7a4fb5":"#0f7a8a",nc:1})});
@@ -1057,7 +1067,7 @@ function ordreBarre(){const B=$("ordreBar");if(!B)return;B.textContent="";
   const rz=mk("button",{type:"button",class:"btn mini",text:"Ordre par défaut"},B);rz.onclick=()=>{LS.set(".ordre",null);tiles();toast("Ordre par défaut remis")}}
 
 /* ---------- Vues ---------- */
-const VIEWS=["first","evt","outil","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","annuaire","perm","faq","sig","link","set"];
+const VIEWS=["first","evt","outil","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","annuaire","perm","journal","faq","sig","link","set"];
 function show(v,title){VIEWS.forEach(n=>$("v-"+n).hidden=n!==v);$("back").hidden=v==="home";$("hlogo").hidden=v!=="home";$("gear").hidden=v==="set";
   $("htitle").textContent=title||"Élu'minati";$("hsub").textContent="Les élus de Cépet";window.scrollTo(0,0)}
 
@@ -1084,6 +1094,7 @@ function route(){
   else if(v==="cloud"){show("cloud","Nextcloud");ncRender();ncRelire();$("cloudGo").href=D.cloud.url;$("cloudHost").textContent=D.cloud.url.replace(/^https?:\/\//,"")}
   else if(v==="agenda"){const i=Math.min(+p[1]||0,D.cals.length-1);show("agenda",D.cals[i]?.name||"Agendas");renderCal(i)}
   else if(v==="annuaire"){show("annuaire","Annuaire");renderAnn();annLoad().then(()=>{if(location.hash.startsWith("#/annuaire"))renderAnn()})}
+  else if(v==="journal"&&isAdmin()){show("journal","Journal");JN.f=p[1]||"";renderJournal()}
   else if(v==="perm"){show("perm","Permanences d'élus");PM.det=p[1]||null;$("pmForm").hidden=true;PM.ed=null;pmRFermer();pmRendu();pmCharger()}
   else if(v==="faq"){if(ncActif()&&(D.aides||{}).dossier&&NC.lie){location.replace("#/aides");return}show("faq","FAQ");$("faqNc").hidden=!(ncActif()&&(D.aides||{}).dossier&&!NC.lie);renderFaq()}
   else if(v==="sig"){show("sig","Signature mail");sigInit()}
@@ -1170,7 +1181,10 @@ async function cgEnvoyer(op,extra){const M=$("cgFMsg");M.hidden=false;M.textCont
   document.querySelectorAll("#cgForm button").forEach(b=>b.disabled=true);
   try{const r=await relais(Object.assign({action:"resa",op,i:CG.i},extra));let d={};try{d=await r.json()}catch(e){}
     if(!r.ok||d.erreur)throw new Error(d.erreur==="NON_LIE"?"Reliez d'abord votre Nextcloud":d.erreur||"Erreur "+r.status);
-    toast(op==="creer"?"Réservation ajoutée":op==="supprimer"?"Réservation supprimée":"Réservation modifiée");cgFermer();await renderCal(CG.i)}
+    toast(op==="creer"?"Réservation ajoutée":op==="supprimer"?"Réservation supprimée":"Réservation modifiée");
+    {const t=op==="supprimer"?(CGE&&CGE.titre):extra.titre,q=op==="supprimer"?(CGE?cgQuand(CGE):""):(extra.jour?extra.debut:new Date(extra.debut).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}));
+      rpc("portail_journal_noter",{p_appli:"salle",p_action:op==="creer"?"Réservation ajoutée":op==="supprimer"?"Réservation supprimée":"Réservation modifiée",p_detail:[t,q].filter(Boolean).join(" · ")}).catch(()=>{})}
+    cgFermer();await renderCal(CG.i)}
   catch(e){M.textContent=e.message}
   finally{document.querySelectorAll("#cgForm button").forEach(b=>b.disabled=false)}}
 $("cgForm").onsubmit=ev=>{ev.preventDefault();const j=$("cgFJour").checked,d1=$("cgFD1").value,d2=$("cgFD2").value||d1;
@@ -1338,7 +1352,6 @@ $("pmComp").onclick=()=>{const deja=[...$("pmFE").querySelectorAll("input:checke
   const t=pmTirer(2-deja.length,deja);if(!t.length){toast("Plus personne à tirer parmi le maire et les adjoints");return}pmCocher([...deja,...t])};
 $("pmFNon").onclick=pmFermer;$("pmAdd").onclick=()=>pmOuvrir(null,PM.jour);
 $("pmModif").onclick=()=>{const c=(PM.d.creneaux||[]).find(x=>x.id===PM.det);if(c)pmOuvrir(c)};
-/* Journal (admins globaux) : chargé à l'ouverture du volet */
 /* Prévenir l'élu affecté : à l'ouverture, fenêtre « Vous êtes de permanence » pour chaque nouvelle affectation, + pastille sur la tuile */
 function pmNouvelles(){const d=(PM&&PM.d)||LS.get(".perm");if(!d||!d.creneaux)return [];const vus=new Set(LS.get(".pmVus")||[]),now=Date.now();
   return d.creneaux.filter(c=>c.moi&&+new Date(c.fin)>now&&!vus.has(c.id+"|"+c.debut))}
@@ -1358,12 +1371,6 @@ async function pmVeille(){
   const ok=mk("button",{class:"btn",type:"button",text:"Compris"},B);ok.onclick=fermer;
   const vo=mk("button",{class:"btn",type:"button",text:"Voir"},B);vo.onclick=()=>{fermer();location.hash="#/perm/"+nv[0].id};
   ov.onclick=e=>{if(e.target===ov)fermer()};setTimeout(()=>ok.focus(),50)}
-$("pmJ").ontoggle=async()=>{if(!$("pmJ").open)return;const L=$("pmJL");L.textContent="Chargement…";
-  try{const j=LIVE?await rpc("portail_perm_journal_lire"):[{le:new Date().toISOString(),par:"Démo",samedi:ymd(new Date()),action:"Permanence créée",detail:"élus : Bruno G."}];L.textContent="";
-    if(!j.length){mk("p",{class:"note",text:"Aucune modification pour l'instant."},L);return}
-    j.forEach(x=>{const d=mk("div",{class:"l"},L);mk("span",{class:"note",text:new Date(x.le).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" · "+x.par},d);
-      mk("b",{text:x.action+(x.samedi?" · samedi "+new Date(x.samedi+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long"}):"")},d);if(x.detail)mk("span",{text:x.detail},d)})}
-  catch(e){L.textContent="Journal illisible : "+errTxt(e)}};
 $("pmPasse").onclick=()=>{PM.passe=!PM.passe;pmCharger()};
 /* Formulaire rendez-vous (gestionnaires + élus de la permanence) */
 function pmROuvrir(c,r){PM.red={c,r:r||null};const F=$("pmRForm");F.hidden=false;$("pmRdvAdd").hidden=true;$("pmRMsg").hidden=true;$("pmRDel").hidden=!r;
@@ -1398,6 +1405,21 @@ function pmIcs(liste,nom){
   toast("Ouvrez le fichier pour l'ajouter à votre agenda")}
 $("pmIcs").onclick=()=>{const c=(PM.d.creneaux||[]).find(x=>x.id===PM.det);if(c)pmIcs([c],"permanence-"+ymd(new Date(c.debut))+".ics")};
 $("pmIcsTout").onclick=()=>{const l=(PM.d.creneaux||[]).filter(c=>c.moi&&+new Date(c.fin)>Date.now());if(l.length)pmIcs(l,"mes-permanences.ics")};
+
+/* ---------- Journal global (3.15, admins globaux) ---------- */
+const JN={f:"",d:null};
+const JN_APPS={permanences:["Permanences","#9a5b13"],elus:["Élus","#8a3b5c"],salle:["Salle des fêtes","#7a4fb5"],flyers:["Flyers","#16795a"],annuaire:["Annuaire","#2f6f4e"],affichage:["Affichage","#0b7285"],reglages:["Réglages","#5e6b63"]};
+async function renderJournal(){
+  const S=$("jnSeg");S.textContent="";[["","Tout"],...Object.entries(JN_APPS).map(([k,v])=>[k,v[0]])].forEach(([k,t])=>{const b=mk("button",{type:"button",text:t,"aria-pressed":String(JN.f===k)},S);b.onclick=()=>{location.replace("#/journal"+(k?"/"+k:""))}});
+  const L=$("jnL");if(!JN.d)L.textContent="Chargement…";
+  try{JN.d=LIVE?await rpc("portail_journal_lire",{p_appli:null}):[{le:new Date().toISOString(),appli:"permanences",par:"Démo",samedi:ymd(new Date()),action:"Permanence créée",detail:"élus : Bruno G."},{le:new Date(Date.now()-36e5).toISOString(),appli:"elus",par:"Démo",action:"Fiche modifiée",detail:"Bruno G. · rôles : aucun → permanences"}]}
+  catch(e){L.textContent="Journal illisible : "+errTxt(e);return}
+  if(!location.hash.startsWith("#/journal"))return;L.textContent="";
+  const l=JN.d.filter(x=>!JN.f||x.appli===JN.f);if(!l.length){mk("p",{class:"note",text:"Rien pour l'instant."},L);return}
+  let jour="";l.forEach(x=>{const d=new Date(x.le),j=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});if(j!==jour){jour=j;mk("h3",{class:"jnJ",text:j},L)}
+    const a=JN_APPS[x.appli]||[x.appli,"#5e6b63"];const c=mk("div",{class:"card jnL"},L);c.style.setProperty("--jc",a[1]);
+    const t=mk("div",{class:"t"},c);mk("span",{text:hm(d)},t);mk("i",{text:a[0]},t);mk("span",{text:"· "+(x.par||"système")},t);
+    mk("b",{text:x.action+(x.samedi?" · samedi "+new Date(x.samedi+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long"}):"")},c);if(x.detail)mk("span",{class:"d",text:x.detail},c)})}
 
 /* FAQ */
 function renderFaq(){

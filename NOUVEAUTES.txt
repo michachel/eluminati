@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.15.0 — 11 décembre 2026
+- Journal global (choix Micha : une tuile globale plutôt qu'un journal par tuile) : portail_perm_journal renommée portail_journal (+ colonne appli). portail_qui note l'appelant (set_config 'portail.qui', local à la transaction) ; déclencheurs : portail_membres (ajout, retrait, nom/fonction/admin/rôles/uid Nextcloud, code généré), portail_appareils (reconnu, retiré), portail_config (rubriques changées ; affichage à part), portail_annuaire, portail_photos, kv campagnes flyers (créée, archivée, réactivée, renommée, supprimée). Salle des fêtes : l'appli note l'action après succès (portail_journal_noter, admin ou rôle salle). Lecture portail_journal_lire (admins globaux, 500 lignes). Conservation : permanences 1 mois, reste 6 mois. Tuile « Journal » (admins) avec filtre ; lien depuis Permanences. Migration eluminati_v315_journal_global.
+
 3.14.0 — 11 décembre 2026
 - Permanences (proposition validée par Micha) : à l'accueil, relecture discrète (au plus toutes les 2 min) puis fenêtre « Vous êtes de permanence » pour chaque affectation à venir pas encore vue (clé id|début dans localStorage « .pmVus » : un changement de date re-prévient) ; boutons Ajouter à mon agenda / Compris / Voir ; pastille « Nouveau » sur la tuile. Ouvrir la fiche marque vu. Enchaîné après « Quoi de neuf ».
 
