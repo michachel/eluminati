@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.12.0 — 11 décembre 2026
+- Permanences (demandes Micha) : calendrier du mois (grille cgGrid) ; samedis à venir en orange tant qu'aucune permanence avec élu n'est validée, vert ensuite avec les prénoms ; toucher un jour filtre la liste, et sur un jour libre l'admin a « + Permanence le samedi … ». Horaires fixes 9 h-12 h et lieu « Mairie » (champs retirés du formulaire). Découpage automatique en rendez-vous retiré : un rendez-vous = heure + durée (10 min à 2 h). Tirage au sort : « Duo au hasard » (fonction contenant maire/adjoint, hors conseillers) parmi ceux qui ont le moins de permanences à venir, « Compléter au hasard » jusqu'à deux élus.
+
 3.11.0 — 11 décembre 2026
 - Permanences d'élus (demande de Bruno, précisée par Micha) : tuile « Permanences ». Permanence = jour, horaires, lieu, élus de permanence (citext[], vide = « À pourvoir ») ; rendez-vous dedans (portail_perm_rdv : qui/objet, qui vide = libre), découpage auto à la création (15 à 60 min) et répétition hebdomadaire (heure de Paris). Fonctions portail_permanences_lire, portail_permanence_maj, portail_permanence_retirer, portail_rdv_maj. DÉCISION Micha : seuls l'admin global et le rôle « permanences » (case « Admin Permanences » dans la tuile Élus) modifient ; tous les autres élus voient tout en lecture seule. « Ajouter à mon agenda » : fichier .ics (lien data: sur iPhone, téléchargement ailleurs), rappel 1 h avant ; « Ajouter toutes mes permanences » dans le filtre « Les miennes ». Filtres Toutes / RDV libres / Les miennes. Cache local « .perm ».
 

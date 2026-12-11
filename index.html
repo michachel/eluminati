@@ -321,6 +321,11 @@ body.live .demo{display:none}
 .pmEv.passe{opacity:.55}.pmEv .cgT{flex:1}
 .pmCh{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.pmCh i{font-style:normal;font-size:.75rem;padding:2px 7px;border-radius:999px;border:1px solid var(--line)}
 .pmCh i.libre{border-color:#16795a;color:#16795a;font-weight:700}.pmCh i.pris{background:color-mix(in srgb,var(--muted) 14%,transparent);color:var(--muted)}
+.pmGrid button.sam{background:color-mix(in srgb,#ea8a0c 22%,transparent);color:#9a4a05;font-weight:700}
+.pmGrid button.ok{background:color-mix(in srgb,#16795a 16%,transparent);font-weight:700}
+.pmGrid .pmPt{display:block;margin:0 auto;font-style:normal;font-size:.6rem;font-weight:700;line-height:1.2;padding:1px 3px;border-radius:4px;background:#16795a;color:#fff;max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmGrid button.sam .pmPt{background:#ea8a0c}
+.pmLeg{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:8px 0 0}.pmLeg i{display:inline-block;width:12px;height:12px;border-radius:3px}.pmLeg i.o{background:#ea8a0c}.pmLeg i.v{background:#16795a}
 .pmBtns{display:flex;flex-wrap:wrap;gap:8px}
 .pmR{display:flex;flex-direction:row;gap:12px;align-items:center;padding:10px 12px}.pmR .h{font-weight:700;min-width:104px}.pmR .q{display:flex;flex-direction:column;min-width:0;flex:1}
 .pmR.libre .q b{color:#16795a}.pmR.edit{cursor:pointer}
@@ -591,8 +596,14 @@ body.live .demo{display:none}
     <!-- PERMANENCES D'ÉLUS -->
     <section class="view" id="v-perm" hidden>
       <div id="pmVueListe" class="view" style="gap:12px">
-        <div class="seg" id="pmSeg" role="group" aria-label="Filtrer les permanences"></div>
+        <div class="card cgCard">
+          <div class="cgHead"><button class="iconbtn cgNav" id="pmPrev" type="button" aria-label="Mois précédent">‹</button><b id="pmMoisT"></b><button class="iconbtn cgNav" id="pmNext" type="button" aria-label="Mois suivant">›</button></div>
+          <div class="cgGrid pmGrid" id="pmGrid"></div>
+          <p class="note pmLeg"><i class="o"></i> Samedi sans permanence validée <i class="v"></i> Permanence avec élu</p>
+        </div>
         <button class="btn primary cgAdd" id="pmAdd" type="button" hidden>+ Nouvelle permanence</button>
+        <div class="seg" id="pmSeg" role="group" aria-label="Filtrer les permanences"></div>
+        <h3 class="cgTitre" id="pmListeT"></h3>
         <button class="btn" id="pmIcsTout" type="button" hidden>Ajouter toutes mes permanences à mon agenda</button>
         <div id="pmListe" class="view" style="gap:8px"></div>
         <button class="btn mini" id="pmPasse" type="button">Voir aussi les permanences passées</button>
@@ -605,7 +616,7 @@ body.live .demo{display:none}
         <button class="btn cgAdd" id="pmRdvAdd" type="button" hidden>+ Ajouter un rendez-vous</button>
         <form class="card cgForm" id="pmRForm" hidden>
           <h3 id="pmRT">Rendez-vous</h3>
-          <div class="cgL"><label class="f">De<input type="time" id="pmRH1" required></label><label class="f">À<input type="time" id="pmRH2" required></label></div>
+          <div class="cgL"><label class="f">Heure<input type="time" id="pmRH1" required></label><label class="f">Durée<select id="pmRDur"><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select></label></div>
           <label class="f">Personne reçue (vide = libre)<input type="text" id="pmRQ" maxlength="120" placeholder="Ex. M. Dupont"></label>
           <label class="f">Objet (facultatif)<input type="text" id="pmRO" maxlength="300" placeholder="Ex. permis de construire"></label>
           <p class="note" id="pmRMsg" hidden></p>
@@ -615,14 +626,12 @@ body.live .demo{display:none}
       <p class="note" id="pmInfo" hidden></p>
       <form class="card cgForm" id="pmForm" hidden>
         <h3 id="pmFT">Nouvelle permanence</h3>
-        <label class="f">Jour<input type="date" id="pmFD" required></label>
-        <div class="cgL"><label class="f">De<input type="time" id="pmFH1" value="09:00" required></label><label class="f">À<input type="time" id="pmFH2" value="12:00" required></label></div>
-        <label class="f">Lieu<input type="text" id="pmFL" maxlength="120" list="pmLieux" placeholder="Ex. Mairie, bureau des adjoints"></label><datalist id="pmLieux"></datalist>
+        <label class="f">Samedi<input type="date" id="pmFD" required></label>
+        <p class="note">Le samedi de 9 h à 12 h, à la mairie.</p>
         <label class="f">Note (facultatif)<input type="text" id="pmFN" maxlength="300" placeholder="Ex. sur rendez-vous à l'accueil"></label>
-        <div class="f pmF"><span>Élus de permanence (aucun = à pourvoir)</span><input type="search" id="pmFEQ" placeholder="Rechercher un élu" aria-label="Rechercher un élu"><div id="pmFE" class="pmElus"></div></div>
+        <div class="f pmF"><span>Élus de permanence (aucun = à pourvoir)</span><div class="pmBtns"><button class="btn mini" type="button" id="pmDuo">🎲 Duo au hasard (maire et adjoints)</button><button class="btn mini" type="button" id="pmComp">🎲 Compléter au hasard</button></div>
+          <input type="search" id="pmFEQ" placeholder="Rechercher un élu" aria-label="Rechercher un élu"><div id="pmFE" class="pmElus"></div></div>
         <div id="pmFNouv">
-          <label class="f">Rendez-vous
-            <select id="pmFR"><option value="0">Pas de rendez-vous pour l'instant</option><option value="15">Découper en rendez-vous de 15 min</option><option value="20">Découper en rendez-vous de 20 min</option><option value="30">Découper en rendez-vous de 30 min</option><option value="45">Découper en rendez-vous de 45 min</option><option value="60">Découper en rendez-vous de 1 h</option></select></label>
           <label class="f">Répéter chaque semaine
             <select id="pmFS"><option value="1">Non, une seule fois</option><option value="2">Pendant 2 semaines</option><option value="4">Pendant 4 semaines</option><option value="8">Pendant 8 semaines</option><option value="13">Pendant 3 mois</option><option value="26">Pendant 6 mois</option><option value="52">Pendant 1 an</option></select></label>
         </div>
@@ -1187,14 +1196,15 @@ async function renderCal(i){
 
 /* ---------- Permanences d'élus (v3.11) ----------
    Une permanence = jour, horaires, lieu, élus de permanence ; dedans, des rendez-vous libres ou réservés.
-   Admin global ou « Admin Permanences » : modifient tout. Les autres élus voient tout, en lecture seule. */
-var PM={d:null,filtre:"tout",passe:false,err:"",ed:null,det:null,red:null};
+   Gestionnaires (admin global ou « Admin Permanences ») : tout. Élus de la permanence : ses rendez-vous. */
+var PM={d:null,filtre:"tout",passe:false,err:"",ed:null,det:null,red:null,mois:null,jour:null};
+const PM_H1="09:00",PM_H2="12:00",PM_LIEU="Mairie"; // décision Micha : toujours le samedi 9 h-12 h, à la mairie
 function pmDemo(){const r=[],b=new Date();b.setHours(0,0,0,0);b.setDate(b.getDate()+((6-b.getDay()+7)%7||7));
   const noms=[["Jean-Marc R."],[],[D.profile.name],["Bruno G.","Julien V."],[]];
   noms.forEach((n,k)=>{const d=new Date(b);d.setDate(d.getDate()+7*k);d.setHours(9);const f=new Date(d);f.setHours(12);
     const rdv=[0,1,2].map(h=>{const x=new Date(d);x.setHours(9+h);const y=new Date(x);y.setHours(10+h);return {id:"r"+k+h,debut:x.toISOString(),fin:y.toISOString(),pris:(h+k)%2===0,qui:(h+k)%2===0?"M. Dupont":null,objet:""}});
     r.push({id:"demo"+k,debut:d.toISOString(),fin:f.toISOString(),lieu:"Mairie",note:"",moi:k===2,elus:n.map(x=>({email:x,nom:x})),rdv})});
-  return {gerer:true,creneaux:r,elus:[{email:"Bruno G.",nom:"Bruno G."},{email:"Julien V.",nom:"Julien V."},{email:"Jean-Marc R.",nom:"Jean-Marc R."}]}}
+  return {gerer:true,creneaux:r,elus:[{email:"Bruno G.",nom:"Bruno G.",fonction:"Adjoint"},{email:"Julien V.",nom:"Julien V.",fonction:"Élu(e) de la majorité"},{email:"Jean-Marc R.",nom:"Jean-Marc R.",fonction:"Maire"},{email:"Anne D.",nom:"Anne D.",fonction:"Adjointe"}]}}
 const pmLibres=c=>(c.rdv||[]).filter(r=>!r.pris&&+new Date(r.debut)>Date.now()).length;
 function pmResume(){const d=(PM&&PM.d)||LS.get(".perm");if(!d||!d.creneaux)return "Qui est de permanence";const now=Date.now(),av=d.creneaux.filter(c=>+new Date(c.fin)>now);
   const moi=av.find(c=>c.moi);if(moi)return "Vous : "+new Date(moi.debut).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
@@ -1202,7 +1212,7 @@ function pmResume(){const d=(PM&&PM.d)||LS.get(".perm");if(!d||!d.creneaux)retur
   const v=av.filter(c=>!c.elus.length).length;if(v)return v+(v>1?" permanences à pourvoir":" permanence à pourvoir");
   return av.length?"Prochaine : "+new Date(av[0].debut).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}):"Aucune permanence à venir"}
 const pmNoms=c=>c.elus.map(e=>e.nom).join(", ");
-const pmPeutRdv=c=>!!(PM.d&&PM.d.gerer); // seuls les Admin Permanences modifient (décision Micha 11/12)
+const pmPeutRdv=c=>!!(PM.d&&(PM.d.gerer||c.moi));
 async function pmCharger(){
   if(!LIVE){if(!PM.d)PM.d=pmDemo();pmRendu();return}
   if(!PM.d)PM.d=LS.get(".perm");PM.err=PM.d?"":"Chargement…";pmRendu();
@@ -1215,13 +1225,19 @@ function pmRendu(){
   $("pmVueListe").hidden=!!PM.det;$("pmVueDet").hidden=!PM.det;
   $("pmInfo").hidden=!PM.err;$("pmInfo").textContent=PM.err;
   if(PM.det){pmDetail(det);return}
-  const L=$("pmListe");L.textContent="";const g=!!(d&&d.gerer);$("pmAdd").hidden=!g||!$("pmForm").hidden;
+  const L=$("pmListe");L.textContent="";const g=!!(d&&d.gerer);
+  pmCal();const jSel=PM.jour?new Date(PM.jour+"T12:00"):null,jPerm=jSel&&d?(d.creneaux||[]).some(c=>ymd(new Date(c.debut))===PM.jour):false;
+  $("pmAdd").hidden=!g||!$("pmForm").hidden||(jSel&&(jPerm||jSel<new Date(new Date().setHours(0,0,0,0))));
+  $("pmAdd").textContent=jSel?"+ Permanence le "+jSel.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):"+ Nouvelle permanence";
   const S=$("pmSeg");S.textContent="";[["tout","Toutes"],["libre","RDV libres"],["moi","Les miennes"]].forEach(([k,t])=>{const b=mk("button",{type:"button",text:t,"aria-pressed":String(PM.filtre===k)},S);b.onclick=()=>{PM.filtre=k;pmRendu()}});
   $("pmPasse").textContent=PM.passe?"Masquer les permanences passées":"Voir aussi les permanences passées";
   if(!d)return;
-  const now=Date.now();let liste=(d.creneaux||[]).filter(c=>PM.passe||+new Date(c.fin)>now);
+  const now=Date.now();let liste=PM.jour?(d.creneaux||[]).filter(c=>ymd(new Date(c.debut))===PM.jour):(d.creneaux||[]).filter(c=>PM.passe||+new Date(c.fin)>now);
+  $("pmSeg").hidden=!!PM.jour;$("pmPasse").hidden=!!PM.jour;
+  $("pmListeT").textContent=jSel?jSel.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):PM.filtre==="moi"?"Mes permanences":PM.filtre==="libre"?"Rendez-vous libres":"Prochaines permanences";
   if(PM.filtre==="libre")liste=liste.filter(c=>pmLibres(c)||!c.elus.length);else if(PM.filtre==="moi")liste=liste.filter(c=>c.moi);
   $("pmIcsTout").hidden=!(PM.filtre==="moi"&&liste.some(c=>+new Date(c.fin)>now));
+  if(!liste.length&&PM.jour){mk("p",{class:"note",text:jSel.getDay()===6?"Pas encore de permanence validée ce samedi.":"Pas de permanence ce jour-là."},L);return}
   if(!liste.length){mk("p",{class:"note",text:PM.filtre==="libre"?"Aucun rendez-vous libre ni permanence à pourvoir.":PM.filtre==="moi"?"Vous n'êtes inscrit sur aucune permanence à venir.":g?"Aucune permanence pour l'instant. Touchez « + Nouvelle permanence ».":"Aucune permanence pour l'instant."},L);return}
   let mois="";
   liste.forEach(c=>{const a=new Date(c.debut),b=new Date(c.fin);const mo=a.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
@@ -1230,16 +1246,33 @@ function pmRendu(){
     const q=mk("div",{class:"cgD"},k);mk("b",{text:String(a.getDate())},q);mk("span",{text:a.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".","")},q);
     const t=mk("div",{class:"cgT"},k);
     if(c.elus.length)mk("b",{class:c.moi?"pmMoi":"",text:pmNoms(c)+(c.moi?" (vous)":"")},t);else mk("b",{class:"pmLibre",text:"À pourvoir : aucun élu"},t);
-    mk("span",{class:"note",text:hm(a)+" – "+hm(b)+(c.lieu?" · "+c.lieu:"")},t);if(c.note)mk("span",{class:"note",text:c.note},t);
+    mk("span",{class:"note",text:hm(a)+" – "+hm(b)+(c.lieu&&c.lieu!==PM_LIEU?" · "+c.lieu:"")},t);if(c.note)mk("span",{class:"note",text:c.note},t);
     if((c.rdv||[]).length){const ch=mk("div",{class:"pmCh"},t);c.rdv.forEach(r=>mk("i",{class:r.pris?"pris":"libre",text:hm(new Date(r.debut))+" "+(r.pris?"pris":"libre")},ch))}
     const go=()=>{location.hash="#/perm/"+c.id};k.onclick=go;k.onkeydown=e=>{if(e.key==="Enter")go()}});
 }
+/* Calendrier du mois : samedis à venir en orange tant qu'aucune permanence avec élu n'y est validée */
+function pmCal(){
+  if(!PM.mois)PM.mois=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+  const m=PM.mois,an=m.getFullYear(),mo=m.getMonth();$("pmMoisT").textContent=m.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  const par=new Map();((PM.d&&PM.d.creneaux)||[]).forEach(c=>{const k=ymd(new Date(c.debut));if(!par.has(k))par.set(k,[]);par.get(k).push(c)});
+  const G=$("pmGrid");G.textContent="";["L","M","M","J","V","S","D"].forEach(t=>mk("span",{class:"cgJ",text:t},G));
+  const d=new Date(an,mo,1);d.setDate(1-((d.getDay()+6)%7));const auj=ymd(new Date()),j0=new Date(new Date().setHours(0,0,0,0));
+  for(let k=0;k<42;k++){if(k>=35&&d.getMonth()!==mo)break;const c=ymd(d),dd=new Date(d),ps=par.get(c)||[],ok=ps.some(p=>p.elus.length);
+    const sam=d.getDay()===6&&d>=j0&&!ok;
+    const b=mk("button",{type:"button",class:(d.getMonth()!==mo?"hors ":"")+(c===auj?"auj ":"")+(ok?"ok ":"")+(sam?"sam":""),"aria-pressed":String(PM.jour===c),
+      "aria-label":d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})+(ok?", permanence : "+ps.filter(p=>p.elus.length).map(pmNoms).join(", "):sam?", pas de permanence validée":"")},G);
+    mk("b",{class:"n",text:String(d.getDate())},b);
+    if(ok){const p=ps.find(p=>p.elus.length);mk("i",{class:"pmPt",text:p.elus.map(e=>(e.nom||"").split(" ")[0]).join(", "),"aria-hidden":"true"},b)}
+    else if(sam&&ps.length)mk("i",{class:"pmPt",text:"à pourvoir","aria-hidden":"true"},b);
+    b.onclick=()=>{PM.jour=PM.jour===c?null:c;if(dd.getMonth()!==mo)PM.mois=new Date(dd.getFullYear(),dd.getMonth(),1);pmRendu()};d.setDate(d.getDate()+1)}}
+$("pmPrev").onclick=()=>{PM.mois=new Date(PM.mois.getFullYear(),PM.mois.getMonth()-1,1);PM.jour=null;pmRendu()};
+$("pmNext").onclick=()=>{PM.mois=new Date(PM.mois.getFullYear(),PM.mois.getMonth()+1,1);PM.jour=null;pmRendu()};
 function pmDetail(c){
   const B=$("pmDet");B.textContent="";$("pmRdvAdd").hidden=true;$("pmIcs").hidden=!c;$("pmModif").hidden=true;$("pmRdv").textContent="";
   if(!c){mk("p",{class:"note",text:PM.d?"Cette permanence n'existe plus.":"Chargement…"},B);return}
   const a=new Date(c.debut),b=new Date(c.fin),g=!!PM.d.gerer,pr=pmPeutRdv(c);
   mk("h3",{class:"pmMois",style:"margin:0",text:a.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})+" · "+hm(a)+" – "+hm(b)},B);
-  if(c.lieu)mk("span",{class:"note",text:c.lieu},B);
+  if(c.lieu&&c.lieu!==PM_LIEU)mk("span",{class:"note",text:c.lieu},B);
   mk("p",{style:"margin:8px 0 0",html:c.elus.length?"<b>De permanence :</b> "+esc(pmNoms(c)):'<b class="pmLibre">À pourvoir : aucun élu</b>'},B);
   if(c.note)mk("p",{class:"note",text:c.note},B);
   $("pmModif").hidden=!g;$("pmRdvAdd").hidden=!pr||!$("pmRForm").hidden;
@@ -1255,14 +1288,12 @@ function pmElusRendu(sel){const E=$("pmFE"),q=$("pmFEQ").value.trim().toLowerCas
   const tous=[...(PM.d.elus||[])];sel.forEach(e=>{if(!tous.some(x=>x.email===e.email))tous.push(e)});
   tous.forEach(x=>{const lr=mk("label",{class:"chk"},E);const c=mk("input",{type:"checkbox",value:x.email},lr);c.checked=sel.some(e=>e.email===x.email);lr.append(" "+(x.nom||x.email)+(x.fonction?" · "+x.fonction:""));
     if(q&&!(x.nom+" "+(x.fonction||"")).toLowerCase().includes(q))lr.hidden=true})}
-function pmOuvrir(c){PM.ed=c||null;const F=$("pmForm"),d=PM.d||{};F.hidden=false;$("pmAdd").hidden=true;$("pmFMsg").hidden=true;$("pmFDel").hidden=!c;$("pmFNouv").hidden=!!c;
+function pmOuvrir(c,jour){PM.ed=c||null;const F=$("pmForm"),d=PM.d||{};F.hidden=false;$("pmAdd").hidden=true;$("pmFMsg").hidden=true;$("pmFDel").hidden=!c;$("pmFNouv").hidden=!!c;
   $("pmVueListe").hidden=true;$("pmVueDet").hidden=true;
   $("pmFT").textContent=c?"Modifier la permanence":"Nouvelle permanence";$("pmFEQ").value="";pmElusRendu(c?c.elus:[]);
   $("pmFEQ").oninput=()=>pmElusRendu([...$("pmFE").querySelectorAll("input:checked")].map(i=>({email:i.value,nom:i.parentNode.textContent.trim()})));
-  const DL=$("pmLieux");DL.textContent="";[...new Set((d.creneaux||[]).map(x=>x.lieu).filter(Boolean))].forEach(l=>mk("option",{value:l},DL));
-  const last=(d.creneaux||[]).slice(-1)[0];
-  if(c){const a=new Date(c.debut),b=new Date(c.fin);$("pmFD").value=ymd(a);$("pmFH1").value=hhmm(a);$("pmFH2").value=hhmm(b);$("pmFL").value=c.lieu||"";$("pmFN").value=c.note||""}
-  else{const n=new Date();n.setDate(n.getDate()+1);$("pmFD").value=ymd(n);$("pmFH1").value=last?hhmm(new Date(last.debut)):"09:00";$("pmFH2").value=last?hhmm(new Date(last.fin)):"12:00";$("pmFL").value=last?last.lieu||"":"";$("pmFN").value="";$("pmFS").value="1";$("pmFR").value="0"}
+  if(c){$("pmFD").value=ymd(new Date(c.debut));$("pmFN").value=c.note||""}
+  else{let n=jour?new Date(jour+"T12:00"):new Date();if(!jour){n.setDate(n.getDate()+((6-n.getDay()+7)%7||7))}$("pmFD").value=ymd(n);$("pmFN").value="";$("pmFS").value="1"}
   window.scrollTo(0,0)}
 function pmFermer(){$("pmForm").hidden=true;PM.ed=null;if(location.hash.startsWith("#/perm"))pmRendu()}
 async function pmEnvoyer(form,fn,args,ok,apres){const M=$(form==="pmForm"?"pmFMsg":"pmRMsg");M.hidden=false;M.textContent="Enregistrement…";
@@ -1270,25 +1301,38 @@ async function pmEnvoyer(form,fn,args,ok,apres){const M=$(form==="pmForm"?"pmFMs
   try{if(!LIVE)throw new Error("Démonstration : rien n'est enregistré");await rpc(fn,args);toast(ok);if(apres)apres();form==="pmForm"?pmFermer():pmRFermer();await pmCharger()}
   catch(e){M.textContent=e.code||errTxt(e)}
   finally{document.querySelectorAll("#"+form+" button").forEach(b=>b.disabled=false)}}
-$("pmForm").onsubmit=ev=>{ev.preventDefault();const j=$("pmFD").value,a=new Date(j+"T"+$("pmFH1").value),b=new Date(j+"T"+$("pmFH2").value);
-  if(!j||isNaN(a)||isNaN(b)||b<=a){$("pmFMsg").hidden=false;$("pmFMsg").textContent="L'heure de fin doit être après l'heure de début.";return}
+$("pmForm").onsubmit=ev=>{ev.preventDefault();const j=$("pmFD").value,a=new Date(j+"T"+PM_H1),b=new Date(j+"T"+PM_H2);
+  if(!j||isNaN(a)){$("pmFMsg").hidden=false;$("pmFMsg").textContent="Choisissez le jour.";return}
   const n=PM.ed?1:+$("pmFS").value||1,elus=[...$("pmFE").querySelectorAll("input:checked")].map(i=>i.value);
-  pmEnvoyer("pmForm","portail_permanence_maj",{p_id:PM.ed?PM.ed.id:null,p_debut:a.toISOString(),p_fin:b.toISOString(),p_lieu:$("pmFL").value.trim(),p_note:$("pmFN").value.trim(),p_elus:elus,p_semaines:n,p_rdv_min:PM.ed?0:+$("pmFR").value||0},
+  pmEnvoyer("pmForm","portail_permanence_maj",{p_id:PM.ed?PM.ed.id:null,p_debut:a.toISOString(),p_fin:b.toISOString(),p_lieu:PM_LIEU,p_note:$("pmFN").value.trim(),p_elus:elus,p_semaines:n,p_rdv_min:0},
     PM.ed?"Permanence modifiée":n>1?n+" permanences ajoutées":"Permanence ajoutée")};
 $("pmFDel").onclick=()=>{const b=$("pmFDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Supprimer aussi ses rendez-vous ?";setTimeout(()=>{b.dataset.sure="";b.textContent="Supprimer"},4000);return}
   b.dataset.sure="";b.textContent="Supprimer";pmEnvoyer("pmForm","portail_permanence_retirer",{p_id:PM.ed.id},"Permanence supprimée",()=>{location.hash="#/perm"})};
-$("pmFNon").onclick=pmFermer;$("pmAdd").onclick=()=>pmOuvrir(null);
+/* Tirage au sort (idée Micha) : parmi le maire et les adjoints, en priorité ceux qui ont le moins de permanences à venir */
+const pmEstMA=x=>/maire|adjoint/i.test(x.fonction||"")&&!/conseill/i.test(x.fonction||"");
+function pmTirer(n,garder){const pris=new Set(garder);const cpt=new Map();const now=Date.now();
+  ((PM.d&&PM.d.creneaux)||[]).forEach(c=>{if(+new Date(c.fin)>now&&(!PM.ed||c.id!==PM.ed.id))c.elus.forEach(e=>cpt.set(e.email,(cpt.get(e.email)||0)+1))});
+  const pool=(PM.d.elus||[]).filter(x=>pmEstMA(x)&&!pris.has(x.email));const out=[];
+  while(out.length<n&&pool.length){const min=Math.min(...pool.map(x=>cpt.get(x.email)||0));const cand=pool.filter(x=>(cpt.get(x.email)||0)===min);
+    const x=cand[Math.floor(Math.random()*cand.length)];out.push(x.email);pool.splice(pool.indexOf(x),1)}
+  return out}
+function pmCocher(emails){const sel=new Set(emails);$("pmFEQ").value="";pmElusRendu((PM.d.elus||[]).filter(x=>sel.has(x.email)));
+  if(!emails.length)toast("Aucun maire ou adjoint trouvé : vérifiez les fonctions dans la tuile Élus")}
+$("pmDuo").onclick=()=>pmCocher(pmTirer(2,[]));
+$("pmComp").onclick=()=>{const deja=[...$("pmFE").querySelectorAll("input:checked")].map(i=>i.value);if(deja.length>=2){toast("Il y a déjà deux élus");return}
+  const t=pmTirer(2-deja.length,deja);if(!t.length){toast("Plus personne à tirer parmi le maire et les adjoints");return}pmCocher([...deja,...t])};
+$("pmFNon").onclick=pmFermer;$("pmAdd").onclick=()=>pmOuvrir(null,PM.jour);
 $("pmModif").onclick=()=>{const c=(PM.d.creneaux||[]).find(x=>x.id===PM.det);if(c)pmOuvrir(c)};
 $("pmPasse").onclick=()=>{PM.passe=!PM.passe;pmCharger()};
 /* Formulaire rendez-vous (gestionnaires + élus de la permanence) */
 function pmROuvrir(c,r){PM.red={c,r:r||null};const F=$("pmRForm");F.hidden=false;$("pmRdvAdd").hidden=true;$("pmRMsg").hidden=true;$("pmRDel").hidden=!r;
   $("pmRT").textContent=r?"Rendez-vous":"Nouveau rendez-vous";
-  let a,b;if(r){a=new Date(r.debut);b=new Date(r.fin)}else{const l=(c.rdv||[]).slice(-1)[0];a=l?new Date(l.fin):new Date(c.debut);b=new Date(+a+(l?new Date(l.fin)-new Date(l.debut):30*6e4))}
-  $("pmRH1").value=hhmm(a);$("pmRH2").value=hhmm(b);$("pmRQ").value=r&&r.qui||"";$("pmRO").value=r&&r.objet||"";
+  const l=(c.rdv||[]).slice(-1)[0],a=r?new Date(r.debut):l&&+new Date(l.fin)<+new Date(c.fin)?new Date(l.fin):new Date(c.debut),src=r||l,dur=src?Math.round((new Date(src.fin)-new Date(src.debut))/6e4):30;
+  $("pmRH1").value=hhmm(a);const S=$("pmRDur");if(![...S.options].some(o=>+o.value===dur))mk("option",{value:String(dur),text:dur+" min"},S);S.value=String(dur);$("pmRQ").value=r&&r.qui||"";$("pmRO").value=r&&r.objet||"";
   F.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("pmRQ").focus(),300)}
 function pmRFermer(){$("pmRForm").hidden=true;const c=PM.red&&PM.red.c;PM.red=null;$("pmRdvAdd").hidden=!(c&&pmPeutRdv(c))}
-$("pmRForm").onsubmit=ev=>{ev.preventDefault();const {c,r}=PM.red,j=ymd(new Date(c.debut)),a=new Date(j+"T"+$("pmRH1").value),b=new Date(j+"T"+$("pmRH2").value);
-  if(isNaN(a)||isNaN(b)||b<=a){$("pmRMsg").hidden=false;$("pmRMsg").textContent="L'heure de fin doit être après l'heure de début.";return}
+$("pmRForm").onsubmit=ev=>{ev.preventDefault();const {c,r}=PM.red,j=ymd(new Date(c.debut)),a=new Date(j+"T"+$("pmRH1").value),b=new Date(+a+(+$("pmRDur").value||30)*6e4);
+  if(isNaN(a)){$("pmRMsg").hidden=false;$("pmRMsg").textContent="Choisissez l'heure.";return}
   const qui=$("pmRQ").value.trim();
   pmEnvoyer("pmRForm","portail_rdv_maj",{p_perm:c.id,p_id:r?r.id:null,p_debut:a.toISOString(),p_fin:b.toISOString(),p_qui:qui,p_objet:$("pmRO").value.trim(),p_suppr:false},
     !r?"Rendez-vous ajouté":qui?"Rendez-vous enregistré":"Rendez-vous libéré")};
