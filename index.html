@@ -608,7 +608,6 @@ body.live .demo{display:none}
           <div class="cgL"><label class="f">De<input type="time" id="pmRH1" required></label><label class="f">À<input type="time" id="pmRH2" required></label></div>
           <label class="f">Personne reçue (vide = libre)<input type="text" id="pmRQ" maxlength="120" placeholder="Ex. M. Dupont"></label>
           <label class="f">Objet (facultatif)<input type="text" id="pmRO" maxlength="300" placeholder="Ex. permis de construire"></label>
-          <p class="note">Le nom et l'objet ne sont visibles que des élus de cette permanence, des adjoints et du maire. Les autres élus voient seulement « Réservé ».</p>
           <p class="note" id="pmRMsg" hidden></p>
           <div class="cgB"><button class="btn primary" type="submit">Enregistrer</button><button class="btn" type="button" id="pmRNon">Annuler</button><button class="btn del" type="button" id="pmRDel" hidden>Supprimer</button></div>
         </form>
@@ -1188,7 +1187,7 @@ async function renderCal(i){
 
 /* ---------- Permanences d'élus (v3.11) ----------
    Une permanence = jour, horaires, lieu, élus de permanence ; dedans, des rendez-vous libres ou réservés.
-   Gestionnaires (admin global ou « Admin Permanences ») : tout. Élus de la permanence : ses rendez-vous. */
+   Admin global ou « Admin Permanences » : modifient tout. Les autres élus voient tout, en lecture seule. */
 var PM={d:null,filtre:"tout",passe:false,err:"",ed:null,det:null,red:null};
 function pmDemo(){const r=[],b=new Date();b.setHours(0,0,0,0);b.setDate(b.getDate()+((6-b.getDay()+7)%7||7));
   const noms=[["Jean-Marc R."],[],[D.profile.name],["Bruno G.","Julien V."],[]];
@@ -1203,7 +1202,7 @@ function pmResume(){const d=(PM&&PM.d)||LS.get(".perm");if(!d||!d.creneaux)retur
   const v=av.filter(c=>!c.elus.length).length;if(v)return v+(v>1?" permanences à pourvoir":" permanence à pourvoir");
   return av.length?"Prochaine : "+new Date(av[0].debut).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}):"Aucune permanence à venir"}
 const pmNoms=c=>c.elus.map(e=>e.nom).join(", ");
-const pmPeutRdv=c=>!!(PM.d&&(PM.d.gerer||c.moi));
+const pmPeutRdv=c=>!!(PM.d&&PM.d.gerer); // seuls les Admin Permanences modifient (décision Micha 11/12)
 async function pmCharger(){
   if(!LIVE){if(!PM.d)PM.d=pmDemo();pmRendu();return}
   if(!PM.d)PM.d=LS.get(".perm");PM.err=PM.d?"":"Chargement…";pmRendu();

@@ -623,10 +623,9 @@ revoke all on function public.portail_code_initial(text, text) from public, anon
 -- v3.11 : PERMANENCES D'ÉLUS (demande de Bruno, précisée par Micha, 11/12/2026)
 -- Une permanence = un jour, des horaires, un lieu, un ou plusieurs élus de permanence.
 -- Dedans, des rendez-vous (ex. 3 dans la matinée) : libres ou réservés (nom de la personne reçue, objet).
--- Droits : tout élu voit les permanences et si chaque rendez-vous est libre ou réservé ;
---   le nom et l'objet d'un rendez-vous ne sont montrés qu'aux gestionnaires et aux élus de cette permanence ;
---   gestionnaires = admin global + rôle 'permanences' (adjoints, maire) : créer, modifier, supprimer, affecter les élus ;
---   les élus d'une permanence gèrent aussi ses rendez-vous.
+-- Droits (DÉCISION Micha 11/12) : tout élu voit tout, en lecture seule ;
+--   seuls l'admin global et les « Admin Permanences » (rôle 'permanences', choisis dans la tuile Élus)
+--   créent, modifient, suppriment, affectent les élus et gèrent les rendez-vous.
 create table if not exists public.portail_permanences (
   id         uuid primary key default gen_random_uuid(),
   debut      timestamptz not null,
@@ -674,7 +673,7 @@ begin
         'elus', coalesce((select jsonb_agg(jsonb_build_object('email', e.email, 'nom', coalesce(nullif(mb.nom, ''), e.email::text)) order by e.n)
                   from unnest(p.elus) with ordinality e(email, n) left join portail_membres mb on mb.email = e.email), '[]'::jsonb),
         'rdv', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'debut', r.debut, 'fin', r.fin, 'pris', r.qui is not null,
-                  'qui', case when g or m.email = any(p.elus) then r.qui end, 'objet', case when g or m.email = any(p.elus) then r.objet end) order by r.debut)
+                  'qui', r.qui, 'objet', r.objet) order by r.debut)
                   from portail_perm_rdv r where r.perm = p.id), '[]'::jsonb)) x
       from portail_permanences p where p.fin >= d and p.debut < now() + interval '400 days') t), '[]'::jsonb),
     'elus', case when g then coalesce((select jsonb_agg(jsonb_build_object('email', email, 'nom', nom, 'fonction', fonction) order by nom) from portail_membres), '[]'::jsonb) end);
@@ -729,7 +728,7 @@ begin
 end $$;
 
 -- Rendez-vous : créer (p_id null), modifier (réserver = p_qui renseigné, libérer = p_qui vide) ou supprimer (p_suppr).
--- Gestionnaires et élus de la permanence.
+-- Réservé aux gestionnaires.
 create or replace function public.portail_rdv_maj(p_code text, p_perm uuid, p_id uuid, p_debut timestamptz, p_fin timestamptz,
   p_qui text, p_objet text, p_suppr boolean default false) returns text
 language plpgsql security definer set search_path = public as $$
@@ -740,7 +739,7 @@ begin
     if not found then raise exception 'Rendez-vous introuvable (supprimé entre-temps ?)'; end if; end if;
   select * into p from portail_permanences where id = p_perm;
   if p.id is null then raise exception 'Permanence introuvable'; end if;
-  if not (portail_perm_gere(me) or me.email = any(p.elus)) then raise exception 'Réservé aux élus de cette permanence' using errcode = 'P0003'; end if;
+  if not portail_perm_gere(me) then raise exception 'Réservé aux administrateurs des permanences' using errcode = 'P0003'; end if;
   if p_suppr then delete from portail_perm_rdv where id = p_id; return 'ok'; end if;
   if p_debut is null or p_fin is null or p_fin <= p_debut or p_fin - p_debut > interval '1 day' then raise exception 'Horaires invalides'; end if;
   if p_id is null then
