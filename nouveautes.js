@@ -2,6 +2,11 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.13", date: "11 décembre 2026", titre: "Journal des permanences", points: [
+    "Pour les administrateurs : en bas de la tuile Permanences, un journal indique qui a créé, modifié ou supprimé une permanence, changé les élus, ou réservé et libéré un rendez-vous, et quand.",
+    "Le jour d'une permanence se choisit maintenant dans la liste des samedis libres.",
+    "Les permanences passées, leurs rendez-vous et le journal sont effacés automatiquement au bout d'un mois."
+  ]},
   { v: "3.12", date: "11 décembre 2026", titre: "Permanences : le calendrier du samedi", points: [
     "Un calendrier des samedis en haut de la tuile Permanences : chaque samedi reste en orange tant qu'aucune permanence avec un élu n'y est validée, puis passe en vert, avec les élus et les rendez-vous écrits dans la case.",
     "Les permanences ont toujours lieu le samedi de 9 h à 12 h, à la mairie : il suffit de choisir le samedi et les élus, une permanence à la fois.",

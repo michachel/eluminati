@@ -661,9 +661,10 @@ revoke all on function public.portail_perm_gere(public.portail_membres) from pub
 -- Lecture : permanences depuis p_depuis (90 jours en arrière au plus), élus, rendez-vous ; liste des élus pour les gestionnaires
 create or replace function public.portail_permanences_lire(p_code text, p_depuis date default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare m public.portail_membres := portail_qui(p_code); g boolean; d date := greatest(coalesce(p_depuis, current_date), current_date - 90);
+declare m public.portail_membres := portail_qui(p_code); g boolean; d date := greatest(coalesce(p_depuis, current_date), current_date - 31);
 begin
   if m.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  perform portail_perm_purger();
   g := portail_perm_gere(m);
   return jsonb_build_object(
     'gerer', g,
@@ -761,3 +762,137 @@ grant execute on function public.portail_permanences_lire(text, date),
   public.portail_permanence_maj(text, uuid, timestamptz, timestamptz, text, text, text[], int, int),
   public.portail_permanence_retirer(text, uuid),
   public.portail_rdv_maj(text, uuid, uuid, timestamptz, timestamptz, text, text, boolean) to anon, authenticated;
+-- 3.13 : JOURNAL des permanences (demande Micha 11/12) : qui a fait quoi, lisible par les admins globaux seulement
+create table if not exists public.portail_perm_journal (
+  id      bigserial primary key,
+  le      timestamptz not null default now(),
+  par     citext,
+  samedi  date,
+  action  text not null,
+  detail  text not null default ''
+);
+create index if not exists portail_perm_journal_le on public.portail_perm_journal(le desc);
+alter table public.portail_perm_journal enable row level security;
+revoke all on public.portail_perm_journal from anon, authenticated;
+
+create or replace function public.portail_perm_noms(p citext[]) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce(nullif(string_agg(coalesce(nullif(m.nom, ''), e::text), ', ' order by n), ''), 'aucun élu')
+  from unnest(coalesce(p, '{}')) with ordinality x(e, n) left join portail_membres m on m.email = x.e $$;
+revoke all on function public.portail_perm_noms(citext[]) from public, anon, authenticated;
+
+create or replace function public.portail_perm_log(p_par citext, p_debut timestamptz, p_action text, p_detail text) returns void
+language sql security definer set search_path = public as $$
+  insert into portail_perm_journal(par, samedi, action, detail) values (p_par, (p_debut at time zone 'Europe/Paris')::date, p_action, coalesce(p_detail, '')) $$;
+revoke all on function public.portail_perm_log(citext, timestamptz, text, text) from public, anon, authenticated;
+
+create or replace function public.portail_perm_hm(t timestamptz) returns text
+language sql stable as $$ select to_char(t at time zone 'Europe/Paris', 'FMHH24') || ' h' || case when extract(minute from t at time zone 'Europe/Paris') <> 0 then to_char(t at time zone 'Europe/Paris', 'MI') else '' end $$;
+
+create or replace function public.portail_permanence_maj(p_code text, p_id uuid, p_debut timestamptz, p_fin timestamptz,
+  p_lieu text, p_note text, p_elus text[], p_semaines int default 1, p_rdv_min int default 0) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_qui(p_code); es citext[]; k int; nid uuid; a timestamptz; b timestamptz; t timestamptz; av public.portail_permanences;
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if not portail_perm_gere(me) then raise exception 'Réservé aux administrateurs des permanences' using errcode = 'P0003'; end if;
+  if p_debut is null or p_fin is null or p_fin <= p_debut or p_fin - p_debut > interval '1 day' then raise exception 'Horaires invalides'; end if;
+  if extract(isodow from p_debut at time zone 'Europe/Paris') <> 6 then raise exception 'Une permanence se tient un samedi'; end if;
+  select coalesce(array_agg(distinct lower(trim(x))::citext), '{}') into es from unnest(coalesce(p_elus, '{}')) x where trim(x) <> '';
+  if exists (select 1 from unnest(es) e where not exists (select 1 from portail_membres where email = e)) then raise exception 'Élu inconnu'; end if;
+  if p_id is not null then
+    select * into av from portail_permanences where id = p_id;
+    if av.id is null then raise exception 'Permanence introuvable (supprimée entre-temps ?)'; end if;
+    update portail_permanences set debut = p_debut, fin = p_fin, lieu = left(coalesce(trim(p_lieu), ''), 120), note = left(coalesce(trim(p_note), ''), 300),
+      elus = es, maj_le = now(), maj_par = me.email where id = p_id;
+    perform portail_perm_log(me.email, p_debut, 'Permanence modifiée', concat_ws(' · ',
+      case when (av.debut at time zone 'Europe/Paris')::date <> (p_debut at time zone 'Europe/Paris')::date then 'déplacée du ' || to_char(av.debut at time zone 'Europe/Paris', 'DD/MM/YYYY') end,
+      case when (select array_agg(x order by x) from unnest(av.elus) x) is distinct from (select array_agg(x order by x) from unnest(es) x)
+        then 'élus : ' || portail_perm_noms(av.elus) || ' → ' || portail_perm_noms(es) end,
+      case when av.note is distinct from left(coalesce(trim(p_note), ''), 300) then 'note : « ' || left(coalesce(trim(p_note), ''), 300) || ' »' end));
+    return 'ok';
+  end if;
+  if coalesce(p_semaines, 1) < 1 or p_semaines > 53 then raise exception 'Nombre de semaines invalide (1 à 53)'; end if;
+  if coalesce(p_rdv_min, 0) < 0 or p_rdv_min > 480 or (p_rdv_min > 0 and p_rdv_min < 5) then raise exception 'Durée de rendez-vous invalide'; end if;
+  for k in 0 .. coalesce(p_semaines, 1) - 1 loop
+    a := ((p_debut at time zone 'Europe/Paris') + k * interval '7 days') at time zone 'Europe/Paris';
+    b := ((p_fin at time zone 'Europe/Paris') + k * interval '7 days') at time zone 'Europe/Paris';
+    insert into portail_permanences(debut, fin, lieu, note, elus, maj_par)
+    values (a, b, left(coalesce(trim(p_lieu), ''), 120), left(coalesce(trim(p_note), ''), 300), es, me.email) returning id into nid;
+    perform portail_perm_log(me.email, a, 'Permanence créée', 'élus : ' || portail_perm_noms(es));
+    if coalesce(p_rdv_min, 0) > 0 then
+      t := a;
+      while t + make_interval(mins => p_rdv_min) <= b loop
+        insert into portail_perm_rdv(perm, debut, fin, maj_par) values (nid, t, t + make_interval(mins => p_rdv_min), me.email);
+        t := t + make_interval(mins => p_rdv_min);
+      end loop;
+    end if;
+  end loop;
+  return 'ok';
+end $$;
+
+create or replace function public.portail_permanence_retirer(p_code text, p_id uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_qui(p_code); av public.portail_permanences; n int;
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if not portail_perm_gere(me) then raise exception 'Réservé aux administrateurs des permanences' using errcode = 'P0003'; end if;
+  select * into av from portail_permanences where id = p_id;
+  if av.id is null then return 'ok'; end if;
+  select count(*) into n from portail_perm_rdv where perm = p_id;
+  delete from portail_permanences where id = p_id;
+  perform portail_perm_log(me.email, av.debut, 'Permanence supprimée', 'élus : ' || portail_perm_noms(av.elus) || case when n > 0 then ' · ' || n || ' rendez-vous supprimé' || case when n > 1 then 's' else '' end else '' end);
+  return 'ok';
+end $$;
+
+create or replace function public.portail_rdv_maj(p_code text, p_perm uuid, p_id uuid, p_debut timestamptz, p_fin timestamptz,
+  p_qui text, p_objet text, p_suppr boolean default false) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_qui(p_code); p public.portail_permanences; r public.portail_perm_rdv; q text := nullif(left(trim(coalesce(p_qui, '')), 120), ''); o text := left(coalesce(trim(p_objet), ''), 300);
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if p_id is not null then select * into r from portail_perm_rdv where id = p_id;
+    if r.id is null then raise exception 'Rendez-vous introuvable (supprimé entre-temps ?)'; end if; p_perm := r.perm; end if;
+  select * into p from portail_permanences where id = p_perm;
+  if p.id is null then raise exception 'Permanence introuvable'; end if;
+  if not portail_perm_gere(me) then raise exception 'Réservé aux administrateurs des permanences' using errcode = 'P0003'; end if;
+  if p_suppr then
+    delete from portail_perm_rdv where id = p_id;
+    perform portail_perm_log(me.email, p.debut, 'Rendez-vous supprimé', portail_perm_hm(r.debut) || ' · ' || coalesce(r.qui, 'libre'));
+    return 'ok';
+  end if;
+  if p_debut is null or p_fin is null or p_fin <= p_debut or p_fin - p_debut > interval '1 day' then raise exception 'Horaires invalides'; end if;
+  if p_id is null then
+    insert into portail_perm_rdv(perm, debut, fin, qui, objet, maj_par) values (p.id, p_debut, p_fin, q, o, me.email);
+    perform portail_perm_log(me.email, p.debut, 'Rendez-vous ajouté', portail_perm_hm(p_debut) || ' (' || extract(epoch from p_fin - p_debut)::int / 60 || ' min) · ' || coalesce(q || case when o <> '' then ' (' || o || ')' else '' end, 'libre'));
+  else
+    update portail_perm_rdv set debut = p_debut, fin = p_fin, qui = q, objet = o, maj_le = now(), maj_par = me.email where id = p_id;
+    perform portail_perm_log(me.email, p.debut,
+      case when r.qui is null and q is not null then 'Rendez-vous réservé' when r.qui is not null and q is null then 'Rendez-vous libéré' else 'Rendez-vous modifié' end,
+      concat_ws(' · ', portail_perm_hm(p_debut) || case when r.debut <> p_debut or r.fin <> p_fin then ' (avant : ' || portail_perm_hm(r.debut) || ', ' || extract(epoch from r.fin - r.debut)::int / 60 || ' min)' else '' end,
+        case when r.qui is distinct from q then coalesce(r.qui, 'libre') || ' → ' || coalesce(q, 'libre') else q end,
+        case when r.objet is distinct from o and o <> '' then 'objet : ' || o end));
+  end if;
+  return 'ok';
+end $$;
+
+create or replace function public.portail_perm_journal_lire(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code);
+begin
+  if me.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  perform portail_perm_purger();
+  return coalesce((select jsonb_agg(jsonb_build_object('le', j.le, 'par', coalesce(nullif(m.nom, ''), j.par::text), 'samedi', j.samedi, 'action', j.action, 'detail', j.detail) order by j.le desc)
+    from (select * from portail_perm_journal order by le desc limit 300) j left join portail_membres m on m.email = j.par), '[]'::jsonb);
+end $$;
+revoke all on function public.portail_perm_journal_lire(text) from public;
+grant execute on function public.portail_perm_journal_lire(text) to anon, authenticated;
+
+-- 3.13 : DÉCISION Micha 11/12 : permanences (et leurs rendez-vous) et journal effacés un mois après.
+-- Purge lancée à chaque lecture (portail_permanences_lire, portail_perm_journal_lire). Passées visibles : 31 jours au plus.
+create or replace function public.portail_perm_purger() returns void
+language sql security definer set search_path = public as $$
+  delete from portail_permanences where fin < now() - interval '1 month';
+  delete from portail_perm_journal where le < now() - interval '1 month' $$;
+revoke all on function public.portail_perm_purger() from public, anon, authenticated;
+-- (portail_permanences_lire et portail_perm_journal_lire appellent « perform portail_perm_purger(); » : voir migration eluminati_v313_effacement_1_mois)

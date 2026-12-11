@@ -330,6 +330,8 @@ body.live .demo{display:none}
 .pmGrid .pmRc{font-size:.72rem;line-height:1.25;overflow-wrap:anywhere}.pmGrid .pmRc.libre{color:#16795a;font-weight:700}.pmGrid button[aria-pressed=true] .pmRc{color:#fff}
 .pmGrid button:not(.ok):not(.sam){background:color-mix(in srgb,var(--muted) 6%,transparent)}
 .pmLeg{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:8px 0 0}.pmLeg i{display:inline-block;width:12px;height:12px;border-radius:3px}.pmLeg i.o{background:#ea8a0c}.pmLeg i.v{background:#16795a}
+.pmJ summary{cursor:pointer}.pmJ #pmJL{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:420px;overflow:auto}
+.pmJ .l{border-left:3px solid var(--line);padding-left:8px;font-size:.85rem;display:flex;flex-direction:column;gap:1px}.pmJ .l b{font-size:.88rem}
 .pmBtns{display:flex;flex-wrap:wrap;gap:8px}
 .pmR{display:flex;flex-direction:row;gap:12px;align-items:center;padding:10px 12px}.pmR .h{font-weight:700;min-width:104px}.pmR .q{display:flex;flex-direction:column;min-width:0;flex:1}
 .pmR.libre .q b{color:#16795a}.pmR.edit{cursor:pointer}
@@ -612,7 +614,8 @@ body.live .demo{display:none}
         <h3 class="cgTitre" id="pmListeT"></h3>
         <button class="btn" id="pmIcsTout" type="button" hidden>Ajouter toutes mes permanences à mon agenda</button>
         <div id="pmListe" class="view" style="gap:8px"></div>
-        <button class="btn mini" id="pmPasse" type="button">Voir aussi les permanences passées</button>
+        <button class="btn mini" id="pmPasse" type="button">Voir aussi celles du mois écoulé</button>
+        <details class="card pmJ" id="pmJ" hidden><summary><b>Journal des modifications</b> <small class="note">(administrateurs)</small></summary><div id="pmJL"></div></details>
       </div>
       <div id="pmVueDet" class="view" style="gap:12px" hidden>
         <div class="card" id="pmDet"></div>
@@ -1219,7 +1222,7 @@ const pmPeutRdv=c=>!!(PM.d&&(PM.d.gerer||c.moi));
 async function pmCharger(){
   if(!LIVE){if(!PM.d)PM.d=pmDemo();pmRendu();return}
   if(!PM.d)PM.d=LS.get(".perm");PM.err=PM.d?"":"Chargement…";pmRendu();
-  try{const dep=PM.passe?ymd(new Date(Date.now()-90*864e5)):null;const r=await rpc("portail_permanences_lire",{p_depuis:dep});
+  try{const dep=PM.passe?ymd(new Date(Date.now()-31*864e5)):null;const r=await rpc("portail_permanences_lire",{p_depuis:dep});
     PM.d=r;PM.err="";if(!PM.passe)LS.set(".perm",r)}
   catch(e){PM.err=PM.d?"Hors connexion : dernières infos connues":"Permanences illisibles : "+errTxt(e)}
   if(location.hash.startsWith("#/perm"))pmRendu()}
@@ -1233,10 +1236,10 @@ function pmRendu(){
   $("pmAdd").hidden=!g||!$("pmForm").hidden||(jSel&&(jPerm||jSel<new Date(new Date().setHours(0,0,0,0))));
   $("pmAdd").textContent=jSel?"+ Permanence le "+jSel.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):"+ Nouvelle permanence";
   const S=$("pmSeg");S.textContent="";[["tout","Toutes"],["libre","RDV libres"],["moi","Les miennes"]].forEach(([k,t])=>{const b=mk("button",{type:"button",text:t,"aria-pressed":String(PM.filtre===k)},S);b.onclick=()=>{PM.filtre=k;pmRendu()}});
-  $("pmPasse").textContent=PM.passe?"Masquer les permanences passées":"Voir aussi les permanences passées";
+  $("pmPasse").textContent=PM.passe?"Masquer les permanences passées":"Voir aussi celles du mois écoulé";
   if(!d)return;
   const now=Date.now();let liste=PM.jour?(d.creneaux||[]).filter(c=>ymd(new Date(c.debut))===PM.jour):(d.creneaux||[]).filter(c=>PM.passe||+new Date(c.fin)>now);
-  $("pmSeg").hidden=!!PM.jour;$("pmPasse").hidden=!!PM.jour;
+  $("pmSeg").hidden=!!PM.jour;$("pmPasse").hidden=!!PM.jour;$("pmJ").hidden=!(LIVE?isAdmin():true);
   $("pmListeT").textContent=jSel?jSel.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}):PM.filtre==="moi"?"Mes permanences":PM.filtre==="libre"?"Rendez-vous libres":"Prochaines permanences";
   if(PM.filtre==="libre")liste=liste.filter(c=>pmLibres(c)||!c.elus.length);else if(PM.filtre==="moi")liste=liste.filter(c=>c.moi);
   $("pmIcsTout").hidden=!(PM.filtre==="moi"&&liste.some(c=>+new Date(c.fin)>now));
@@ -1335,6 +1338,13 @@ $("pmComp").onclick=()=>{const deja=[...$("pmFE").querySelectorAll("input:checke
   const t=pmTirer(2-deja.length,deja);if(!t.length){toast("Plus personne à tirer parmi le maire et les adjoints");return}pmCocher([...deja,...t])};
 $("pmFNon").onclick=pmFermer;$("pmAdd").onclick=()=>pmOuvrir(null,PM.jour);
 $("pmModif").onclick=()=>{const c=(PM.d.creneaux||[]).find(x=>x.id===PM.det);if(c)pmOuvrir(c)};
+/* Journal (admins globaux) : chargé à l'ouverture du volet */
+$("pmJ").ontoggle=async()=>{if(!$("pmJ").open)return;const L=$("pmJL");L.textContent="Chargement…";
+  try{const j=LIVE?await rpc("portail_perm_journal_lire"):[{le:new Date().toISOString(),par:"Démo",samedi:ymd(new Date()),action:"Permanence créée",detail:"élus : Bruno G."}];L.textContent="";
+    if(!j.length){mk("p",{class:"note",text:"Aucune modification pour l'instant."},L);return}
+    j.forEach(x=>{const d=mk("div",{class:"l"},L);mk("span",{class:"note",text:new Date(x.le).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+" · "+x.par},d);
+      mk("b",{text:x.action+(x.samedi?" · samedi "+new Date(x.samedi+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long"}):"")},d);if(x.detail)mk("span",{text:x.detail},d)})}
+  catch(e){L.textContent="Journal illisible : "+errTxt(e)}};
 $("pmPasse").onclick=()=>{PM.passe=!PM.passe;pmCharger()};
 /* Formulaire rendez-vous (gestionnaires + élus de la permanence) */
 function pmROuvrir(c,r){PM.red={c,r:r||null};const F=$("pmRForm");F.hidden=false;$("pmRdvAdd").hidden=true;$("pmRMsg").hidden=true;$("pmRDel").hidden=!r;
