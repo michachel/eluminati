@@ -632,7 +632,7 @@ body.live .demo{display:none}
       <p class="note" id="pmInfo" hidden></p>
       <form class="card cgForm" id="pmForm" hidden>
         <h3 id="pmFT">Nouvelle permanence</h3>
-        <label class="f">Samedi<input type="date" id="pmFD" required></label>
+        <label class="f">Samedi<select id="pmFD" required></select></label>
         <p class="note">Le samedi de 9 h à 12 h, à la mairie.</p>
         <label class="f">Note (facultatif)<input type="text" id="pmFN" maxlength="300" placeholder="Ex. sur rendez-vous à l'accueil"></label>
         <div class="f pmF"><span>Élus de permanence (aucun = à pourvoir)</span><div class="pmBtns"><button class="btn mini" type="button" id="pmDuo">🎲 Duo au hasard (maire et adjoints)</button><button class="btn mini" type="button" id="pmComp">🎲 Compléter au hasard</button></div>
@@ -1297,8 +1297,14 @@ function pmOuvrir(c,jour){PM.ed=c||null;const F=$("pmForm"),d=PM.d||{};F.hidden=
   $("pmVueListe").hidden=true;$("pmVueDet").hidden=true;
   $("pmFT").textContent=c?"Modifier la permanence":"Nouvelle permanence";$("pmFEQ").value="";pmElusRendu(c?c.elus:[]);
   $("pmFEQ").oninput=()=>pmElusRendu([...$("pmFE").querySelectorAll("input:checked")].map(i=>({email:i.value,nom:i.parentNode.textContent.trim()})));
-  if(c){$("pmFD").value=ymd(new Date(c.debut));$("pmFN").value=c.note||""}
-  else{let n=jour?new Date(jour+"T12:00"):new Date();if(!jour){n.setDate(n.getDate()+((6-n.getDay()+7)%7||7))}$("pmFD").value=ymd(n);$("pmFN").value=""}
+  // uniquement des samedis (demande Micha) : les 12 prochains mois, sans ceux qui ont déjà une permanence
+  const S=$("pmFD");S.textContent="";const pris=new Set((d.creneaux||[]).filter(x=>!c||x.id!==c.id).map(x=>ymd(new Date(x.debut))));
+  const dates=[];const t=new Date();t.setHours(12,0,0,0);t.setDate(t.getDate()+((6-t.getDay()+7)%7));
+  for(let k=0;k<53;k++){const v=ymd(t);if(!pris.has(v))dates.push(v);t.setDate(t.getDate()+7)}
+  const cur=c?ymd(new Date(c.debut)):null;if(cur&&!dates.includes(cur))dates.unshift(cur);
+  dates.forEach(v=>mk("option",{value:v,text:new Date(v+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})},S));
+  if(c){S.value=cur;$("pmFN").value=c.note||""}
+  else{S.value=jour&&dates.includes(jour)?jour:dates[0]||"";$("pmFN").value=""}
   window.scrollTo(0,0)}
 function pmFermer(){$("pmForm").hidden=true;PM.ed=null;if(location.hash.startsWith("#/perm"))pmRendu()}
 async function pmEnvoyer(form,fn,args,ok,apres){const M=$(form==="pmForm"?"pmFMsg":"pmRMsg");M.hidden=false;M.textContent="Enregistrement…";
@@ -1307,6 +1313,7 @@ async function pmEnvoyer(form,fn,args,ok,apres){const M=$(form==="pmForm"?"pmFMs
   catch(e){M.textContent=e.code||errTxt(e)}
   finally{document.querySelectorAll("#"+form+" button").forEach(b=>b.disabled=false)}}
 $("pmForm").onsubmit=ev=>{ev.preventDefault();const j=$("pmFD").value,a=new Date(j+"T"+PM_H1),b=new Date(j+"T"+PM_H2);
+  if(j&&a.getDay()!==6){$("pmFMsg").hidden=false;$("pmFMsg").textContent="Une permanence se tient un samedi.";return}
   if(!j||isNaN(a)){$("pmFMsg").hidden=false;$("pmFMsg").textContent="Choisissez le jour.";return}
   const elus=[...$("pmFE").querySelectorAll("input:checked")].map(i=>i.value);
   pmEnvoyer("pmForm","portail_permanence_maj",{p_id:PM.ed?PM.ed.id:null,p_debut:a.toISOString(),p_fin:b.toISOString(),p_lieu:PM_LIEU,p_note:$("pmFN").value.trim(),p_elus:elus,p_semaines:1,p_rdv_min:0},

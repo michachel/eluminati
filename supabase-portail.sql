@@ -690,6 +690,7 @@ begin
   if me.email is null then return 'CODE_INCONNU'; end if;
   if not portail_perm_gere(me) then raise exception 'Réservé aux administrateurs des permanences' using errcode = 'P0003'; end if;
   if p_debut is null or p_fin is null or p_fin <= p_debut or p_fin - p_debut > interval '1 day' then raise exception 'Horaires invalides'; end if;
+  if extract(isodow from p_debut at time zone 'Europe/Paris') <> 6 then raise exception 'Une permanence se tient un samedi'; end if;  -- 3.12.5
   select coalesce(array_agg(distinct lower(trim(x))::citext), '{}') into es from unnest(coalesce(p_elus, '{}')) x where trim(x) <> '';
   if exists (select 1 from unnest(es) e where not exists (select 1 from portail_membres where email = e)) then raise exception 'Élu inconnu'; end if;
   if p_id is not null then

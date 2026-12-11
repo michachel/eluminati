@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.12.5 — 11 décembre 2026
+- Permanences (remarque Micha) : le jour se choisit dans une liste des samedis des 12 prochains mois (sans ceux déjà pris), plus de sélecteur de date libre ; contrôle côté base (portail_permanence_maj refuse un autre jour que le samedi, heure de Paris ; migration eluminati_v3125_samedi).
+
 3.12.4 — 11 décembre 2026
 - Permanences (demandes Micha) : calendrier réduit aux samedis (grille 2 colonnes, « Samedi 12 déc ») ; bouton retour depuis #/perm/<id> → #/perm au lieu de l'accueil.
 
