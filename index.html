@@ -351,6 +351,7 @@ body.live .demo{display:none}
 .mbNc,.mbAp,.mbRo{grid-column:1/-1}.mbRo{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}.mbNc .note{margin-top:0}
 .mbNc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.mbNc input{flex:1;min-width:140px}
 .mbAp{display:flex;flex-direction:column;gap:4px;width:100%}.mbAp div{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:.85rem}
+.provis{gap:6px}.provis .btn{align-self:flex-start}
 .mymail{display:flex;align-items:center;gap:10px;justify-content:space-between;background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-radius:12px;padding:10px 12px}
 .mymail b{display:block;overflow-wrap:anywhere}
 .foot{text-align:center;color:var(--muted);font-size:.78rem;padding:4px var(--padx) calc(14px + env(safe-area-inset-bottom,0px))}
@@ -393,6 +394,7 @@ body.live .demo{display:none}
         <button class="btn primary block" id="frLier" type="button">Relier mon Nextcloud</button>
         <p class="note lienWait" hidden>Une page Nextcloud s'est ouverte : connectez-vous, cliquez sur « Autoriser l'accès », puis revenez ici. <span class="dots">En attente</span></p>
         <p class="note" id="frExp"></p>
+        <button class="btn block" id="frPlusTard" type="button">Plus tard : découvrir l'appli</button>
         <button class="btn mini" id="frOut" type="button">Ce n'est pas moi</button>
       </div>
     </section>
@@ -400,6 +402,11 @@ body.live .demo{display:none}
     <!-- ACCUEIL -->
     <section class="view" id="v-home">
       <div class="hello">Bonjour<b id="hname"></b></div>
+      <div class="card warn provis" id="provCard" hidden>
+        <b>Accès provisoire</b>
+        <span class="note" id="provTxt"></span>
+        <a class="btn primary" href="#/first">Relier mon Nextcloud</a>
+      </div>
       <div class="card install" id="installCard" hidden>
         <p id="installTxt"></p>
         <button class="btn primary mini" id="installBtn" type="button" hidden>Installer</button>
@@ -1075,7 +1082,8 @@ function route(){
   const p=(location.hash.replace(/^#\/?/,"")||"home").split("/");
   const v=p[0];
   if(!session()){show("login","Élu'minati");$("gear").hidden=true;$("back").hidden=true;$("hlogo").hidden=false;lienAff();return}
-  if(LIVE&&ACCES==="code"){show("first","Élu'minati");$("gear").hidden=true;$("back").hidden=true;$("hlogo").hidden=false;$("frNom").textContent=" "+((ME.nom||"").split(" ")[0]||"");
+  // 3.16 (décision Micha) : avec le code, l'élu utilise l'appli 3 jours ; l'écran « Relier mon Nextcloud » est proposé, pas imposé
+  if(LIVE&&ACCES==="code"&&v==="first"){show("first","Élu'minati");$("gear").hidden=true;$("back").hidden=true;$("hlogo").hidden=false;$("frNom").textContent=" "+((ME.nom||"").split(" ")[0]||"");
     $("frExp").textContent=CODE_EXP?"Votre code reste valable jusqu'au "+new Date(CODE_EXP).toLocaleString("fr-FR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})+".":"";lienAff();return}
   if(v==="flyers"){show("flyers","Flyers");$("flyAdmin").hidden=!(LIVE&&aRole("flyers"));const ok=!!D.flyers.url;$("flyGo").hidden=!ok;$("flyGo").parentElement.hidden=!ok&&!(LIVE&&aRole("flyers"));$("flyNone").hidden=ok;
     if(ok){$("flyCamp").textContent=D.flyers.name||"Campagne en cours";$("flyGo").href=D.flyers.url}}
@@ -1103,7 +1111,9 @@ function route(){
   else if(v==="link"){const l=D.links[+p[1]];if(!l){location.hash="#/";return}show("link",l.name);$("linkTxt").textContent=l.desc||l.url;$("linkGo").href=l.url}
   else if(v==="users"&&LIVE&&isAdmin()){show("users","Élus et codes");loadMembers()}
   else if(v==="set"){show("set","Réglages");setInit()}
-  else{show("home");$("hname").textContent=D.profile.name;tiles();evts();nouvMontrer();pmVeille()}
+  else{show("home");$("hname").textContent=D.profile.name;
+    {const pv=LIVE&&ACCES==="code";$("provCard").hidden=!pv;if(pv)$("provTxt").textContent="Vous êtes entré avec votre code"+(CODE_EXP?", valable jusqu'au "+new Date(CODE_EXP).toLocaleString("fr-FR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"")+". Reliez votre compte Nextcloud de la mairie avant cette date pour garder l'accès, ouvrir les documents et agendas, et retrouver vos droits d'administrateur s'il y a lieu."}
+    tiles();evts();nouvMontrer();pmVeille()}
 }
 window.addEventListener("hashchange",route);
 $("back").onclick=()=>{const h=location.hash;location.hash=/^#\/perm\/./.test(h)?"#/perm":"#/"}; // fiche d'une permanence : retour au calendrier
@@ -1357,7 +1367,7 @@ function pmNouvelles(){const d=(PM&&PM.d)||LS.get(".perm");if(!d||!d.creneaux)re
   return d.creneaux.filter(c=>c.moi&&+new Date(c.fin)>now&&!vus.has(c.id+"|"+c.debut))}
 let pmVeilleT=0;
 async function pmVeille(){
-  if(LIVE&&ME&&ACCES!=="code"&&Date.now()-pmVeilleT>120000){pmVeilleT=Date.now();
+  if(LIVE&&ME&&Date.now()-pmVeilleT>120000){pmVeilleT=Date.now();
     try{const r=await rpc("portail_permanences_lire",{p_depuis:null});PM.d=r;LS.set(".perm",r)}catch(e){}}
   if(location.hash.replace(/^#\/?/,"")!==""||document.querySelector(".nwOv"))return;
   tiles();const nv=pmNouvelles();if(!nv.length)return;
@@ -1583,7 +1593,7 @@ function ncRender(){
   const on=ncActif();$("ncCard").hidden=!on;if(!on)return;
   $("ncTxt").textContent=NC.lie?"Relié au compte Nextcloud « "+NC.login+" ». Vous voyez vos cartes Deck dans « Mes objectifs »"+(D.nc.reserve!==false?" et les agendas de la mairie.":"."):
     "Connectez-vous une fois sur la vraie page Nextcloud et autorisez Élu'minati. Votre mot de passe Nextcloud n'est jamais donné à l'appli : Nextcloud lui crée un accès à part, que vous pouvez retirer quand vous voulez (Nextcloud, Paramètres, Sécurité)."+(ncBloque()?" Tant que ce n'est pas fait, les agendas et le PDF de l'annuaire restent fermés.":"");
-  $("ncLier").hidden=true;$("ncWait").hidden=true;$("ncDelier").hidden=!NC.lie;
+  $("ncLier").hidden=!(LIVE&&ACCES==="code"&&!NC.lie);$("ncWait").hidden=true;$("ncDelier").hidden=!NC.lie;
 }
 /* L'appli croit ne pas être reliée (liaison finie pendant que l'appli dormait, autre téléphone…) : on redemande au serveur */
 async function ncRelire(){if(!ncActif()||NC.lie||ncPoll)return;try{const d=await ncCall("etat");if(d.lie){NC={lie:true,login:d.login};ncCache();ncRender();tiles()}}catch(e){}}
@@ -2236,13 +2246,14 @@ $("lgForm").onsubmit=async e=>{e.preventDefault();const c=normCode($("lgCode").v
   const b=$("lgForm").querySelector("button");b.disabled=true;
   if(LIVE){oublierLocal();LS.set(".code",c);await loadLive(true);b.disabled=false;if(!ME)return}
   else{b.disabled=false;LS.set(".session",{at:Date.now()})}
-  $("lgCode").value="";toast("Bienvenue !");location.hash="#/";route()};
+  $("lgCode").value="";toast("Bienvenue !");location.hash=LIVE&&ACCES==="code"?"#/first":"#/";route()};
 $("stOut").onclick=async()=>{
   if(LIVE&&!confirm("Se déconnecter ? Pour revenir sur ce téléphone, il faudra vous reconnecter avec Nextcloud."))return;
   if(LIVE&&String(CODE()||"").startsWith("S-"))try{await relais({action:"fin"})}catch(e){}
   oublierLocal();if(!LIVE)LS.set(".session",null);location.hash="#/";route()};
 $("lgNc").onclick=()=>lienDemarrer("nc");
 $("frLier").onclick=()=>lienDemarrer("code");
+$("frPlusTard").onclick=()=>{location.hash="#/"};
 $("frOut").onclick=()=>{lienStop();oublierLocal();location.hash="#/";route()};
 
 /* ---------- Installation (Android : bouton ; iPhone : explication) ---------- */

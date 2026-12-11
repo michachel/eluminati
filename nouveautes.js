@@ -2,6 +2,10 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.16", date: "11 décembre 2026", titre: "Découvrir l'appli dès le code", points: [
+    "Avec le code donné par la mairie, on entre tout de suite dans l'appli et on peut l'utiliser pendant 3 jours.",
+    "Un encadré rappelle de relier son compte Nextcloud avant la fin du délai : c'est ce qui garde l'accès ensuite, ouvre les documents et agendas, et redonne les droits d'administrateur à ceux qui en ont."
+  ]},
   { v: "3.15", date: "11 décembre 2026", titre: "Un journal pour les administrateurs", points: [
     "Nouvelle tuile « Journal », réservée aux administrateurs : qui a fait quoi et quand, dans toute l'appli (permanences, élus et accès, salle des fêtes, campagnes de flyers, annuaire, affichage, réglages), avec un filtre par appli.",
     "Les actions sur les permanences sont gardées un mois, le reste six mois."

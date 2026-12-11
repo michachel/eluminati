@@ -1071,3 +1071,8 @@ begin
 end $$;
 revoke all on function public.portail_journal_lire(text, text), public.portail_journal_noter(text, text, text, text) from public;
 grant execute on function public.portail_journal_lire(text, text), public.portail_journal_noter(text, text, text, text) to anon, authenticated;
+
+-- 3.16 (DÉCISION Micha 11/12) : avec le code (3 jours), l'élu utilise déjà l'appli en élu simple ;
+-- portail_qui ne lève plus PREMIERE_CONNEXION : il renvoie la fiche avec admin = false et roles = '{}' (accès provisoire),
+-- et note set_config('portail.acces', 'code' | 'appareil'). Admin et rôles seulement une fois Nextcloud relié.
+-- Migration eluminati_v316_acces_provisoire_code (portail_qui réécrite : voir la base).

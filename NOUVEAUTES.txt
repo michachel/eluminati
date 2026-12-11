@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.16.0 — 11 décembre 2026
+- Accès provisoire par code (DÉCISION Micha) : le code (3 jours) ouvre l'appli en élu simple (portail_qui : plus de PREMIERE_CONNEXION, admin/rôles retirés tant que l'accès est par code). Accueil : encadré « Accès provisoire » (date d'expiration) + bouton vers « Relier mon Nextcloud » (#/first, avec « Plus tard ») ; après saisie du code on arrive sur cet écran ; bouton Relier aussi dans la tuile Nextcloud. Tuiles Nextcloud verrouillées comme avant. Migration eluminati_v316_acces_provisoire_code.
+
 3.15.0 — 11 décembre 2026
 - Journal global (choix Micha : une tuile globale plutôt qu'un journal par tuile) : portail_perm_journal renommée portail_journal (+ colonne appli). portail_qui note l'appelant (set_config 'portail.qui', local à la transaction) ; déclencheurs : portail_membres (ajout, retrait, nom/fonction/admin/rôles/uid Nextcloud, code généré), portail_appareils (reconnu, retiré), portail_config (rubriques changées ; affichage à part), portail_annuaire, portail_photos, kv campagnes flyers (créée, archivée, réactivée, renommée, supprimée). Salle des fêtes : l'appli note l'action après succès (portail_journal_noter, admin ou rôle salle). Lecture portail_journal_lire (admins globaux, 500 lignes). Conservation : permanences 1 mois, reste 6 mois. Tuile « Journal » (admins) avec filtre ; lien depuis Permanences. Migration eluminati_v315_journal_global.
 
