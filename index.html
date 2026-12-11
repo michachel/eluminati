@@ -633,10 +633,7 @@ body.live .demo{display:none}
         <label class="f">Note (facultatif)<input type="text" id="pmFN" maxlength="300" placeholder="Ex. sur rendez-vous à l'accueil"></label>
         <div class="f pmF"><span>Élus de permanence (aucun = à pourvoir)</span><div class="pmBtns"><button class="btn mini" type="button" id="pmDuo">🎲 Duo au hasard (maire et adjoints)</button><button class="btn mini" type="button" id="pmComp">🎲 Compléter au hasard</button></div>
           <input type="search" id="pmFEQ" placeholder="Rechercher un élu" aria-label="Rechercher un élu"><div id="pmFE" class="pmElus"></div></div>
-        <div id="pmFNouv">
-          <label class="f">Répéter chaque semaine
-            <select id="pmFS"><option value="1">Non, une seule fois</option><option value="2">Pendant 2 semaines</option><option value="4">Pendant 4 semaines</option><option value="8">Pendant 8 semaines</option><option value="13">Pendant 3 mois</option><option value="26">Pendant 6 mois</option><option value="52">Pendant 1 an</option></select></label>
-        </div>
+        <div id="pmFNouv" hidden></div>
         <p class="note" id="pmFMsg" hidden></p>
         <div class="cgB"><button class="btn primary" type="submit">Enregistrer</button><button class="btn" type="button" id="pmFNon">Annuler</button><button class="btn del" type="button" id="pmFDel" hidden>Supprimer</button></div>
       </form>
@@ -1295,7 +1292,7 @@ function pmOuvrir(c,jour){PM.ed=c||null;const F=$("pmForm"),d=PM.d||{};F.hidden=
   $("pmFT").textContent=c?"Modifier la permanence":"Nouvelle permanence";$("pmFEQ").value="";pmElusRendu(c?c.elus:[]);
   $("pmFEQ").oninput=()=>pmElusRendu([...$("pmFE").querySelectorAll("input:checked")].map(i=>({email:i.value,nom:i.parentNode.textContent.trim()})));
   if(c){$("pmFD").value=ymd(new Date(c.debut));$("pmFN").value=c.note||""}
-  else{let n=jour?new Date(jour+"T12:00"):new Date();if(!jour){n.setDate(n.getDate()+((6-n.getDay()+7)%7||7))}$("pmFD").value=ymd(n);$("pmFN").value="";$("pmFS").value="1"}
+  else{let n=jour?new Date(jour+"T12:00"):new Date();if(!jour){n.setDate(n.getDate()+((6-n.getDay()+7)%7||7))}$("pmFD").value=ymd(n);$("pmFN").value=""}
   window.scrollTo(0,0)}
 function pmFermer(){$("pmForm").hidden=true;PM.ed=null;if(location.hash.startsWith("#/perm"))pmRendu()}
 async function pmEnvoyer(form,fn,args,ok,apres){const M=$(form==="pmForm"?"pmFMsg":"pmRMsg");M.hidden=false;M.textContent="Enregistrement…";
@@ -1305,9 +1302,9 @@ async function pmEnvoyer(form,fn,args,ok,apres){const M=$(form==="pmForm"?"pmFMs
   finally{document.querySelectorAll("#"+form+" button").forEach(b=>b.disabled=false)}}
 $("pmForm").onsubmit=ev=>{ev.preventDefault();const j=$("pmFD").value,a=new Date(j+"T"+PM_H1),b=new Date(j+"T"+PM_H2);
   if(!j||isNaN(a)){$("pmFMsg").hidden=false;$("pmFMsg").textContent="Choisissez le jour.";return}
-  const n=PM.ed?1:+$("pmFS").value||1,elus=[...$("pmFE").querySelectorAll("input:checked")].map(i=>i.value);
-  pmEnvoyer("pmForm","portail_permanence_maj",{p_id:PM.ed?PM.ed.id:null,p_debut:a.toISOString(),p_fin:b.toISOString(),p_lieu:PM_LIEU,p_note:$("pmFN").value.trim(),p_elus:elus,p_semaines:n,p_rdv_min:0},
-    PM.ed?"Permanence modifiée":n>1?n+" permanences ajoutées":"Permanence ajoutée")};
+  const elus=[...$("pmFE").querySelectorAll("input:checked")].map(i=>i.value);
+  pmEnvoyer("pmForm","portail_permanence_maj",{p_id:PM.ed?PM.ed.id:null,p_debut:a.toISOString(),p_fin:b.toISOString(),p_lieu:PM_LIEU,p_note:$("pmFN").value.trim(),p_elus:elus,p_semaines:1,p_rdv_min:0},
+    PM.ed?"Permanence modifiée":"Permanence ajoutée")};
 $("pmFDel").onclick=()=>{const b=$("pmFDel");if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Supprimer aussi ses rendez-vous ?";setTimeout(()=>{b.dataset.sure="";b.textContent="Supprimer"},4000);return}
   b.dataset.sure="";b.textContent="Supprimer";pmEnvoyer("pmForm","portail_permanence_retirer",{p_id:PM.ed.id},"Permanence supprimée",()=>{location.hash="#/perm"})};
 /* Tirage au sort (idée Micha) : parmi le maire et les adjoints, en priorité ceux qui ont le moins de permanences à venir */

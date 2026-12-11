@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.12.2 — 11 décembre 2026
+- Permanences (demande Micha) : plus de répétition hebdomadaire dans le formulaire (une permanence à la fois, p_semaines = 1).
+
 3.12.1 — 11 décembre 2026
 - « Quoi de neuf » (demande Micha) : en-tête collé en haut avec ✕ (et Échap), seule la dernière version dépliée, les plus anciennes repliées (details).
 
