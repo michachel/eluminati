@@ -997,7 +997,7 @@ function tiles(){
     {id:"mail",title:"Mes mails",desc:"Webmail OVH",ic:I.mail,c:"#c0532b",ext:1},
     {id:"cloud",title:"Nextcloud",desc:ncActif()?(NC.lie?"Relié · documents":"À relier · documents"):"Documents partagés",ic:I.cloud,c:"#1b6fae",ext:1},
     {id:"annuaire",title:"Annuaire",desc:"Élus, services, contacts",ic:I.book,c:"#2f6f4e"},
-    {id:"perm",title:"Permanences",desc:pmResume(),ic:I.perm,c:"#9a5b13"},
+    {id:"perm",title:"Permanences",desc:pmResume(),ic:I.perm,c:"#9a5b13",nouveau:pmNouvelles().length>0},
     {id:"faq",title:"FAQ",desc:"Questions fréquentes",ic:I.faq,c:"#a07a12"},
     {id:"sig",title:"Signature",desc:"Pour vos mails",ic:I.sig,c:"#4b6358"}
   ];
@@ -1092,7 +1092,7 @@ function route(){
   else if(v==="link"){const l=D.links[+p[1]];if(!l){location.hash="#/";return}show("link",l.name);$("linkTxt").textContent=l.desc||l.url;$("linkGo").href=l.url}
   else if(v==="users"&&LIVE&&isAdmin()){show("users","Élus et codes");loadMembers()}
   else if(v==="set"){show("set","Réglages");setInit()}
-  else{show("home");$("hname").textContent=D.profile.name;tiles();evts();nouvMontrer()}
+  else{show("home");$("hname").textContent=D.profile.name;tiles();evts();nouvMontrer();pmVeille()}
 }
 window.addEventListener("hashchange",route);
 $("back").onclick=()=>{const h=location.hash;location.hash=/^#\/perm\/./.test(h)?"#/perm":"#/"}; // fiche d'une permanence : retour au calendrier
@@ -1275,7 +1275,7 @@ function pmCal(){
     b.onclick=()=>{PM.jour=PM.jour===c?null:c;pmRendu()}}}
 $("pmPrev").onclick=()=>{PM.mois=new Date(PM.mois.getFullYear(),PM.mois.getMonth()-1,1);PM.jour=null;pmRendu()};
 $("pmNext").onclick=()=>{PM.mois=new Date(PM.mois.getFullYear(),PM.mois.getMonth()+1,1);PM.jour=null;pmRendu()};
-function pmDetail(c){
+function pmDetail(c){if(c&&c.moi){const v=LS.get(".pmVus")||[];const k=c.id+"|"+c.debut;if(!v.includes(k))LS.set(".pmVus",[...v,k].slice(-100))}
   const B=$("pmDet");B.textContent="";$("pmRdvAdd").hidden=true;$("pmIcs").hidden=!c;$("pmModif").hidden=true;$("pmRdv").textContent="";
   if(!c){mk("p",{class:"note",text:PM.d?"Cette permanence n'existe plus.":"Chargement…"},B);return}
   const a=new Date(c.debut),b=new Date(c.fin),g=!!PM.d.gerer,pr=pmPeutRdv(c);
@@ -1339,6 +1339,25 @@ $("pmComp").onclick=()=>{const deja=[...$("pmFE").querySelectorAll("input:checke
 $("pmFNon").onclick=pmFermer;$("pmAdd").onclick=()=>pmOuvrir(null,PM.jour);
 $("pmModif").onclick=()=>{const c=(PM.d.creneaux||[]).find(x=>x.id===PM.det);if(c)pmOuvrir(c)};
 /* Journal (admins globaux) : chargé à l'ouverture du volet */
+/* Prévenir l'élu affecté : à l'ouverture, fenêtre « Vous êtes de permanence » pour chaque nouvelle affectation, + pastille sur la tuile */
+function pmNouvelles(){const d=(PM&&PM.d)||LS.get(".perm");if(!d||!d.creneaux)return [];const vus=new Set(LS.get(".pmVus")||[]),now=Date.now();
+  return d.creneaux.filter(c=>c.moi&&+new Date(c.fin)>now&&!vus.has(c.id+"|"+c.debut))}
+let pmVeilleT=0;
+async function pmVeille(){
+  if(LIVE&&ME&&ACCES!=="code"&&Date.now()-pmVeilleT>120000){pmVeilleT=Date.now();
+    try{const r=await rpc("portail_permanences_lire",{p_depuis:null});PM.d=r;LS.set(".perm",r)}catch(e){}}
+  if(location.hash.replace(/^#\/?/,"")!==""||document.querySelector(".nwOv"))return;
+  tiles();const nv=pmNouvelles();if(!nv.length)return;
+  const ov=mk("div",{class:"nwOv",role:"dialog","aria-modal":"true","aria-labelledby":"pmOvT"},document.body);const c=mk("div",{class:"card"},ov);
+  mk("h2",{id:"pmOvT",text:"Vous êtes de permanence"},c);
+  nv.forEach(p=>{const a=new Date(p.debut),b=new Date(p.fin);const autres=p.elus.filter(e=>e.email!==(ME&&ME.email)).map(e=>e.nom);
+    mk("p",{style:"margin:0",html:"<b>"+esc(a.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}))+"</b>, "+hm(a)+" – "+hm(b)+" à la mairie"+(autres.length?", avec "+esc(autres.join(" et ")):"")+"."},c)});
+  const B=mk("div",{class:"pmBtns"},c);
+  const fermer=()=>{ov.remove();LS.set(".pmVus",[...(LS.get(".pmVus")||[]),...nv.map(p=>p.id+"|"+p.debut)].slice(-100));tiles()};
+  const ag=mk("button",{class:"btn primary",type:"button",text:"Ajouter à mon agenda"},B);ag.onclick=()=>{pmIcs(nv,nv.length>1?"mes-permanences.ics":"permanence-"+ymd(new Date(nv[0].debut))+".ics");fermer()};
+  const ok=mk("button",{class:"btn",type:"button",text:"Compris"},B);ok.onclick=fermer;
+  const vo=mk("button",{class:"btn",type:"button",text:"Voir"},B);vo.onclick=()=>{fermer();location.hash="#/perm/"+nv[0].id};
+  ov.onclick=e=>{if(e.target===ov)fermer()};setTimeout(()=>ok.focus(),50)}
 $("pmJ").ontoggle=async()=>{if(!$("pmJ").open)return;const L=$("pmJL");L.textContent="Chargement…";
   try{const j=LIVE?await rpc("portail_perm_journal_lire"):[{le:new Date().toISOString(),par:"Démo",samedi:ymd(new Date()),action:"Permanence créée",detail:"élus : Bruno G."}];L.textContent="";
     if(!j.length){mk("p",{class:"note",text:"Aucune modification pour l'instant."},L);return}
@@ -1798,7 +1817,7 @@ function nouvMontrer(){const N=window.NOUVEAUTES||[],vu=LS.get(".verVue"),VER=wi
   const x=mk("button",{class:"iconbtn nwX",type:"button","aria-label":"Fermer",text:"✕"},hd);
   liste.forEach((n,i)=>{const d=mk("details",{class:"nwOvV"},c);if(i===0)d.open=true;mk("summary",{text:n.titre+" (version "+n.v+")"},d);const ul=mk("ul",{},d);n.points.forEach(p=>mk("li",{text:p},ul))});
   const b=mk("button",{class:"btn primary",type:"button",text:"Compris"},c);
-  const fermer=()=>{ov.remove();removeEventListener("keydown",esc_);if(N[0])LS.set(".vuNews",N[0].v);tiles()};const esc_=e=>{if(e.key==="Escape")fermer()};addEventListener("keydown",esc_);
+  const fermer=()=>{ov.remove();removeEventListener("keydown",esc_);if(N[0])LS.set(".vuNews",N[0].v);tiles();setTimeout(pmVeille,300)};const esc_=e=>{if(e.key==="Escape")fermer()};addEventListener("keydown",esc_);
   b.onclick=fermer;x.onclick=fermer;ov.onclick=e=>{if(e.target===ov)fermer()};setTimeout(()=>x.focus(),50)}
 
 /* Nouveautés (nouveautes.js) */

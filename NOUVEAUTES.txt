@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.14.0 — 11 décembre 2026
+- Permanences (proposition validée par Micha) : à l'accueil, relecture discrète (au plus toutes les 2 min) puis fenêtre « Vous êtes de permanence » pour chaque affectation à venir pas encore vue (clé id|début dans localStorage « .pmVus » : un changement de date re-prévient) ; boutons Ajouter à mon agenda / Compris / Voir ; pastille « Nouveau » sur la tuile. Ouvrir la fiche marque vu. Enchaîné après « Quoi de neuf ».
+
 3.13.0 — 11 décembre 2026
 - Journal des permanences (idée Micha) : table portail_perm_journal (le, par, samedi, action, detail en clair), alimentée par portail_permanence_maj / _retirer / portail_rdv_maj (créée, modifiée avec écart d'élus/date/note, supprimée avec nb de RDV, RDV ajouté/réservé/libéré/modifié/supprimé). Lecture portail_perm_journal_lire réservée aux admins globaux (300 dernières lignes), volet repliable en bas de la tuile. Migration eluminati_v313_journal_permanences.
 - DÉCISION Micha : permanences passées (+ RDV) et journal effacés après 1 mois (portail_perm_purger, appelée à chaque lecture ; migration eluminati_v313_effacement_1_mois). « Voir aussi celles du mois écoulé ».

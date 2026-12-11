@@ -2,6 +2,10 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.14", date: "11 décembre 2026", titre: "Prévenu quand vous êtes de permanence", points: [
+    "Quand un administrateur vous inscrit sur une permanence, l'appli vous prévient à l'ouverture : « Vous êtes de permanence le samedi … », avec un bouton pour l'ajouter à votre agenda.",
+    "La tuile Permanences porte une pastille « Nouveau » tant que vous n'avez pas vu cette affectation."
+  ]},
   { v: "3.13", date: "11 décembre 2026", titre: "Journal des permanences", points: [
     "Pour les administrateurs : en bas de la tuile Permanences, un journal indique qui a créé, modifié ou supprimé une permanence, changé les élus, ou réservé et libéré un rendez-vous, et quand.",
     "Le jour d'une permanence se choisit maintenant dans la liste des samedis libres.",
