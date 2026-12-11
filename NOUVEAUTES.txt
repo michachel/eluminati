@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.12.1 — 11 décembre 2026
+- « Quoi de neuf » (demande Micha) : en-tête collé en haut avec ✕ (et Échap), seule la dernière version dépliée, les plus anciennes repliées (details).
+
 3.12.0 — 11 décembre 2026
 - Permanences (demandes Micha) : calendrier du mois (grille cgGrid) ; samedis à venir en orange tant qu'aucune permanence avec élu n'est validée, vert ensuite avec les prénoms ; toucher un jour filtre la liste, et sur un jour libre l'admin a « + Permanence le samedi … ». Horaires fixes 9 h-12 h et lieu « Mairie » (champs retirés du formulaire). Découpage automatique en rendez-vous retiré : un rendez-vous = heure + durée (10 min à 2 h). Tirage au sort : « Duo au hasard » (fonction contenant maire/adjoint, hors conseillers) parmi ceux qui ont le moins de permanences à venir, « Compléter au hasard » jusqu'à deux élus.
 
