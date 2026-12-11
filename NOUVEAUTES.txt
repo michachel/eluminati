@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.12.3 — 11 décembre 2026
+- Permanences (demande Micha) : calendrier réduit aux week-ends (2 colonnes Samedi/Dimanche), cases larges avec les noms complets des élus et chaque rendez-vous (« 10 h M. Dupont », « 11 h libre »).
+
 3.12.2 — 11 décembre 2026
 - Permanences (demande Micha) : plus de répétition hebdomadaire dans le formulaire (une permanence à la fois, p_semaines = 1).
 

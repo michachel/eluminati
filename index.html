@@ -325,6 +325,10 @@ body.live .demo{display:none}
 .pmGrid button.ok{background:color-mix(in srgb,#16795a 16%,transparent);font-weight:700}
 .pmGrid .pmPt{display:block;margin:0 auto;font-style:normal;font-size:.6rem;font-weight:700;line-height:1.2;padding:1px 3px;border-radius:4px;background:#16795a;color:#fff;max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pmGrid button.sam .pmPt{background:#ea8a0c}
+.pmGrid{grid-template-columns:1fr 1fr;gap:8px}.pmGrid button{min-height:74px;padding:6px;gap:3px;align-items:stretch;text-align:left}
+.pmGrid button .n{text-align:left;font-size:.9rem}.pmGrid .pmPt{margin:0;max-width:100%;font-size:.72rem;white-space:normal;padding:2px 5px}
+.pmGrid .pmRc{font-size:.72rem;line-height:1.25;overflow-wrap:anywhere}.pmGrid .pmRc.libre{color:#16795a;font-weight:700}.pmGrid button[aria-pressed=true] .pmRc{color:#fff}
+.pmGrid button:not(.ok):not(.sam){background:color-mix(in srgb,var(--muted) 6%,transparent)}
 .pmLeg{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:8px 0 0}.pmLeg i{display:inline-block;width:12px;height:12px;border-radius:3px}.pmLeg i.o{background:#ea8a0c}.pmLeg i.v{background:#16795a}
 .pmBtns{display:flex;flex-wrap:wrap;gap:8px}
 .pmR{display:flex;flex-direction:row;gap:12px;align-items:center;padding:10px 12px}.pmR .h{font-weight:700;min-width:104px}.pmR .q{display:flex;flex-direction:column;min-width:0;flex:1}
@@ -1254,16 +1258,18 @@ function pmCal(){
   if(!PM.mois)PM.mois=new Date(new Date().getFullYear(),new Date().getMonth(),1);
   const m=PM.mois,an=m.getFullYear(),mo=m.getMonth();$("pmMoisT").textContent=m.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
   const par=new Map();((PM.d&&PM.d.creneaux)||[]).forEach(c=>{const k=ymd(new Date(c.debut));if(!par.has(k))par.set(k,[]);par.get(k).push(c)});
-  const G=$("pmGrid");G.textContent="";["L","M","M","J","V","S","D"].forEach(t=>mk("span",{class:"cgJ",text:t},G));
-  const d=new Date(an,mo,1);d.setDate(1-((d.getDay()+6)%7));const auj=ymd(new Date()),j0=new Date(new Date().setHours(0,0,0,0));
-  for(let k=0;k<42;k++){if(k>=35&&d.getMonth()!==mo)break;const c=ymd(d),dd=new Date(d),ps=par.get(c)||[],ok=ps.some(p=>p.elus.length);
+  // seulement les week-ends (demande Micha) : 2 colonnes, de la place pour les noms et les rendez-vous
+  const G=$("pmGrid");G.textContent="";["Samedi","Dimanche"].forEach(t=>mk("span",{class:"cgJ",text:t},G));
+  const auj=ymd(new Date()),j0=new Date(new Date().setHours(0,0,0,0));const d=new Date(an,mo,1);
+  while(d.getDay()!==6&&d.getDay()!==0)d.setDate(d.getDate()+1);if(d.getDay()===0)mk("span",{},G);
+  for(;d.getMonth()===mo;d.setDate(d.getDate()+(d.getDay()===6?1:6))){const c=ymd(d),ps=par.get(c)||[],ok=ps.some(p=>p.elus.length);
     const sam=d.getDay()===6&&d>=j0&&!ok;
-    const b=mk("button",{type:"button",class:(d.getMonth()!==mo?"hors ":"")+(c===auj?"auj ":"")+(ok?"ok ":"")+(sam?"sam":""),"aria-pressed":String(PM.jour===c),
+    const b=mk("button",{type:"button",class:(c===auj?"auj ":"")+(ok?"ok ":"")+(sam?"sam":""),"aria-pressed":String(PM.jour===c),
       "aria-label":d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})+(ok?", permanence : "+ps.filter(p=>p.elus.length).map(pmNoms).join(", "):sam?", pas de permanence validée":"")},G);
-    mk("b",{class:"n",text:String(d.getDate())},b);
-    if(ok){const p=ps.find(p=>p.elus.length);mk("i",{class:"pmPt",text:p.elus.map(e=>(e.nom||"").split(" ")[0]).join(", "),"aria-hidden":"true"},b)}
-    else if(sam&&ps.length)mk("i",{class:"pmPt",text:"à pourvoir","aria-hidden":"true"},b);
-    b.onclick=()=>{PM.jour=PM.jour===c?null:c;if(dd.getMonth()!==mo)PM.mois=new Date(dd.getFullYear(),dd.getMonth(),1);pmRendu()};d.setDate(d.getDate()+1)}}
+    mk("b",{class:"n",text:d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"}).replace(".","")},b);
+    ps.forEach(p=>{if(p.elus.length)p.elus.forEach(e=>mk("i",{class:"pmPt",text:e.nom,"aria-hidden":"true"},b));else mk("i",{class:"pmPt",text:"à pourvoir","aria-hidden":"true"},b);
+      (p.rdv||[]).forEach(r=>mk("span",{class:"pmRc"+(r.pris?"":" libre"),text:(x=>x.getHours()+" h"+(x.getMinutes()?String(x.getMinutes()).padStart(2,"0"):""))(new Date(r.debut))+" "+(r.pris?(r.qui||"réservé"):"libre"),"aria-hidden":"true"},b))});
+    b.onclick=()=>{PM.jour=PM.jour===c?null:c;pmRendu()}}}
 $("pmPrev").onclick=()=>{PM.mois=new Date(PM.mois.getFullYear(),PM.mois.getMonth()-1,1);PM.jour=null;pmRendu()};
 $("pmNext").onclick=()=>{PM.mois=new Date(PM.mois.getFullYear(),PM.mois.getMonth()+1,1);PM.jour=null;pmRendu()};
 function pmDetail(c){
