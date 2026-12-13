@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.19.2 — 13 décembre 2026
+- Ordre par défaut (demande Micha) : Mes mails et Nextcloud placés juste après la FAQ. Un ordre déjà enregistré sur un appareil n'est pas touché (bouton « Ordre par défaut » pour le reprendre).
+
 3.19.1 — 13 décembre 2026
 - Tuile Administration en tuile dossier comme Backoffice (demande Micha) : mini-icônes de ses rubriques sur la tuile (grille 3 x 2 quand plus de 3). Mini-icônes de Backoffice alignées à gauche (marge intérieure en trop).
 

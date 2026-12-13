@@ -60,6 +60,8 @@ function tiles(){
   {const bo=outilsTuiles();if(bo.length){const f=t.findIndex(x=>x.id==="sig");
     t.splice(f<0?t.length:f,0,{id:"backoffice",title:"Backoffice",desc:bo.map(x=>x.court).join(", "),ic:I.dossier,c:"#0e69bd",mini:bo})}}
   t.forEach(x=>{if(!x.k)x.k=x.id});
+  // 3.19.2 (demande Micha) : Mes mails et Nextcloud juste après la FAQ (ordre par défaut ; un ordre enregistré sur l'appareil reste prioritaire)
+  {const mv=t.filter(x=>x.k==="mail"||x.k==="cloud");if(mv.length){mv.forEach(x=>t.splice(t.indexOf(x),1));const f=t.findIndex(x=>x.k==="faq");t.splice(f<0?t.length:f+1,0,...mv)}}
   if(ncActif()&&!NC.lie)t.forEach(x=>{if(x.need){x.desc="🔒 Relier Nextcloud d'abord";x.lock=1;x.id="cloud"}});
   if(ncBloque())t.forEach(x=>{if(x.nc){x.desc="🔒 Relier Nextcloud d'abord";x.lock=1;x.id="cloud"}});
   const vu=LS.get(".vuNews"),neuf=(window.NOUVEAUTES||[])[0];
