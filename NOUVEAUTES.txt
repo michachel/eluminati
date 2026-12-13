@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.19.6 — 13 décembre 2026
+- Une seule rubrique « Liste de diffusion » (Micha) : les listes de l'appli sont fusionnées dans celle du Word (annFusion ; même adresse = version de l'appli, tri par nom) ; cette rubrique n'est jamais découpée par sa colonne Groupe.
+
 3.19.5 — 13 décembre 2026
 - Rôle « Admin Annuaire » (demande Micha) : gère les listes de diffusion comme l'admin global (carte séparée dans la tuile Annuaire ; import Word et photos restent admin global). Migration eluminati_v3195_role_annuaire (portail_membre_roles + portail_ann_liste_maj/_retirer via portail_role(…,'annuaire') ; journal = nom · adresse). 6 listes de la majorité saisies (cachées à l'opposition).
 

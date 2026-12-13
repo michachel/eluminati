@@ -74,6 +74,16 @@ async function annLoad(){
    Stockage inchangé (portail_ann_listes) : titre = nom, lignes = [{mail}], prive = cachée à l'opposition (filtrée par la base). */
 const alMail=l=>((l.lignes||[]).map(r=>r.mail).find(Boolean)||"");
 const annListesSecs=()=>ANNL.length?[{title:"Listes de diffusion",cols:["Nom","Mail"],rows:ANNL.map(l=>[l.titre+(l.prive?" 🔒":""),alMail(l)]),diffusion:1}]:[];
+/* 3.19.6 (Micha) : si le Word a déjà une rubrique « Liste(s) de diffusion », les listes de l'appli y sont ajoutées
+   (une seule rubrique ; doublon d'adresse = la version de l'appli gagne ; tri par nom). Sinon rubrique à part. */
+function annFusion(base){
+  const k=base.findIndex(s=>/diffusion/i.test(s.title));if(k<0||!ANNL.length)return base.concat(annListesSecs());
+  const s=base[k],mi=s.cols.findIndex(c=>/mail/i.test(c)),ni=Math.max(0,s.cols.findIndex((c,i)=>i!==mi));if(mi<0)return base.concat(annListesSecs());
+  const norm=m=>String(m||"").trim().toLowerCase(),app=new Set(ANNL.map(l=>norm(alMail(l))));
+  const rows=s.rows.filter(r=>!app.has(norm(r[mi]))).concat(ANNL.map(l=>{const r=s.cols.map(()=>"");r[ni]=l.titre+(l.prive?" 🔒":"");r[mi]=alMail(l);return r}))
+    .sort((a,b)=>String(a[ni]).localeCompare(String(b[ni]),"fr"));
+  const out=base.slice();out[k]={...s,rows};return out;
+}
 function alRendu(){const B=$("alBox");B.textContent="";const e=AL_ED;$("alNew").hidden=!!e;
   if(!e){ANNL.forEach(l=>{const r=mk("div",{class:"alRow"},B);mk("span",{text:l.titre+" · "+(alMail(l)||"sans adresse")+(l.prive?" · 🔒 cachée à l'opposition":"")},r);
       const b=mk("button",{class:"btn mini",type:"button",text:"Modifier"},r);b.onclick=()=>{AL_ED={id:l.id,titre:l.titre,prive:l.prive,mail:alMail(l)};alRendu()}});return}
@@ -109,7 +119,7 @@ function annSeparer(s){
 }
 function annVue(a){
   const out=[];a.sections.map(annSeparer).forEach(s=>{const g=s.cols.findIndex(c=>/^groupe$/i.test(c.trim()));const vals=g<0?[]:[...new Set(s.rows.map(r=>(r[g]||"").trim()))];
-    if(g<0||vals.length<2||vals.length>3){out.push(s);return}
+    if(g<0||vals.length<2||vals.length>3||/diffusion/i.test(s.title)){out.push(s);return}
     vals.forEach(v=>{const t=/majorit/i.test(v)?"Élus de la majorité":/opposition/i.test(v)?"Élus de l'opposition":s.title+" · "+(v||"autres");
       out.push({title:t,cols:s.cols.filter((c,i)=>i!==g),rows:s.rows.filter(r=>(r[g]||"").trim()===v).map(r=>r.filter((x,i)=>i!==g))})})});
   return out;
@@ -117,7 +127,7 @@ function annVue(a){
 function renderAnn(){
   const pdf=annPdfUrl();$("annPdf").hidden=!pdf;if(pdf){$("annPdf").href=ncBloque()?"#/cloud":pdf;$("annPdf").target=ncBloque()?"":"_blank";$("annPdf").textContent=ncBloque()?"🔒 PDF : reliez d'abord votre Nextcloud":"Télécharger l'annuaire (PDF)"}
   $("annAdmin").hidden=!isAdmin();$("alCard").hidden=!aRole("annuaire");
-  const SECS=(ANN?annVue(ANN):[]).concat(annListesSecs());
+  const SECS=annFusion(ANN?annVue(ANN):[]);
   $("annMaj").textContent=ANN?"Mis à jour le "+new Date(ANN.le).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})+(ANN.source?" · "+ANN.source:""):"";
   const chips=$("annChips");chips.textContent="";const vide=!SECS.length;$("annEmpty").hidden=!vide;$("annQ").hidden=vide;chips.hidden=vide;
   const L=$("annList");L.textContent="";if(vide)return;
