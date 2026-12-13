@@ -70,39 +70,31 @@ async function annLoad(){
   catch(e){ANN=LS.get(".annu");if(ANN)toast("Hors connexion : dernière version connue")}
   try{const l=await rpc("portail_ann_listes_lire");if(Array.isArray(l)){ANNL=l;LS.set(".annl",l)}}catch(e){}
 }
-/* Listes internes (3.17) : saisies dans l'appli, affichées comme des rubriques de l'annuaire */
-/* 3.19.3 (demande Micha) : seulement Nom, Mail, Catégorie ; tri par catégorie puis nom (anciennes lignes : fonction reprise comme catégorie) */
-const AL_COLS=["Nom","Mail","Catégorie"],AL_F=[["nom","Prénom NOM"],["mail","Mail"],["categorie","Catégorie"]];
-const alCat=r=>r.categorie||r.fonction||"";
-const annListesSecs=()=>ANNL.map(l=>({title:l.titre,cols:AL_COLS,prive:!!l.prive,
-  rows:(l.lignes||[]).map(r=>[r.nom||"",r.mail||"",alCat(r)]).sort((a,b)=>(a[2]||"\uffff").localeCompare(b[2]||"\uffff","fr")||a[0].localeCompare(b[0],"fr"))}));
+/* Listes de diffusion (3.17, simplifiées en 3.19.4 à la demande de Micha) : un nom + une adresse mail par liste.
+   Stockage inchangé (portail_ann_listes) : titre = nom, lignes = [{mail}], prive = cachée à l'opposition (filtrée par la base). */
+const alMail=l=>((l.lignes||[]).map(r=>r.mail).find(Boolean)||"");
+const annListesSecs=()=>ANNL.length?[{title:"Listes de diffusion",cols:["Nom","Mail"],rows:ANNL.map(l=>[l.titre+(l.prive?" 🔒":""),alMail(l)]),diffusion:1}]:[];
 function alRendu(){const B=$("alBox");B.textContent="";const e=AL_ED;$("alNew").hidden=!!e;
-  if(!e){ANNL.forEach(l=>{const r=mk("div",{class:"alRow"},B);mk("span",{text:l.titre+" · "+(l.lignes||[]).length+" pers."+(l.prive?" · 🔒 cachée à l'opposition":"")},r);
-      const b=mk("button",{class:"btn mini",type:"button",text:"Modifier"},r);b.onclick=()=>{AL_ED=structuredClone(l);alRendu()}});return}
+  if(!e){ANNL.forEach(l=>{const r=mk("div",{class:"alRow"},B);mk("span",{text:l.titre+" · "+(alMail(l)||"sans adresse")+(l.prive?" · 🔒 cachée à l'opposition":"")},r);
+      const b=mk("button",{class:"btn mini",type:"button",text:"Modifier"},r);b.onclick=()=>{AL_ED={id:l.id,titre:l.titre,prive:l.prive,mail:alMail(l)};alRendu()}});return}
   const c=mk("div",{class:"card"},B);
-  const lt=mk("label",{class:"f",text:"Nom de la liste"},c);const ti=mk("input",{type:"text",maxlength:"80",placeholder:"ex. Associations"},lt);ti.value=e.titre||"";ti.oninput=()=>{e.titre=ti.value};
+  const lt=mk("label",{class:"f",text:"Nom de la liste"},c);const ti=mk("input",{type:"text",maxlength:"80",placeholder:"ex. Conseil municipal"},lt);ti.value=e.titre||"";ti.oninput=()=>{e.titre=ti.value};
+  const lm=mk("label",{class:"f",text:"Adresse mail de la liste"},c);const mi=mk("input",{type:"email",maxlength:"200",placeholder:"ex. conseil@cepet.fr"},lm);mi.value=e.mail||"";mi.oninput=()=>{e.mail=mi.value};
   const lp=mk("label",{class:"chk"},c);const cp=mk("input",{type:"checkbox"},lp);cp.checked=e.prive!==false;lp.append(" Cachée à l'opposition");cp.onchange=()=>{e.prive=cp.checked};
-  const dl=mk("datalist",{id:"alCats"},c);[...new Set(ANNL.flatMap(l=>(l.lignes||[]).map(alCat)).concat(e.lignes.map(alCat)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr")).forEach(v=>mk("option",{value:v},dl));
-  e.lignes.forEach((pe,i)=>{const w=mk("div",{class:"alP"},c);AL_F.forEach(([k,lab])=>{const inp=mk("input",{type:k==="mail"?"email":"text",placeholder:lab,"aria-label":lab,...(k==="categorie"?{list:"alCats"}:{})},w);inp.value=k==="categorie"?alCat(pe):pe[k]||"";inp.oninput=()=>{pe[k]=inp.value;if(k==="categorie")delete pe.fonction}});
-    const x=mk("button",{class:"btn mini",type:"button",text:"Retirer cette personne"},w);x.onclick=()=>{e.lignes.splice(i,1);alRendu()}});
-  const add=mk("button",{class:"btn mini",type:"button",text:"+ Ajouter une personne"},c);add.onclick=()=>{e.lignes.push({});alRendu();const l=$("alBox").querySelectorAll(".alP input");if(l.length)l[l.length-AL_F.length].focus()};
-  const det=mk("details",{class:"q"},c);mk("summary",{text:"Coller depuis Excel"},det);const dv=mk("div",{class:"a"},det);
-  mk("p",{class:"note",text:"Copiez des lignes dans Excel, colonnes dans cet ordre : Nom, Mail, Catégorie. Collez-les ici."},dv);const ta=mk("textarea",{rows:"4"},dv);
-  const ok=mk("button",{class:"btn mini",type:"button",text:"Ajouter ces lignes"},dv);
-  ok.onclick=()=>{const n=ta.value.split(/\r?\n/).map(l=>l.split("\t")).filter(x=>x.some(v=>v.trim()));n.forEach(x=>e.lignes.push(Object.fromEntries(AL_F.map(([k],i)=>[k,(x[i]||"").trim()]))));toast(n.length+" ligne(s) ajoutée(s)");alRendu()};
   const row=mk("div",{class:"row"},c);
-  const sv=mk("button",{class:"btn primary",type:"button",text:"Enregistrer la liste"},row);
-  sv.onclick=async()=>{const titre=(e.titre||"").trim();if(!titre){toast("Donnez un nom à la liste");return}
-    const lignes=e.lignes.map(pe=>Object.fromEntries(AL_F.map(([k])=>[k,String(k==="categorie"?alCat(pe):pe[k]||"").trim()]))).filter(pe=>Object.values(pe).some(Boolean));
+  const sv=mk("button",{class:"btn primary",type:"button",text:"Enregistrer"},row);
+  sv.onclick=async()=>{const titre=(e.titre||"").trim(),mail=(e.mail||"").trim();if(!titre){toast("Donnez un nom à la liste");return}
+    if(!(mail.match(MAIL_RE)||[])[0]||mail.match(MAIL_RE)[0]!==mail){toast("Adresse mail invalide");return}
+    const lignes=[{mail}];
     let id=e.id;if(LIVE){try{id=await rpc("portail_ann_liste_maj",{p_id:e.id||null,p_titre:titre,p_prive:e.prive!==false,p_lignes:lignes})}catch(err){toast("Refusé : "+errTxt(err));return}}else id=id||String(Date.now());
     const l={id,titre,prive:e.prive!==false,lignes};const k=ANNL.findIndex(x=>x.id===id);if(k<0)ANNL.push(l);else ANNL[k]=l;ANNL.sort((a,b)=>a.titre.localeCompare(b.titre,"fr"));
     LS.set(".annl",ANNL);AL_ED=null;alRendu();renderAnn();toast("Liste enregistrée")};
-  if(e.id){const del=mk("button",{class:"btn",type:"button",text:"Supprimer la liste"},row);
+  if(e.id){const del=mk("button",{class:"btn",type:"button",text:"Supprimer"},row);
     del.onclick=async()=>{if(!confirm("Supprimer la liste « "+(e.titre||"")+" » ?"))return;if(LIVE){try{await rpc("portail_ann_liste_retirer",{p_id:e.id})}catch(err){toast("Refusé : "+errTxt(err));return}}
       ANNL=ANNL.filter(x=>x.id!==e.id);LS.set(".annl",ANNL);AL_ED=null;alRendu();renderAnn();toast("Liste supprimée")}}
   const an=mk("button",{class:"btn",type:"button",text:"Annuler"},row);an.onclick=()=>{AL_ED=null;alRendu()};
 }
-$("alNew").onclick=()=>{AL_ED={titre:"",prive:true,lignes:[{}]};alRendu()};
+$("alNew").onclick=()=>{AL_ED={titre:"",mail:"",prive:true};alRendu()};
 function annPdfUrl(){const u=String((D.annuaire||{}).pdf||"").trim();if(!/^https:\/\//.test(u))return "";return /\/s\/[A-Za-z0-9]+\/?$/.test(u)?u.replace(/\/?$/,"/download"):u}
 /* Une rubrique avec une colonne « Groupe » à 2-3 valeurs (Majorité / Opposition) est séparée en rubriques distinctes */
 /* Une case « nom » qui contient plusieurs personnes (une par ligne) donne une fiche par personne :

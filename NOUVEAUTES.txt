@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.19.4 — 13 décembre 2026
+- Précision de Micha : les listes saisies dans l'appli sont des LISTES DE DIFFUSION = un nom + une adresse mail (plus de personnes). Une rubrique « Listes de diffusion » dans l'annuaire, 🔒 sur celles cachées à l'opposition. Stockage inchangé (titre = nom, lignes = [{mail}]). Remplace 3.19.3.
+
 3.19.3 — 13 décembre 2026
 - Listes internes de l'annuaire (demande Micha) : seulement Nom, Mail, Catégorie (collage Excel dans cet ordre). Catégories déjà utilisées proposées à la saisie ; affichage trié par catégorie puis nom. Anciennes lignes : « fonction » reprise comme catégorie.
 
