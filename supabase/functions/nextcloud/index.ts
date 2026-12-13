@@ -151,7 +151,7 @@ async function deck(uid: string, pass: string) {
   return { cartes };
 }
 
-// ---------- Aides « Comment fait-on… ? » : un dossier Nextcloud, un sous-dossier par aide (.docx + .pdf) ----------
+// ---------- Aides « Comment fait-on… ? » (FAQ) : dossier Nextcloud, un sous-dossier par thème, une note .md par aide ----------
 const davBase = (uid: string) => "/remote.php/dav/files/" + encodeURIComponent(uid);
 const encPath = (p: string) => p.split("/").filter(Boolean).map(encodeURIComponent).join("/");
 const normDossier = (p: string) => String(p || "").replace(/\\/g, "/").split("/").map((x) => x.trim()).filter((x) => x && x !== "." && x !== "..").join("/");
@@ -209,28 +209,7 @@ async function resoudre(uid: string, pass: string, chemin: string) {
   console.log("chemin introuvable chez", uid, ":", chemin, "(" + hrefs.length + " dossiers " + tete + ")");
   return chemin;
 }
-async function unzip(buf: ArrayBuffer, name: string): Promise<string | null> {
-  const v = new DataView(buf), u8 = new Uint8Array(buf); let e = -1;
-  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
-  if (e < 0) return null;
-  let p = v.getUint32(e + 16, true); const n = v.getUint16(e + 10, true);
-  for (let k = 0; k < n; k++) {
-    if (v.getUint32(p, true) !== 0x02014b50) break;
-    const meth = v.getUint16(p + 10, true), cs = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
-    if (new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl)) === name) {
-      const st = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), data = u8.subarray(st, st + cs);
-      if (meth === 0) return new TextDecoder().decode(data);
-      return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
-    }
-    p += 46 + nl + xl + cl;
-  }
-  return null;
-}
 const decode = (t: string) => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, "&");
-function paragraphes(xml: string, odt: boolean) {
-  xml = odt ? xml.replace(/<text:(s|tab|line-break)\/>/g, " ") : xml.replace(/<w:(tab|br)\/>/g, " ");
-  return xml.split(odt ? /<\/text:p>|<\/text:h>/ : /<\/w:p>/).map((m) => decode(m.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim()).filter(Boolean);
-}
 const mdTexte = (t: string) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^:::.*$/gm, " ")
   .replace(/[#>*_`|~-]+/g, " ").replace(/\s+/g, " ").trim();
 async function aides(uid: string, pass: string, dossier: string) {
@@ -247,24 +226,7 @@ async function aides(uid: string, pass: string, dossier: string) {
   await Promise.all(racine.filter((x) => x.dossier && !/^[_.]/.test(x.nom)).slice(0, 80).map(async (d) => {
     const fichiers = await lister(uid, pass, dossier + "/" + d.nom).catch(() => []);
     const mds = fichiers.filter((f) => !f.dossier && /\.md$/i.test(f.nom) && !/^[_.]/.test(f.nom));
-    if (mds.length) { for (const f of mds.slice(0, 80)) out.push(unMd(d.nom, d.nom, f)); return; }
-    // ancien format : un dossier par aide avec .docx et .pdf
-    const pdf = fichiers.find((f) => !f.dossier && /\.pdf$/i.test(f.nom));
-    const doc = fichiers.find((f) => !f.dossier && /\.(docx|odt)$/i.test(f.nom) && !/^(~\$|\.~lock)/.test(f.nom));
-    if (!pdf && !doc) return;
-    let categorie = "", texte = "";
-    if (doc) try {
-      const r = await lire(dossier + "/" + d.nom + "/" + doc.nom);
-      if (r) {
-        const odt = /\.odt$/i.test(doc.nom), x = await unzip(await r.arrayBuffer(), odt ? "content.xml" : "word/document.xml");
-        if (x) {
-          const p = paragraphes(x, odt);
-          categorie = p.slice(0, 6).find((l) => l.length > 2 && l.length < 50 && l === l.toUpperCase() && /[A-ZÀ-Ý]/.test(l) && !/^MAIRIE DE C/.test(l)) || "";
-          texte = p.join(" ").slice(0, 6000);
-        }
-      }
-    } catch (_) { /* document illisible : on garde le titre */ }
-    out.push(Promise.resolve({ titre: d.nom, categorie, texte, modif: d.modif, pdf: pdf ? d.nom + "/" + pdf.nom : null, doc: doc ? d.nom + "/" + doc.nom : null, doc_id: doc?.id || null }));
+    for (const f of mds.slice(0, 80)) out.push(unMd(d.nom, d.nom, f));
   }));
   const liste = await Promise.all(out);
   return liste.sort((a: any, b: any) => (a.categorie || "~").localeCompare(b.categorie || "~", "fr") || a.titre.localeCompare(b.titre, "fr"));
@@ -510,22 +472,21 @@ export async function handle(req: Request): Promise<Response> {
     if (a === "aides" || a === "fiche") {
       if (!moi.login) return json({ erreur: "NON_LIE" }, 403);
       let dossier = normDossier(moi.aides);
-      if (!dossier) return json({ erreur: "Le dossier des aides n'est pas encore réglé (Réglages > Liaison Nextcloud)" }, 400);
+      if (!dossier) return json({ erreur: "Le dossier des aides n'est pas encore réglé (Administration › Nextcloud et liens)" }, 400);
       const pass = await secretDe(moi);
       try {
         dossier = await resoudre(moi.login, pass, dossier);
         if (a === "aides") return json({ aides: await aides(moi.login, pass, dossier), lien: NC() + "/index.php/apps/files/?dir=/" + encPath(dossier) });
-        // fiche : renvoie un fichier (note .md, image, PDF, Word) SITUÉ DANS le dossier des aides
-        const chemin = String(body.chemin || (body.titre && body.pdf ? body.titre + "/" + body.pdf : ""));
+        // fiche : renvoie un fichier (note .md ou image) SITUÉ DANS le dossier des aides
+        const chemin = String(body.chemin || "");
         const parts = chemin.split("/");
-        if (!chemin || chemin.length > 400 || parts.some((x) => !x || x === "." || x === ".." || x.includes("\\")) || !/\.(md|pdf|docx|png|jpe?g|gif|webp)$/i.test(chemin))
+        if (!chemin || chemin.length > 400 || parts.some((x) => !x || x === "." || x === ".." || x.includes("\\")) || !/\.(md|png|jpe?g|gif|webp)$/i.test(chemin))
           return json({ erreur: "Fiche invalide" }, 400);
         const r = await nc(davBase(moi.login) + "/" + encPath(dossier + "/" + chemin), moi.login, pass);
         if (r.status === 401) throw new Error("NC_REFUSE");
         if (!r.ok) return json({ erreur: "Fichier introuvable (" + r.status + ")" }, 404);
         const ext = (chemin.match(/\.(\w+)$/) || [])[1].toLowerCase();
-        const types: Record<string, string> = { md: "text/markdown; charset=utf-8", pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
-          docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
+        const types: Record<string, string> = { md: "text/markdown; charset=utf-8", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
         return new Response(r.body, { headers: { ...CORS, "Content-Type": types[ext] || "application/octet-stream", "Cache-Control": "private, max-age=300" } });
       } catch (e) {
         if ((e as Error).message === "NC_REFUSE" && await vraimentRefuse(moi.login, pass)) { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "NON_LIE" }, 403); }
@@ -537,7 +498,7 @@ export async function handle(req: Request): Promise<Response> {
     if (a === "affichage") { // planning des panneaux (fichier Excel réglé par l'admin)
       if (!moi.login) return json({ erreur: "NON_LIE" }, 403);
       const f = normDossier(moi.affichage);
-      if (!f || !/\.xlsx$/i.test(f)) return json({ erreur: "Le fichier du planning d'affichage n'est pas encore réglé (Réglages > Liaison Nextcloud)" }, 400);
+      if (!f || !/\.xlsx$/i.test(f)) return json({ erreur: "Le fichier du planning d'affichage n'est pas encore réglé (Administration › Nextcloud et liens)" }, 400);
       const pass = await secretDe(moi);
       let chemin = f;
       try { chemin = await resoudre(moi.login, pass, f); } catch (_) { /* 401 : traité juste en dessous */ }

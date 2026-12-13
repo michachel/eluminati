@@ -1,5 +1,12 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.18.0 — 13 décembre 2026
+- Prochain événement (demande Micha) : prochain à venir, sinon le premier en cours (titre « Événement en cours »), sinon cadre « Pas d'événement prévu pour le moment ». Correction : la tuile était effacée par un redessin tardif de l'accueil (pmVeille) ; tiles() la remet désormais à chaque fois.
+- Nettoyage (go Micha, 3 étapes) :
+  1. supabase-portail.sql reconstruit depuis la base en service (une définition par objet, droits compris ; vérifié identique à la base sur PostgreSQL 16, et rejouable deux fois). supabase-flyers.sql supprimé (inclus).
+  2. Code mort retiré : anciennes aides Word/PDF (docxRendu, ouvrirFiche, bouton PDF ; relais : ancien format dossier .docx/.pdf, unzip, paragraphes, types pdf/docx de l'action fiche), iframe d'agenda (inutilisée depuis 3.1), ancienne liaison par sondage (ncSuivi, ncPoll), isoSemaine, linkify2. Messages du relais : « Administration › Nextcloud et liens ». Migration eluminati_v318_nettoyage (droits de portail_opposition).
+  3. index.html découpé : css/app.css + js/*.js (14 fichiers, même portée globale, chargés dans l'ordre) ; sw.js les pré-charge. flyers/ utilise ../supabase.js (copie identique supprimée). LISEZ-MOI réécrit.
+
 3.17.1 — 13 décembre 2026
 - Mes objectifs (Micha) : sélecteur À faire / Tout retiré. Chaque tableau montre les cartes à faire, puis les cartes faites (case « terminé » de Deck, choix B de Micha) repliées sous « ✓ N terminée(s) ».
 

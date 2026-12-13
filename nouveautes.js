@@ -2,6 +2,11 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.18", date: "13 décembre 2026", titre: "Prochain événement toujours visible", points: [
+    "La grande tuile « Prochain événement » montre l'événement à venir, sinon celui qui est en cours (« Événement en cours »), sinon « Pas d'événement prévu pour le moment ».",
+    "Elle ne disparaît plus de l'accueil au bout de quelques secondes.",
+    "Grand rangement du code de l'appli, pour qu'elle reste facile à faire évoluer. Rien ne change dans son utilisation."
+  ]},
   { v: "3.17", date: "13 décembre 2026", titre: "Accueil rangé, Journal pour tous", points: [
     "Nouvelle tuile « Backoffice » : le site de la mairie, IntraMuros et le panneau lumineux sont rangés dedans. On voit leurs trois icônes sur la tuile.",
     "La tuile « Journal » est maintenant visible par tous les élus : qui a fait quoi et quand dans l'appli.",
