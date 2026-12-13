@@ -93,7 +93,7 @@ main{flex:1;padding:16px var(--padx) calc(24px + env(safe-area-inset-bottom,0px)
 .tile .ic.mini.serre svg{width:13px;height:13px}
 .alRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .alP{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 0;border-top:1px solid var(--line,rgba(0,0,0,.1))}
-.alP input{min-width:0}.alP button{grid-column:1/-1;justify-self:start}
+.alP input{min-width:0}.alP input:first-child{grid-column:1/-1}.alP button{grid-column:1/-1;justify-self:start}
 .annPriv{margin-top:-4px}
 .tile b{font-family:var(--display);font-size:1.15rem;line-height:1.1}
 .tile span{font-size:.82rem;color:var(--muted);line-height:1.3}

@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.19.3 — 13 décembre 2026
+- Listes internes de l'annuaire (demande Micha) : seulement Nom, Mail, Catégorie (collage Excel dans cet ordre). Catégories déjà utilisées proposées à la saisie ; affichage trié par catégorie puis nom. Anciennes lignes : « fonction » reprise comme catégorie.
+
 3.19.2 — 13 décembre 2026
 - Ordre par défaut (demande Micha) : Mes mails et Nextcloud placés juste après la FAQ. Un ordre déjà enregistré sur un appareil n'est pas touché (bouton « Ordre par défaut » pour le reprendre).
 

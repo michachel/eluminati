@@ -71,25 +71,29 @@ async function annLoad(){
   try{const l=await rpc("portail_ann_listes_lire");if(Array.isArray(l)){ANNL=l;LS.set(".annl",l)}}catch(e){}
 }
 /* Listes internes (3.17) : saisies dans l'appli, affichées comme des rubriques de l'annuaire */
-const AL_COLS=["Nom","Fonction","Portable","Mail","Note"],AL_F=[["nom","Prénom NOM"],["fonction","Fonction, structure"],["tel","Téléphone"],["mail","Mail"],["note","Note"]];
-const annListesSecs=()=>ANNL.map(l=>({title:l.titre,cols:AL_COLS,rows:(l.lignes||[]).map(r=>AL_F.map(([k])=>r[k]||"")),prive:!!l.prive}));
+/* 3.19.3 (demande Micha) : seulement Nom, Mail, Catégorie ; tri par catégorie puis nom (anciennes lignes : fonction reprise comme catégorie) */
+const AL_COLS=["Nom","Mail","Catégorie"],AL_F=[["nom","Prénom NOM"],["mail","Mail"],["categorie","Catégorie"]];
+const alCat=r=>r.categorie||r.fonction||"";
+const annListesSecs=()=>ANNL.map(l=>({title:l.titre,cols:AL_COLS,prive:!!l.prive,
+  rows:(l.lignes||[]).map(r=>[r.nom||"",r.mail||"",alCat(r)]).sort((a,b)=>(a[2]||"\uffff").localeCompare(b[2]||"\uffff","fr")||a[0].localeCompare(b[0],"fr"))}));
 function alRendu(){const B=$("alBox");B.textContent="";const e=AL_ED;$("alNew").hidden=!!e;
   if(!e){ANNL.forEach(l=>{const r=mk("div",{class:"alRow"},B);mk("span",{text:l.titre+" · "+(l.lignes||[]).length+" pers."+(l.prive?" · 🔒 cachée à l'opposition":"")},r);
       const b=mk("button",{class:"btn mini",type:"button",text:"Modifier"},r);b.onclick=()=>{AL_ED=structuredClone(l);alRendu()}});return}
   const c=mk("div",{class:"card"},B);
   const lt=mk("label",{class:"f",text:"Nom de la liste"},c);const ti=mk("input",{type:"text",maxlength:"80",placeholder:"ex. Associations"},lt);ti.value=e.titre||"";ti.oninput=()=>{e.titre=ti.value};
   const lp=mk("label",{class:"chk"},c);const cp=mk("input",{type:"checkbox"},lp);cp.checked=e.prive!==false;lp.append(" Cachée à l'opposition");cp.onchange=()=>{e.prive=cp.checked};
-  e.lignes.forEach((pe,i)=>{const w=mk("div",{class:"alP"},c);AL_F.forEach(([k,lab])=>{const inp=mk("input",{type:k==="mail"?"email":k==="tel"?"tel":"text",placeholder:lab,"aria-label":lab},w);inp.value=pe[k]||"";inp.oninput=()=>{pe[k]=inp.value}});
+  const dl=mk("datalist",{id:"alCats"},c);[...new Set(ANNL.flatMap(l=>(l.lignes||[]).map(alCat)).concat(e.lignes.map(alCat)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr")).forEach(v=>mk("option",{value:v},dl));
+  e.lignes.forEach((pe,i)=>{const w=mk("div",{class:"alP"},c);AL_F.forEach(([k,lab])=>{const inp=mk("input",{type:k==="mail"?"email":"text",placeholder:lab,"aria-label":lab,...(k==="categorie"?{list:"alCats"}:{})},w);inp.value=k==="categorie"?alCat(pe):pe[k]||"";inp.oninput=()=>{pe[k]=inp.value;if(k==="categorie")delete pe.fonction}});
     const x=mk("button",{class:"btn mini",type:"button",text:"Retirer cette personne"},w);x.onclick=()=>{e.lignes.splice(i,1);alRendu()}});
-  const add=mk("button",{class:"btn mini",type:"button",text:"+ Ajouter une personne"},c);add.onclick=()=>{e.lignes.push({});alRendu();const l=$("alBox").querySelectorAll(".alP input");if(l.length)l[l.length-5].focus()};
+  const add=mk("button",{class:"btn mini",type:"button",text:"+ Ajouter une personne"},c);add.onclick=()=>{e.lignes.push({});alRendu();const l=$("alBox").querySelectorAll(".alP input");if(l.length)l[l.length-AL_F.length].focus()};
   const det=mk("details",{class:"q"},c);mk("summary",{text:"Coller depuis Excel"},det);const dv=mk("div",{class:"a"},det);
-  mk("p",{class:"note",text:"Copiez des lignes dans Excel, colonnes dans cet ordre : Nom, Fonction, Téléphone, Mail, Note. Collez-les ici."},dv);const ta=mk("textarea",{rows:"4"},dv);
+  mk("p",{class:"note",text:"Copiez des lignes dans Excel, colonnes dans cet ordre : Nom, Mail, Catégorie. Collez-les ici."},dv);const ta=mk("textarea",{rows:"4"},dv);
   const ok=mk("button",{class:"btn mini",type:"button",text:"Ajouter ces lignes"},dv);
   ok.onclick=()=>{const n=ta.value.split(/\r?\n/).map(l=>l.split("\t")).filter(x=>x.some(v=>v.trim()));n.forEach(x=>e.lignes.push(Object.fromEntries(AL_F.map(([k],i)=>[k,(x[i]||"").trim()]))));toast(n.length+" ligne(s) ajoutée(s)");alRendu()};
   const row=mk("div",{class:"row"},c);
   const sv=mk("button",{class:"btn primary",type:"button",text:"Enregistrer la liste"},row);
   sv.onclick=async()=>{const titre=(e.titre||"").trim();if(!titre){toast("Donnez un nom à la liste");return}
-    const lignes=e.lignes.map(pe=>Object.fromEntries(AL_F.map(([k])=>[k,String(pe[k]||"").trim()]))).filter(pe=>Object.values(pe).some(Boolean));
+    const lignes=e.lignes.map(pe=>Object.fromEntries(AL_F.map(([k])=>[k,String(k==="categorie"?alCat(pe):pe[k]||"").trim()]))).filter(pe=>Object.values(pe).some(Boolean));
     let id=e.id;if(LIVE){try{id=await rpc("portail_ann_liste_maj",{p_id:e.id||null,p_titre:titre,p_prive:e.prive!==false,p_lignes:lignes})}catch(err){toast("Refusé : "+errTxt(err));return}}else id=id||String(Date.now());
     const l={id,titre,prive:e.prive!==false,lignes};const k=ANNL.findIndex(x=>x.id===id);if(k<0)ANNL.push(l);else ANNL[k]=l;ANNL.sort((a,b)=>a.titre.localeCompare(b.titre,"fr"));
     LS.set(".annl",ANNL);AL_ED=null;alRendu();renderAnn();toast("Liste enregistrée")};
