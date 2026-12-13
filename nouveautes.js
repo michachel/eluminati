@@ -6,6 +6,7 @@ window.NOUVEAUTES = [
     "Nouvelle tuile « Backoffice » : le site de la mairie, IntraMuros et le panneau lumineux sont rangés dedans. On voit leurs trois icônes sur la tuile.",
     "La tuile « Journal » est maintenant visible par tous les élus : qui a fait quoi et quand dans l'appli.",
     "Annuaire : les administrateurs peuvent créer des listes directement dans l'appli (associations, prestataires…), sans passer par le fichier Word. Une liste peut être cachée aux élus de l'opposition.",
+    "Mes objectifs : plus de bouton À faire / Tout. Les cartes terminées sont rangées en bas de chaque tableau, repliées.",
     "Pour les administrateurs : une tuile « Administration » regroupe la gestion des élus et tous les réglages de l'appli. La roue dentée ne garde que le thème et la déconnexion."
   ]},
   { v: "3.16", date: "11 décembre 2026", titre: "Découvrir l'appli dès le code", points: [

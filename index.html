@@ -152,6 +152,7 @@ button.av::after{content:"📷";position:absolute;right:-2px;bottom:-2px;font-si
 .dkBadges{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .dkN{font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 8px;background:color-mix(in srgb,var(--ink) 8%,transparent)}.dkN.retard{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
 .dkCs{display:flex;flex-direction:column;gap:8px;padding:0 10px 10px}
+.dkFaites>summary{cursor:pointer;padding:4px 14px 10px;font-size:.85rem;font-weight:600;color:var(--muted)}.dk.fait{opacity:.7}
 .dkFull{border-left:6px solid var(--dkc,var(--accent));gap:8px}.dkFil{color:var(--muted);font-weight:600}
 .dkTitre{margin:0;font-family:var(--display);font-size:1.3rem}.dkTitre.fait{text-decoration:line-through;color:var(--muted)}
 .dkDesc{margin-top:4px}
@@ -584,7 +585,7 @@ body.live .demo{display:none}
 
     <!-- MES OBJECTIFS (Deck) -->
     <section class="view" id="v-deck" hidden>
-      <div class="seg" id="dkSeg" role="group" aria-label="Filtre"><button type="button" data-f="afaire" aria-pressed="true">À faire</button><button type="button" data-f="tout" aria-pressed="false">Tout</button></div>
+      
       <div id="dkList" class="view" style="gap:8px"></div>
       <p class="note" id="dkNone" hidden></p>
       <a class="btn block" id="dkOpen" target="_blank" rel="noopener">Ouvrir Deck dans Nextcloud</a>
@@ -2116,17 +2117,16 @@ async function renderFiche(titre){
 }
 
 /* Mes objectifs : cartes Deck attribuées à l'élu */
-let DK=null,dkF="afaire",dkCharge=false;
+let DK=null,dkCharge=false;
 async function renderDeck(load){
   $("dkOpen").href=D.cloud.url.replace(/\/+$/,"")+"/index.php/apps/deck/";
-  document.querySelectorAll("#dkSeg button").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.f===dkF));b.onclick=()=>{dkF=b.dataset.f;renderDeck(false)}});
   const L=$("dkList"),none=$("dkNone");
   if(load){if(!DK){L.textContent="";none.hidden=false;none.textContent="Chargement de vos cartes…"}
     try{DK=(await ncCall("deck")).cartes||[];LS.set(".deck",DK);dkCharge=true;setTimeout(()=>{dkCharge=false},60000)}
     catch(e){if(e.code==="NON_LIE"){ncCache();location.replace("#/cloud");toast("Reliez d'abord votre Nextcloud");return}DK=DK||LS.get(".deck");toast(e.message)}}
   if(!location.hash.startsWith("#/deck"))return;
-  L.textContent="";const list=(DK||[]).filter(c=>dkF==="tout"||!c.fait);const today=new Date().toISOString().slice(0,10);
-  none.hidden=list.length>0;none.textContent=DK?(dkF==="afaire"&&DK.length?"Tout est fait, bravo ! 🎉":"Aucune carte ne vous est attribuée dans Deck."):"Impossible de lire Deck pour le moment.";
+  L.textContent="";const list=DK||[]; /* 3.17.1 (Micha) : plus de filtre À faire / Tout ; cartes faites (case « terminé » de Deck) repliées en bas de chaque tableau */const today=new Date().toISOString().slice(0,10);
+  none.hidden=list.length>0;none.textContent=DK?"Aucune carte ne vous est attribuée dans Deck.":"Impossible de lire Deck pour le moment.";
   // un bloc repliable par espace (tableau Deck), ouvert/fermé mémorisé
   const tabs=new Map();list.forEach(c=>{if(!tabs.has(c.tableau))tabs.set(c.tableau,[]);tabs.get(c.tableau).push(c)});
   const ouv=LS.get(".dkOuv")||{};
@@ -2136,9 +2136,10 @@ async function renderDeck(load){
     const sm=mk("summary",{},det);if(/^[0-9a-f]{6}$/i.test(cs[0].couleur))sm.style.setProperty("--dkc","#"+cs[0].couleur);
     mk("b",{text:tb},sm);const af=cs.filter(c=>!c.fait).length,rt=cs.filter(c=>!c.fait&&c.echeance&&c.echeance.slice(0,10)<today).length;
     const bd=mk("span",{class:"dkBadges"},sm);mk("span",{class:"dkN",text:af+" à faire"},bd);if(rt)mk("span",{class:"dkN retard",text:rt+" en retard"},bd);
-    const box=mk("div",{class:"dkCs"},det);
-    cs.forEach(c=>{
-    const a=mk("a",{class:"card dk"+(c.fait?" fait":""),href:"#/deck/"+c.id},box);if(/^[0-9a-f]{6}$/i.test(c.couleur))a.style.setProperty("--dkc","#"+c.couleur);
+    const box=mk("div",{class:"dkCs"},det);if(!af)mk("p",{class:"note",text:"Tout est fait, bravo ! 🎉"},box);
+    const faites=cs.filter(c=>c.fait);let boxF=null;if(faites.length){const df=mk("details",{class:"dkFaites"},det);mk("summary",{text:"✓ "+faites.length+" terminée"+(faites.length>1?"s":"")},df);boxF=mk("div",{class:"dkCs"},df)}
+    cs.filter(c=>!c.fait).concat(faites).forEach(c=>{
+    const a=mk("a",{class:"card dk"+(c.fait?" fait":""),href:"#/deck/"+c.id},c.fait?boxF:box);if(/^[0-9a-f]{6}$/i.test(c.couleur))a.style.setProperty("--dkc","#"+c.couleur);
     mk("b",{text:c.titre},a);const m=mk("div",{class:"dkMeta"},a);mk("span",{text:c.colonne},m);
     if(c.echeance){const d=c.echeance.slice(0,10);mk("span",{class:!c.fait&&d<today?"retard":"",text:"📅 "+new Date(c.echeance).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})},m)}
     if(c.fait)mk("span",{text:"✓ Fait"},m);(c.etiquettes||[]).forEach(t=>mk("span",{text:t},m));

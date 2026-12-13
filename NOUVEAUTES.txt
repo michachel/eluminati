@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.17.1 — 13 décembre 2026
+- Mes objectifs (Micha) : sélecteur À faire / Tout retiré. Chaque tableau montre les cartes à faire, puis les cartes faites (case « terminé » de Deck, choix B de Micha) repliées sous « ✓ N terminée(s) ».
+
 3.17.0 — 13 décembre 2026
 - Demandes Micha : tuile dossier « Backoffice » (site, IntraMuros, panneau lumineux ; icônes des 3 outils sur la tuile, page #/backoffice ; retour depuis un outil = Backoffice). Tuile « Administration » (admins globaux, #/adm) : Élus + rubriques sorties des Réglages (Nextcloud et liens, Agendas, Questions de la FAQ, Adresses du Backoffice, Tuiles en plus), une rubrique par page (#/adm/<rubrique>). Réglages (roue) = thème, profil démo, déconnexion.
 - Journal visible par tous les élus (portail_journal_lire : portail_qui au lieu de portail_admin).
