@@ -85,9 +85,12 @@ main{flex:1;padding:16px var(--padx) calc(24px + env(safe-area-inset-bottom,0px)
 .tile.off{opacity:.55;filter:grayscale(1);cursor:default}.tile.off:active{transform:none}
 .tile .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--c,var(--accent))}
 .tile .ic svg{width:24px;height:24px}
-.tile .ic.mini{width:auto;background:none;display:flex;gap:6px}
+.tile .ic.mini{width:auto;background:none;display:flex;gap:6px;padding:0}
 .tile .ic.mini i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:var(--m)}
 .tile .ic.mini svg{width:18px;height:18px}
+.tile .ic.mini.serre{display:grid;grid-template-columns:repeat(3,20px);grid-auto-rows:20px;gap:4px;justify-content:start;align-content:start}
+.tile .ic.mini.serre i{width:20px;height:20px;border-radius:6px}
+.tile .ic.mini.serre svg{width:13px;height:13px}
 .alRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .alP{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 0;border-top:1px solid var(--line,rgba(0,0,0,.1))}
 .alP input{min-width:0}.alP button{grid-column:1/-1;justify-self:start}

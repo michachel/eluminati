@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.19.1 — 13 décembre 2026
+- Tuile Administration en tuile dossier comme Backoffice (demande Micha) : mini-icônes de ses rubriques sur la tuile (grille 3 x 2 quand plus de 3). Mini-icônes de Backoffice alignées à gauche (marge intérieure en trop).
+
 3.19.0 — 13 décembre 2026
 - Bandeau de saison (demande Micha) : js/saison.js, dégradé et décor animé dans l'en-tête selon la date (Noël 1/12-6/1, hiver jusqu'au 19/3, printemps jusqu'au 20/6, été jusqu'au 22/9, automne ensuite). Désactivable par appareil (Réglages › Apparence, LS .saison = "non"). Animations coupées si « réduire les animations ». Aperçu forcé : ?saison=noel|hiver|printemps|ete|automne.
 

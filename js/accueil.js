@@ -52,7 +52,7 @@ function tiles(){
   if(ncActif()&&(D.affichage||{}).fichier)t.splice(5,0,{id:"affichage",title:"Affichage sur Cépet",desc:NC.lie?"Panneaux et affiches":"Relier Nextcloud d'abord",ic:I.affiche,c:"#0b7285",nc:1,need:1});
   if(ncActif())t.splice(5,0,{id:"deck",title:"Mes objectifs",desc:NC.lie?"Mes cartes Deck":"Relier Nextcloud d'abord",ic:I.deck,c:"#b5446e",nc:1});
   t.push({id:"journal",title:"Journal",desc:"Qui a fait quoi",ic:I.journal,c:"#475467"});
-  if(isAdmin())t.push({id:"adm",title:"Administration",desc:"Élus, liens, agendas, FAQ…",ic:I.admin,c:"#8a3b5c"});
+  if(isAdmin())t.push({id:"adm",title:"Administration",desc:"Élus, liens, agendas, FAQ…",ic:I.admin,c:"#8a3b5c",mini:admTuiles().map(x=>({ic:x.ic,c:x.c}))});
   // une tuile par agenda réglé (sauf congés/agents, outil à venir) ; la salle des fêtes garde son icône
   D.cals.map((c,i)=>[c,i]).filter(([c])=>(c.url||!LIVE)&&!/cong|agent/i.test(c.name||"")).forEach(([c,i],k)=>{const salle=/salle/i.test(c.name||"");
     t.splice(1+k,0,{id:"agenda/"+i,title:c.name||"Agenda",desc:salle?"Réservations":"Agenda",ic:salle?I.hall:I.cal,c:salle?"#7a4fb5":"#0f7a8a",nc:1})});
@@ -73,7 +73,7 @@ function tiles(){
   ordreBarre();if(ORDRE_MODE)ordreGlisser(g);
   renderEvts(); // la grande tuile « Prochain événement » est remise à chaque redessin (sinon un redessin tardif l'effaçait)
 }
-function tuileIc(x){return x.mini?'<div class="ic mini">'+x.mini.map(m=>'<i style="--m:'+m.c+'">'+svg(m.ic)+'</i>').join("")+'</div>':'<div class="ic">'+svg(x.ic)+'</div>'}
+function tuileIc(x){return x.mini?'<div class="ic mini'+(x.mini.length>3?' serre':'')+'">'+x.mini.map(m=>'<i style="--m:'+m.c+'">'+svg(m.ic)+'</i>').join("")+'</div>':'<div class="ic">'+svg(x.ic)+'</div>'}
 /* Tuiles du Backoffice : une par outil réglé (ou à régler, pour un admin) */
 function outilsTuiles(){return Object.keys(OUTILS).map(id=>{const v=outilVisible(id);if(!v)return null;const o=OUTILS[id];
   return {id:"outil/"+id,title:o.titre,court:o.court,desc:v.length?o.desc:"À régler (admin)",ic:I[o.ic],c:o.c}}).filter(Boolean)}
