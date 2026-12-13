@@ -1,5 +1,10 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.17.0 — 13 décembre 2026
+- Demandes Micha : tuile dossier « Backoffice » (site, IntraMuros, panneau lumineux ; icônes des 3 outils sur la tuile, page #/backoffice ; retour depuis un outil = Backoffice). Tuile « Administration » (admins globaux, #/adm) : Élus + rubriques sorties des Réglages (Nextcloud et liens, Agendas, Questions de la FAQ, Adresses du Backoffice, Tuiles en plus), une rubrique par page (#/adm/<rubrique>). Réglages (roue) = thème, profil démo, déconnexion.
+- Journal visible par tous les élus (portail_journal_lire : portail_qui au lieu de portail_admin).
+- Annuaire : listes internes saisies dans l'appli (table portail_ann_listes, fonctions portail_ann_listes_lire / _liste_maj / _liste_retirer ; collage depuis Excel) ; « cachée à l'opposition » = non renvoyée aux élus dont le groupe est Opposition. Tuile Élus : choix du groupe Majorité / Opposition (portail_membre_groupe). Migration eluminati_v317_admin_listes.
+
 3.16.0 — 11 décembre 2026
 - Accès provisoire par code (DÉCISION Micha) : le code (3 jours) ouvre l'appli en élu simple (portail_qui : plus de PREMIERE_CONNEXION, admin/rôles retirés tant que l'accès est par code). Accueil : encadré « Accès provisoire » (date d'expiration) + bouton vers « Relier mon Nextcloud » (#/first, avec « Plus tard ») ; après saisie du code on arrive sur cet écran ; bouton Relier aussi dans la tuile Nextcloud. Tuiles Nextcloud verrouillées comme avant. Migration eluminati_v316_acces_provisoire_code.
 

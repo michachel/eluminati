@@ -1076,3 +1076,82 @@ grant execute on function public.portail_journal_lire(text, text), public.portai
 -- portail_qui ne lève plus PREMIERE_CONNEXION : il renvoie la fiche avec admin = false et roles = '{}' (accès provisoire),
 -- et note set_config('portail.acces', 'code' | 'appareil'). Admin et rôles seulement une fois Nextcloud relié.
 -- Migration eluminati_v316_acces_provisoire_code (portail_qui réécrite : voir la base).
+-- 3.17 (demandes Micha 13/12) : Journal visible par tous les élus ; listes internes de l'annuaire saisies dans l'appli,
+-- cachées aux élus du groupe « Opposition » si l'admin le choisit ; groupe Majorité/Opposition réglable dans la tuile Élus.
+create or replace function public.portail_journal_lire(p_code text, p_appli text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_qui(p_code);
+begin
+  if me.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  perform portail_perm_purger();
+  return coalesce((select jsonb_agg(jsonb_build_object('le', j.le, 'appli', j.appli, 'par', coalesce(nullif(m.nom, ''), j.par::text, 'système'), 'samedi', j.samedi, 'action', j.action, 'detail', j.detail) order by j.le desc, j.id desc)
+    from (select * from portail_journal where p_appli is null or appli = p_appli order by le desc, id desc limit 500) j left join portail_membres m on m.email = j.par), '[]'::jsonb);
+end $$;
+
+create table if not exists public.portail_ann_listes (
+  id      uuid primary key default gen_random_uuid(),
+  titre   text not null check (length(titre) between 1 and 80),
+  prive   boolean not null default true,      -- cachée aux élus du groupe « Opposition »
+  lignes  jsonb not null default '[]'::jsonb, -- [{nom, fonction, tel, mail, note}]
+  maj_le  timestamptz not null default now(),
+  maj_par citext
+);
+alter table public.portail_ann_listes enable row level security;
+revoke all on public.portail_ann_listes from anon, authenticated;
+
+create or replace function public.portail_opposition(m public.portail_membres) returns boolean
+language sql stable as $$ select coalesce(m.groupe, '') ~* 'oppos' $$;
+
+create or replace function public.portail_ann_listes_lire(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m public.portail_membres := portail_qui(p_code);
+begin
+  if m.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', id, 'titre', titre, 'prive', prive, 'lignes', lignes, 'maj_le', maj_le) order by titre)
+    from portail_ann_listes where not prive or not portail_opposition(m)), '[]'::jsonb);
+end $$;
+
+create or replace function public.portail_ann_liste_maj(p_code text, p_id uuid, p_titre text, p_prive boolean, p_lignes jsonb) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code); v uuid; t text := left(trim(coalesce(p_titre, '')), 80);
+begin
+  if me.email is null then raise exception 'CODE_INCONNU'; end if;
+  if t = '' then raise exception 'Donnez un nom à la liste'; end if;
+  if jsonb_typeof(p_lignes) <> 'array' or jsonb_array_length(p_lignes) > 500 or length(p_lignes::text) > 200000 then raise exception 'Liste invalide'; end if;
+  if p_id is null then
+    insert into portail_ann_listes(titre, prive, lignes, maj_par) values (t, coalesce(p_prive, true), p_lignes, me.email) returning id into v;
+    perform portail_journal_ecrire('annuaire', 'Liste créée', t || ' · ' || jsonb_array_length(p_lignes) || ' pers.' || case when coalesce(p_prive, true) then ' · cachée à l''opposition' else '' end);
+  else
+    update portail_ann_listes set titre = t, prive = coalesce(p_prive, true), lignes = p_lignes, maj_le = now(), maj_par = me.email where id = p_id returning id into v;
+    if v is null then raise exception 'Liste introuvable'; end if;
+    perform portail_journal_ecrire('annuaire', 'Liste modifiée', t || ' · ' || jsonb_array_length(p_lignes) || ' pers.' || case when coalesce(p_prive, true) then ' · cachée à l''opposition' else '' end);
+  end if;
+  return v;
+end $$;
+
+create or replace function public.portail_ann_liste_retirer(p_code text, p_id uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code); t text;
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  delete from portail_ann_listes where id = p_id returning titre into t;
+  if t is not null then perform portail_journal_ecrire('annuaire', 'Liste supprimée', t); end if;
+  return 'ok';
+end $$;
+
+create or replace function public.portail_membre_groupe(p_code text, p_email text, p_groupe text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me public.portail_membres := portail_admin(p_code); n text;
+begin
+  if me.email is null then return 'CODE_INCONNU'; end if;
+  if p_groupe not in ('Majorité', 'Opposition') then raise exception 'Groupe invalide'; end if;
+  update portail_membres set groupe = p_groupe where email = lower(trim(p_email))::citext and groupe is distinct from p_groupe
+    returning coalesce(nullif(nom, ''), email::text) into n;
+  if n is not null then perform portail_journal_ecrire('elus', 'Groupe changé', n || ' → ' || p_groupe); end if;
+  return 'ok';
+end $$;
+
+revoke all on function public.portail_ann_listes_lire(text), public.portail_ann_liste_maj(text, uuid, text, boolean, jsonb),
+  public.portail_ann_liste_retirer(text, uuid), public.portail_membre_groupe(text, text, text), public.portail_opposition(public.portail_membres) from public;
+grant execute on function public.portail_ann_listes_lire(text), public.portail_ann_liste_maj(text, uuid, text, boolean, jsonb),
+  public.portail_ann_liste_retirer(text, uuid), public.portail_membre_groupe(text, text, text) to anon, authenticated;

@@ -77,6 +77,13 @@ main{flex:1;padding:16px var(--padx) calc(24px + env(safe-area-inset-bottom,0px)
 .tile.off{opacity:.55;filter:grayscale(1);cursor:default}.tile.off:active{transform:none}
 .tile .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--c,var(--accent))}
 .tile .ic svg{width:24px;height:24px}
+.tile .ic.mini{width:auto;background:none;display:flex;gap:6px}
+.tile .ic.mini i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:var(--m)}
+.tile .ic.mini svg{width:18px;height:18px}
+.alRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.alP{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 0;border-top:1px solid var(--line,rgba(0,0,0,.1))}
+.alP input{min-width:0}.alP button{grid-column:1/-1;justify-self:start}
+.annPriv{margin-top:-4px}
 .tile b{font-family:var(--display);font-size:1.15rem;line-height:1.1}
 .tile span{font-size:.82rem;color:var(--muted);line-height:1.3}
 .tile .ext{position:absolute;top:12px;right:12px;width:16px;height:16px;color:var(--muted)}
@@ -518,7 +525,7 @@ body.live .demo{display:none}
       <iframe class="cal" id="calFrame" title="Agenda" hidden referrerpolicy="no-referrer"></iframe>
       <div class="card warn" id="calEmpty" hidden>
         <b>Agenda pas encore relié</b>
-        <span class="note">Dans Nextcloud : Agenda, puis les trois points de l'agenda, puis « Partager le lien », puis « Copier le code d'intégration ». Collez ce code dans les Réglages du portail.</span>
+        <span class="note">Dans Nextcloud : Agenda, puis les trois points de l'agenda, puis « Partager le lien », puis « Copier le code d'intégration ». Collez ce code dans Administration, « Agendas ».</span>
       </div>
       <a class="btn" id="calOpen" target="_blank" rel="noopener" hidden>Ouvrir dans Nextcloud</a>
     </section>
@@ -600,19 +607,23 @@ body.live .demo{display:none}
       <p class="note" id="annMaj"></p>
       <div class="card" id="annAdmin" hidden>
         <h3>Mettre à jour l'annuaire (administrateur)</h3>
-        <p class="note">Choisissez le fichier Word (.docx) de l'annuaire : l'appli lit ses tableaux et remplace l'annuaire affiché. Le lien du PDF se règle dans Réglages, rubrique Liens.</p>
+        <p class="note">Choisissez le fichier Word (.docx) de l'annuaire : l'appli lit ses tableaux et remplace l'annuaire affiché. Le lien du PDF se règle dans Administration, « Nextcloud et liens ».</p>
         <label class="btn filebtn">Choisir le fichier Word<input type="file" id="annFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
         <h3>Photos</h3>
         <p class="note">Touchez « Ajouter des photos », puis la pastille d'une personne pour choisir sa photo (enregistrée depuis le site de la mairie ou prise au téléphone). Elle est recadrée et réduite automatiquement.</p>
         <button class="btn" id="annEdit" type="button">Ajouter des photos</button>
         <input type="file" id="annPhoto" accept="image/*" hidden>
+        <h3>Listes internes</h3>
+        <p class="note">Des listes tapées ici, sans passer par le fichier Word (associations, prestataires, astreintes…). « Cachée à l'opposition » : les élus marqués « Opposition » dans la tuile Élus ne la voient pas.</p>
+        <div id="alBox" class="view" style="gap:8px"></div>
+        <button class="btn" id="alNew" type="button">+ Nouvelle liste</button>
       </div>
     </section>
 
-    <!-- JOURNAL (admins globaux) -->
+    <!-- JOURNAL (tous les élus depuis 3.17) -->
     <section class="view" id="v-journal" hidden>
       <div class="seg" id="jnSeg" role="group" aria-label="Filtrer par appli"></div>
-      <p class="note">Qui a fait quoi, et quand. Visible des seuls administrateurs. Les actions sur les permanences sont gardées un mois, le reste six mois.</p>
+      <p class="note">Qui a fait quoi, et quand, dans l'appli. Visible par tous les élus. Les actions sur les permanences sont gardées un mois, le reste six mois.</p>
       <div id="jnL" class="view" style="gap:8px"></div>
     </section>
 
@@ -715,6 +726,59 @@ body.live .demo{display:none}
       </div>
     </section>
 
+    <!-- ADMINISTRATION : une rubrique à la fois (#/adm/liens, …) -->
+    <section class="view" id="v-adm" hidden>
+      <div class="card" data-sec="liens">
+        <h3>Liens</h3>
+        <div class="setrow"><label class="f">Webmail<input type="url" id="stMail"></label>
+          <label class="f">Serveur Exchange (espace client OVH, ex. ex5.mail.ovh.net)<input type="text" id="stMailSrv" placeholder="ex4.mail.ovh.net"></label></div>
+        <div class="setrow"><label class="f">Nextcloud<input type="url" id="stCloud"></label></div>
+        <div class="setrow"><label class="f">Annuaire PDF (lien de partage Nextcloud)<input type="url" id="stAnnPdf" placeholder="https://espace-frontonnais.atd31.fr/s/…"></label></div>
+        <p class="note">Dans Nextcloud : Partager le PDF, puis « Partager par lien », copier le lien. Remplacez ensuite le fichier par la nouvelle version (même nom) : le lien reste le même.</p>
+      </div>
+      <div class="card" data-sec="liens">
+        <h3>Liaison Nextcloud</h3>
+        <label class="ck"><input type="checkbox" id="stNcActif"> Le relais « nextcloud » est installé dans Supabase (voir LISEZ-MOI)</label>
+        <label class="ck"><input type="checkbox" id="stNcReserve"> Réserver les agendas et le PDF de l'annuaire aux élus qui ont relié leur Nextcloud</label>
+        <div class="setrow"><label class="f">Planning d'affichage Atria : fichier Excel dans Nextcloud (chemin ou lien)<input type="text" id="stAffF" placeholder="MAIRIE/…/Affichage/cepet.xlsx"></label>
+          <label class="f">Année du planning<input type="number" id="stAffY" min="2024" max="2100" placeholder="2027"></label></div>
+        <div class="setrow"><label class="f">Dossier des aides dans Nextcloud (ex. Mairie/Aides)<input type="text" id="stAides" placeholder="MAIRIE/00-RESSOURCES-TRANSVERSES/Aides (ou collez le lien Nextcloud)"></label></div>
+        <p class="note">Une fois le relais installé, chaque élu peut relier son compte Nextcloud depuis la tuile Nextcloud et voit ses cartes Deck dans « Mes objectifs ».</p>
+      </div>
+      <div class="card" data-sec="agendas">
+        <h3>Agendas</h3>
+        <p class="note">Collez le code d'intégration ou le lien public de l'agenda Nextcloud.</p>
+        <div id="stCals" class="view" style="gap:10px"></div>
+        <button class="btn mini" id="stCalAdd" type="button">+ Ajouter un agenda</button>
+      </div>
+      <div class="card" data-sec="faq">
+        <h3>Questions de la FAQ</h3>
+        <div id="stFaq" class="view" style="gap:10px"></div>
+        <button class="btn mini" id="stFaqAdd" type="button">+ Ajouter une question</button>
+      </div>
+      <div class="card" data-sec="outils">
+        <h3>Adresses du Backoffice</h3>
+        <p class="note">Chaque outil apparaît dans la tuile Backoffice. Laissez vide pour le cacher. Cochez « admins seulement » pour la réserver aux administrateurs d'Élu'minati.</p>
+        <label class="f">Site de la mairie<input type="url" id="otSite" placeholder="https://www.cepet.fr"></label>
+        <label class="f">Administration du site (Ametys)<input type="url" id="otAmetys" placeholder="https://…"></label><label class="chk"><input type="checkbox" id="otAmetysA"> admins seulement</label>
+        <label class="f">Administration IntraMuros<input type="url" id="otIntra" placeholder="https://www.appli-intramuros.com/"></label><label class="chk"><input type="checkbox" id="otIntraA"> admins seulement</label>
+        <label class="f">Panneau lumineux (Lumiplan)<input type="url" id="otLumi" placeholder="https://…"></label><label class="chk"><input type="checkbox" id="otLumiA"> admins seulement</label>
+      </div>
+      <div class="card" data-sec="tuiles">
+        <h3>Tuiles en plus</h3>
+        <p class="note">Pour le « etc. » : site de la mairie, comptes rendus de conseil…</p>
+        <div id="stLinks" class="view" style="gap:10px"></div>
+        <button class="btn mini" id="stLinkAdd" type="button">+ Ajouter une tuile</button>
+      </div>
+      <div class="row"><button class="btn primary" id="stSave" type="button">Enregistrer les réglages</button><button class="btn" id="stReset" type="button">Revenir aux exemples</button></div>
+    </section>
+
+    <!-- DOSSIER : Backoffice, Administration -->
+    <section class="view" id="v-dossier" hidden>
+      <p class="note" id="dosTxt"></p>
+      <div class="grid" id="dosTiles"></div>
+    </section>
+
     <!-- RÉGLAGES -->
     <section class="view" id="v-set" hidden>
       <div class="card">
@@ -728,51 +792,8 @@ body.live .demo{display:none}
         <h3>Mon profil</h3>
         <label class="f">Prénom et nom<input type="text" id="stName"></label>
         <label class="f">Fonction<input type="text" id="stRole"></label>
-        <p class="note">Dans la version en ligne, le profil vient de la liste des élus.</p>
+        <p class="note">Dans la version en ligne, le profil vient de la liste des élus. Enregistré tout de suite.</p>
       </div>
-      <div class="card adminOnly">
-        <h3>Liens (administrateur)</h3>
-        <div class="setrow"><label class="f">Webmail<input type="url" id="stMail"></label>
-          <label class="f">Serveur Exchange (espace client OVH, ex. ex5.mail.ovh.net)<input type="text" id="stMailSrv" placeholder="ex4.mail.ovh.net"></label></div>
-        <div class="setrow"><label class="f">Nextcloud<input type="url" id="stCloud"></label></div>
-        <div class="setrow"><label class="f">Annuaire PDF (lien de partage Nextcloud)<input type="url" id="stAnnPdf" placeholder="https://espace-frontonnais.atd31.fr/s/…"></label></div>
-        <p class="note">Dans Nextcloud : Partager le PDF, puis « Partager par lien », copier le lien. Remplacez ensuite le fichier par la nouvelle version (même nom) : le lien reste le même.</p>
-      </div>
-      <div class="card adminOnly">
-        <h3>Liaison Nextcloud (administrateur)</h3>
-        <label class="ck"><input type="checkbox" id="stNcActif"> Le relais « nextcloud » est installé dans Supabase (voir LISEZ-MOI)</label>
-        <label class="ck"><input type="checkbox" id="stNcReserve"> Réserver les agendas et le PDF de l'annuaire aux élus qui ont relié leur Nextcloud</label>
-        <div class="setrow"><label class="f">Planning d'affichage Atria : fichier Excel dans Nextcloud (chemin ou lien)<input type="text" id="stAffF" placeholder="MAIRIE/…/Affichage/cepet.xlsx"></label>
-          <label class="f">Année du planning<input type="number" id="stAffY" min="2024" max="2100" placeholder="2027"></label></div>
-        <div class="setrow"><label class="f">Dossier des aides dans Nextcloud (ex. Mairie/Aides)<input type="text" id="stAides" placeholder="MAIRIE/00-RESSOURCES-TRANSVERSES/Aides (ou collez le lien Nextcloud)"></label></div>
-        <p class="note">Une fois le relais installé, chaque élu peut relier son compte Nextcloud depuis la tuile Nextcloud et voit ses cartes Deck dans « Mes objectifs ».</p>
-      </div>
-      <div class="card adminOnly">
-        <h3>Agendas (administrateur)</h3>
-        <p class="note">Collez le code d'intégration ou le lien public de l'agenda Nextcloud.</p>
-        <div id="stCals" class="view" style="gap:10px"></div>
-        <button class="btn mini" id="stCalAdd" type="button">+ Ajouter un agenda</button>
-      </div>
-      <div class="card adminOnly">
-        <h3>FAQ (administrateur)</h3>
-        <div id="stFaq" class="view" style="gap:10px"></div>
-        <button class="btn mini" id="stFaqAdd" type="button">+ Ajouter une question</button>
-      </div>
-      <div class="card adminOnly">
-        <h3>Outils de la mairie (administrateur)</h3>
-        <p class="note">Une tuile par outil. Laissez vide pour la cacher. Cochez « admins seulement » pour la réserver aux administrateurs d'Élu'minati.</p>
-        <label class="f">Site de la mairie<input type="url" id="otSite" placeholder="https://www.cepet.fr"></label>
-        <label class="f">Administration du site (Ametys)<input type="url" id="otAmetys" placeholder="https://…"></label><label class="chk"><input type="checkbox" id="otAmetysA"> admins seulement</label>
-        <label class="f">Administration IntraMuros<input type="url" id="otIntra" placeholder="https://www.appli-intramuros.com/"></label><label class="chk"><input type="checkbox" id="otIntraA"> admins seulement</label>
-        <label class="f">Panneau lumineux (Lumiplan)<input type="url" id="otLumi" placeholder="https://…"></label><label class="chk"><input type="checkbox" id="otLumiA"> admins seulement</label>
-      </div>
-      <div class="card adminOnly">
-        <h3>Tuiles en plus (administrateur)</h3>
-        <p class="note">Pour le « etc. » : site de la mairie, comptes rendus de conseil…</p>
-        <div id="stLinks" class="view" style="gap:10px"></div>
-        <button class="btn mini" id="stLinkAdd" type="button">+ Ajouter une tuile</button>
-      </div>
-      <div class="row adminOnly"><button class="btn primary" id="stSave" type="button">Enregistrer les réglages</button><button class="btn" id="stReset" type="button">Revenir aux exemples</button></div>
       <div class="card"><span class="note" id="stWho"></span><span class="note" id="verSet"></span><button class="btn" id="stOut" type="button">Se déconnecter</button></div>
     </section>
   </main>
@@ -813,16 +834,16 @@ const DEFAULTS={
 };
 /* Outils web de la mairie : une tuile chacun, ouverte sur une page avec le(s) bouton(s) */
 const OUTILS={
-  site:{titre:"Site de la mairie",desc:"Voir et gérer le site",ic:"globe",c:"#0e69bd",
+  site:{titre:"Site de la mairie",court:"Site",desc:"Voir et gérer le site",ic:"globe",c:"#0e69bd",
     texte:"Le site internet de la commune, et son espace d'administration (Ametys) pour publier des pages et des actualités.",
     btn:[{k:"site",t:"Voir le site",s:"cepet.fr, comme les habitants le voient",ic:"globe"},
          {k:"ametys",t:"Gérer le site",s:"Administration Ametys : il faut y avoir un compte",ic:"crayon"}]},
-  intramuros:{titre:"IntraMuros",desc:"L'appli des habitants",ic:"appli",c:"#e8590c",
+  intramuros:{titre:"IntraMuros",court:"IntraMuros",desc:"L'appli des habitants",ic:"appli",c:"#e8590c",
     texte:"IntraMuros est l'application des habitants : actualités, agenda, alertes de Cépet.",
     btn:[{k:"intramuros",t:"Gérer IntraMuros",s:"Espace d'administration : publier une actualité, un événement, une alerte",ic:"crayon"},
          {url:"https://apps.apple.com/fr/app/id1312850573",t:"Télécharger sur iPhone",s:"App Store, puis choisir Cépet",ic:"appli"},
          {url:"https://play.google.com/store/apps/details?id=com.intramuros.Intramuros.production",t:"Télécharger sur Android",s:"Google Play, puis choisir Cépet",ic:"appli"}]},
-  lumiplan:{titre:"Panneau lumineux",desc:"Messages du panneau",ic:"ecran",c:"#7048e8",
+  lumiplan:{titre:"Panneau lumineux",court:"Panneau",desc:"Messages du panneau",ic:"ecran",c:"#7048e8",
     texte:"L'espace Lumiplan pour programmer les messages du panneau lumineux.",
     btn:[{k:"lumiplan",t:"Gérer le panneau",s:"Espace Lumiplan : il faut y avoir un compte",ic:"crayon"}]}
 };
@@ -864,7 +885,7 @@ async function rpc(fn,args,re){
   if(c&&!re&&(c==="SESSION_EXPIREE"||c==="CODE_INCONNU")&&String(CODE()||"").startsWith("S-")&&await ouvrir(true).catch(()=>false))return rpc(fn,args,true);
   if(c)throw errCode(c);if(r.error)throw r.error;return r.data}
 const errTxt=e=>(e&&e.message||"").replace(/^.*?:\s*/,"")||"erreur";
-function oublierLocal(){[".code",".exp",".cache",".annu",".photos",".deck",".aides",".affichage",".perm",".session",".lien"].forEach(k=>LS.set(k,null));try{Object.keys(localStorage).filter(k=>k.startsWith(KEY+".cal")).forEach(k=>localStorage.removeItem(k))}catch(e){}ME=null;ACCES=null;AP=undefined;cleOublier()}
+function oublierLocal(){[".code",".exp",".cache",".annu",".annl",".photos",".deck",".aides",".affichage",".perm",".session",".lien"].forEach(k=>LS.set(k,null));try{Object.keys(localStorage).filter(k=>k.startsWith(KEY+".cal")).forEach(k=>localStorage.removeItem(k))}catch(e){}ME=null;ACCES=null;AP=undefined;cleOublier()}
 async function loadLive(fromLogin){
   try{await ouvrir()}catch(e){if(e.code==="APPAREIL_RETIRE"){oublierLocal();toast("Cet appareil n'a plus accès : reconnectez-vous");return}}
   if(!CODE()){ME=null;return}
@@ -1000,6 +1021,8 @@ const I={
  crayon:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
  journal:'<path d="M5 3h11l3 3v15H5z"/><path d="M9 9h6M9 13h6M9 17h4"/><circle cx="17.5" cy="17.5" r="3.5" fill="none"/><path d="M17.5 16v1.6l1 .8"/>',
  perm:'<circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5 1.2 0 2.3.3 3.3.8"/><circle cx="17.5" cy="16.5" r="4.5"/><path d="M17.5 14.3v2.4l1.6 1"/>',
+ admin:'<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+ dossier:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
@@ -1020,13 +1043,14 @@ function tiles(){
   if(ncActif()&&(D.aides||{}).dossier){const f=t.findIndex(x=>x.id==="faq");if(f>-1)t.splice(f,1,{id:NC.lie?"aides":"faq",k:"faq",title:"FAQ",desc:"Comment fait-on… ?",ic:I.faq,c:"#a07a12"})}
   if(ncActif()&&(D.affichage||{}).fichier)t.splice(5,0,{id:"affichage",title:"Affichage sur Cépet",desc:NC.lie?"Panneaux et affiches":"Relier Nextcloud d'abord",ic:I.affiche,c:"#0b7285",nc:1,need:1});
   if(ncActif())t.splice(5,0,{id:"deck",title:"Mes objectifs",desc:NC.lie?"Mes cartes Deck":"Relier Nextcloud d'abord",ic:I.deck,c:"#b5446e",nc:1});
-  if(LIVE&&isAdmin())t.push({id:"users",title:"Élus",desc:"Accès et codes (admin)",ic:I.users,c:"#8a3b5c"});
-  if(isAdmin())t.push({id:"journal",title:"Journal",desc:"Qui a fait quoi (admin)",ic:I.journal,c:"#475467"});
+  t.push({id:"journal",title:"Journal",desc:"Qui a fait quoi",ic:I.journal,c:"#475467"});
+  if(isAdmin())t.push({id:"adm",title:"Administration",desc:"Élus, liens, agendas, FAQ…",ic:I.admin,c:"#8a3b5c"});
   // une tuile par agenda réglé (sauf congés/agents, outil à venir) ; la salle des fêtes garde son icône
   D.cals.map((c,i)=>[c,i]).filter(([c])=>(c.url||!LIVE)&&!/cong|agent/i.test(c.name||"")).forEach(([c,i],k)=>{const salle=/salle/i.test(c.name||"");
     t.splice(1+k,0,{id:"agenda/"+i,title:c.name||"Agenda",desc:salle?"Réservations":"Agenda",ic:salle?I.hall:I.cal,c:salle?"#7a4fb5":"#0f7a8a",nc:1})});
-  Object.keys(OUTILS).forEach(id=>{const v=outilVisible(id);if(!v)return;const o=OUTILS[id];
-    const f=t.findIndex(x=>x.id==="sig");t.splice(f<0?t.length:f,0,{id:"outil/"+id,title:o.titre,desc:v.length?o.desc:"À régler (admin)",ic:I[o.ic],c:o.c})});
+  // 3.17 (demande Micha) : site, IntraMuros et panneau regroupés dans une tuile dossier « Backoffice » qui montre leurs icônes
+  {const bo=outilsTuiles();if(bo.length){const f=t.findIndex(x=>x.id==="sig");
+    t.splice(f<0?t.length:f,0,{id:"backoffice",title:"Backoffice",desc:bo.map(x=>x.court).join(", "),ic:I.dossier,c:"#0e69bd",mini:bo})}}
   t.forEach(x=>{if(!x.k)x.k=x.id});
   if(ncActif()&&!NC.lie)t.forEach(x=>{if(x.need){x.desc="🔒 Relier Nextcloud d'abord";x.lock=1;x.id="cloud"}});
   if(ncBloque())t.forEach(x=>{if(x.nc){x.desc="🔒 Relier Nextcloud d'abord";x.lock=1;x.id="cloud"}});
@@ -1036,10 +1060,21 @@ function tiles(){
   const o=ordreAppliquer(t);ORDRE_VU=o.map(x=>x.k);
   const g=$("tiles");g.textContent="";g.classList.toggle("ordre",ORDRE_MODE);
   o.forEach((x,i)=>{const a=ORDRE_MODE?mk("div",{class:"tile"+(x.lock?" lock":"")},g):x.off?mk("div",{class:"tile off","aria-disabled":"true"},g):mk("a",{class:"tile"+(x.live?" live":"")+(x.lock?" lock":""),href:x.href||"#/"+x.id},g);a.style.setProperty("--c",x.c);
-    a.innerHTML=(ORDRE_MODE?'':x.live?'<em class="badge"><i></i>En cours</em>':x.nouveau?'<em class="badge"><i></i>Nouveau</em>':'')+'<div class="ic">'+svg(x.ic)+'</div><b>'+esc(x.title)+'</b><span>'+esc(x.desc)+'</span>'+(x.ext&&!ORDRE_MODE?EXT:"");
+    a.innerHTML=(ORDRE_MODE?'':x.live?'<em class="badge"><i></i>En cours</em>':x.nouveau?'<em class="badge"><i></i>Nouveau</em>':'')+tuileIc(x)+'<b>'+esc(x.title)+'</b><span>'+esc(x.desc)+'</span>'+(x.ext&&!ORDRE_MODE?EXT:"");
     if(ORDRE_MODE)a.dataset.k=x.k});
   ordreBarre();if(ORDRE_MODE)ordreGlisser(g);
 }
+function tuileIc(x){return x.mini?'<div class="ic mini">'+x.mini.map(m=>'<i style="--m:'+m.c+'">'+svg(m.ic)+'</i>').join("")+'</div>':'<div class="ic">'+svg(x.ic)+'</div>'}
+/* Tuiles du Backoffice : une par outil réglé (ou à régler, pour un admin) */
+function outilsTuiles(){return Object.keys(OUTILS).map(id=>{const v=outilVisible(id);if(!v)return null;const o=OUTILS[id];
+  return {id:"outil/"+id,title:o.titre,court:o.court,desc:v.length?o.desc:"À régler (admin)",ic:I[o.ic],c:o.c}}).filter(Boolean)}
+/* Rubriques de la tuile Administration */
+const ADM={liens:["Nextcloud et liens","Webmail, Nextcloud, PDF, aides, affichage","cloud","#1b6fae"],agendas:["Agendas","Salle des fêtes…","cal","#7a4fb5"],
+  faq:["Questions de la FAQ","Questions de secours","faq","#a07a12"],outils:["Adresses du Backoffice","Site, IntraMuros, panneau","globe","#0e69bd"],tuiles:["Tuiles en plus","Liens ajoutés à l'accueil","link","#5e6b63"]};
+function admTuiles(){return [...(LIVE?[{id:"users",title:"Élus",desc:"Accès, codes, rôles, groupe",ic:I.users,c:"#8a3b5c"}]:[]),
+  ...Object.entries(ADM).map(([k,a])=>({id:"adm/"+k,title:a[0],desc:a[1],ic:I[a[2]],c:a[3]}))]}
+function dossier(txt,l){$("dosTxt").textContent=txt;const g=$("dosTiles");g.textContent="";
+  l.forEach(x=>{const a=mk("a",{class:"tile",href:"#/"+x.id},g);a.style.setProperty("--c",x.c);a.innerHTML=tuileIc(x)+'<b>'+esc(x.title)+'</b><span>'+esc(x.desc)+'</span>'})}
 /* Glisser au doigt : appui long (0,25 s) pour prendre la tuile, on la promène, on lâche. À la souris : on tire directement. */
 function ordreGlisser(g){
   let prise=null,t0=null,x0=0,y0=0,auto=0,px=0,py=0;
@@ -1074,7 +1109,7 @@ function ordreBarre(){const B=$("ordreBar");if(!B)return;B.textContent="";
   const rz=mk("button",{type:"button",class:"btn mini",text:"Ordre par défaut"},B);rz.onclick=()=>{LS.set(".ordre",null);tiles();toast("Ordre par défaut remis")}}
 
 /* ---------- Vues ---------- */
-const VIEWS=["first","evt","outil","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","annuaire","perm","journal","faq","sig","link","set"];
+const VIEWS=["first","evt","outil","dossier","adm","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","annuaire","perm","journal","faq","sig","link","set"];
 function show(v,title){VIEWS.forEach(n=>$("v-"+n).hidden=n!==v);$("back").hidden=v==="home";$("hlogo").hidden=v!=="home";$("gear").hidden=v==="set";
   $("htitle").textContent=title||"Élu'minati";$("hsub").textContent="Les élus de Cépet";window.scrollTo(0,0)}
 
@@ -1101,12 +1136,16 @@ function route(){
   else if(v==="deck"){if(!ncActif()){location.hash="#/";return}show("deck","Mes objectifs");renderDeck(!DK||!dkCharge)}
   else if(v==="cloud"){show("cloud","Nextcloud");ncRender();ncRelire();$("cloudGo").href=D.cloud.url;$("cloudHost").textContent=D.cloud.url.replace(/^https?:\/\//,"")}
   else if(v==="agenda"){const i=Math.min(+p[1]||0,D.cals.length-1);show("agenda",D.cals[i]?.name||"Agendas");renderCal(i)}
-  else if(v==="annuaire"){show("annuaire","Annuaire");renderAnn();annLoad().then(()=>{if(location.hash.startsWith("#/annuaire"))renderAnn()})}
-  else if(v==="journal"&&isAdmin()){show("journal","Journal");JN.f=p[1]||"";renderJournal()}
+  else if(v==="annuaire"){show("annuaire","Annuaire");AL_ED=null;renderAnn();alRendu();annLoad().then(()=>{if(location.hash.startsWith("#/annuaire")){renderAnn();if(!AL_ED)alRendu()}})}
+  else if(v==="journal"){show("journal","Journal");JN.f=p[1]||"";renderJournal()}
   else if(v==="perm"){show("perm","Permanences d'élus");PM.det=p[1]||null;$("pmForm").hidden=true;PM.ed=null;pmRFermer();pmRendu();pmCharger()}
   else if(v==="faq"){if(ncActif()&&(D.aides||{}).dossier&&NC.lie){location.replace("#/aides");return}show("faq","FAQ");$("faqNc").hidden=!(ncActif()&&(D.aides||{}).dossier&&!NC.lie);renderFaq()}
   else if(v==="sig"){show("sig","Signature mail");sigInit()}
   else if(v==="evt"){show("evt","À venir à Cépet");renderEvt(p[1])}
+  else if(v==="backoffice"){const l=outilsTuiles();if(!l.length){location.hash="#/";return}show("dossier","Backoffice");
+    dossier("Les espaces de gestion de la mairie : site internet, appli IntraMuros des habitants, panneau lumineux.",l)}
+  else if(v==="adm"&&isAdmin()&&ADM[p[1]]){show("adm",ADM[p[1]][0]);setInit();document.querySelectorAll("#v-adm [data-sec]").forEach(e=>e.hidden=e.dataset.sec!==p[1])}
+  else if(v==="adm"&&isAdmin()){show("dossier","Administration");dossier("Réservé aux administrateurs. Le thème et la déconnexion restent dans Réglages (roue dentée).",admTuiles())}
   else if(v==="outil"){const o=OUTILS[p[1]];if(!o){location.hash="#/";return}show("outil",o.titre);$("v-outil").style.setProperty("--otc",o.c);renderOutil(p[1])}
   else if(v==="link"){const l=D.links[+p[1]];if(!l){location.hash="#/";return}show("link",l.name);$("linkTxt").textContent=l.desc||l.url;$("linkGo").href=l.url}
   else if(v==="users"&&LIVE&&isAdmin()){show("users","Élus et codes");loadMembers()}
@@ -1116,7 +1155,8 @@ function route(){
     tiles();evts();nouvMontrer();pmVeille()}
 }
 window.addEventListener("hashchange",route);
-$("back").onclick=()=>{const h=location.hash;location.hash=/^#\/perm\/./.test(h)?"#/perm":"#/"}; // fiche d'une permanence : retour au calendrier
+$("back").onclick=()=>{const h=location.hash; // retour au niveau du dessus : calendrier des permanences, dossier Backoffice ou Administration
+  location.hash=/^#\/perm\/./.test(h)?"#/perm":/^#\/outil\//.test(h)?"#/backoffice":/^#\/(adm\/.|users)/.test(h)?"#/adm":"#/"};
 $("gear").onclick=()=>{location.hash="#/set"};
 
 /* Agendas */
@@ -1495,7 +1535,7 @@ function linkify(txt,box){
     mk("a",{href:v.includes("@")?"mailto:"+v:"tel:"+v.replace(/[^\d+]/g,""),text:v,class:v.includes("@")?"mailto":"tel"},box);last=m.index+v.length}
   if(last<txt.length&&txtOk(txt.slice(last)))box.append(txt.slice(last).trim());
 }
-let ANN=null,annSec=-1,ANN_EDIT=false,PHOTOS=LS.get(".photos")||{};
+let ANN=null,annSec=-1,ANN_EDIT=false,PHOTOS=LS.get(".photos")||{},ANNL=LS.get(".annl")||[],AL_ED=null;
 const AV_COL=["#1f6b4a","#0f5f8a","#7a4fb5","#c0532b","#a07a12","#8a3b5c","#4b6358"];
 const initiales=n=>{const w=n.replace(/\(.*?\)/g,"").split(/[\s\-]+/).filter(x=>/^\p{L}/u.test(x));return((w[0]||"?")[0]+(w.length>1?w[w.length-1][0]:"")).toUpperCase()};
 async function photoReduite(file){
@@ -1510,7 +1550,37 @@ async function annLoad(){
   if(!LIVE){ANN=LS.get(".annu");return}
   try{const [r,ph]=await Promise.all([rpc("portail_annuaire_lire"),rpc("portail_photos_lire")]);ANN=r&&r.sections?r:null;LS.set(".annu",ANN);PHOTOS=ph||{};LS.set(".photos",PHOTOS)}
   catch(e){ANN=LS.get(".annu");if(ANN)toast("Hors connexion : dernière version connue")}
+  try{const l=await rpc("portail_ann_listes_lire");if(Array.isArray(l)){ANNL=l;LS.set(".annl",l)}}catch(e){}
 }
+/* Listes internes (3.17) : saisies dans l'appli, affichées comme des rubriques de l'annuaire */
+const AL_COLS=["Nom","Fonction","Portable","Mail","Note"],AL_F=[["nom","Prénom NOM"],["fonction","Fonction, structure"],["tel","Téléphone"],["mail","Mail"],["note","Note"]];
+const annListesSecs=()=>ANNL.map(l=>({title:l.titre,cols:AL_COLS,rows:(l.lignes||[]).map(r=>AL_F.map(([k])=>r[k]||"")),prive:!!l.prive}));
+function alRendu(){const B=$("alBox");B.textContent="";const e=AL_ED;$("alNew").hidden=!!e;
+  if(!e){ANNL.forEach(l=>{const r=mk("div",{class:"alRow"},B);mk("span",{text:l.titre+" · "+(l.lignes||[]).length+" pers."+(l.prive?" · 🔒 cachée à l'opposition":"")},r);
+      const b=mk("button",{class:"btn mini",type:"button",text:"Modifier"},r);b.onclick=()=>{AL_ED=structuredClone(l);alRendu()}});return}
+  const c=mk("div",{class:"card"},B);
+  const lt=mk("label",{class:"f",text:"Nom de la liste"},c);const ti=mk("input",{type:"text",maxlength:"80",placeholder:"ex. Associations"},lt);ti.value=e.titre||"";ti.oninput=()=>{e.titre=ti.value};
+  const lp=mk("label",{class:"chk"},c);const cp=mk("input",{type:"checkbox"},lp);cp.checked=e.prive!==false;lp.append(" Cachée à l'opposition");cp.onchange=()=>{e.prive=cp.checked};
+  e.lignes.forEach((pe,i)=>{const w=mk("div",{class:"alP"},c);AL_F.forEach(([k,lab])=>{const inp=mk("input",{type:k==="mail"?"email":k==="tel"?"tel":"text",placeholder:lab,"aria-label":lab},w);inp.value=pe[k]||"";inp.oninput=()=>{pe[k]=inp.value}});
+    const x=mk("button",{class:"btn mini",type:"button",text:"Retirer cette personne"},w);x.onclick=()=>{e.lignes.splice(i,1);alRendu()}});
+  const add=mk("button",{class:"btn mini",type:"button",text:"+ Ajouter une personne"},c);add.onclick=()=>{e.lignes.push({});alRendu();const l=$("alBox").querySelectorAll(".alP input");if(l.length)l[l.length-5].focus()};
+  const det=mk("details",{class:"q"},c);mk("summary",{text:"Coller depuis Excel"},det);const dv=mk("div",{class:"a"},det);
+  mk("p",{class:"note",text:"Copiez des lignes dans Excel, colonnes dans cet ordre : Nom, Fonction, Téléphone, Mail, Note. Collez-les ici."},dv);const ta=mk("textarea",{rows:"4"},dv);
+  const ok=mk("button",{class:"btn mini",type:"button",text:"Ajouter ces lignes"},dv);
+  ok.onclick=()=>{const n=ta.value.split(/\r?\n/).map(l=>l.split("\t")).filter(x=>x.some(v=>v.trim()));n.forEach(x=>e.lignes.push(Object.fromEntries(AL_F.map(([k],i)=>[k,(x[i]||"").trim()]))));toast(n.length+" ligne(s) ajoutée(s)");alRendu()};
+  const row=mk("div",{class:"row"},c);
+  const sv=mk("button",{class:"btn primary",type:"button",text:"Enregistrer la liste"},row);
+  sv.onclick=async()=>{const titre=(e.titre||"").trim();if(!titre){toast("Donnez un nom à la liste");return}
+    const lignes=e.lignes.map(pe=>Object.fromEntries(AL_F.map(([k])=>[k,String(pe[k]||"").trim()]))).filter(pe=>Object.values(pe).some(Boolean));
+    let id=e.id;if(LIVE){try{id=await rpc("portail_ann_liste_maj",{p_id:e.id||null,p_titre:titre,p_prive:e.prive!==false,p_lignes:lignes})}catch(err){toast("Refusé : "+errTxt(err));return}}else id=id||String(Date.now());
+    const l={id,titre,prive:e.prive!==false,lignes};const k=ANNL.findIndex(x=>x.id===id);if(k<0)ANNL.push(l);else ANNL[k]=l;ANNL.sort((a,b)=>a.titre.localeCompare(b.titre,"fr"));
+    LS.set(".annl",ANNL);AL_ED=null;alRendu();renderAnn();toast("Liste enregistrée")};
+  if(e.id){const del=mk("button",{class:"btn",type:"button",text:"Supprimer la liste"},row);
+    del.onclick=async()=>{if(!confirm("Supprimer la liste « "+(e.titre||"")+" » ?"))return;if(LIVE){try{await rpc("portail_ann_liste_retirer",{p_id:e.id})}catch(err){toast("Refusé : "+errTxt(err));return}}
+      ANNL=ANNL.filter(x=>x.id!==e.id);LS.set(".annl",ANNL);AL_ED=null;alRendu();renderAnn();toast("Liste supprimée")}}
+  const an=mk("button",{class:"btn",type:"button",text:"Annuler"},row);an.onclick=()=>{AL_ED=null;alRendu()};
+}
+$("alNew").onclick=()=>{AL_ED={titre:"",prive:true,lignes:[{}]};alRendu()};
 function annPdfUrl(){const u=String((D.annuaire||{}).pdf||"").trim();if(!/^https:\/\//.test(u))return "";return /\/s\/[A-Za-z0-9]+\/?$/.test(u)?u.replace(/\/?$/,"/download"):u}
 /* Une rubrique avec une colonne « Groupe » à 2-3 valeurs (Majorité / Opposition) est séparée en rubriques distinctes */
 /* Une case « nom » qui contient plusieurs personnes (une par ligne) donne une fiche par personne :
@@ -1533,17 +1603,18 @@ function annVue(a){
 function renderAnn(){
   const pdf=annPdfUrl();$("annPdf").hidden=!pdf;if(pdf){$("annPdf").href=ncBloque()?"#/cloud":pdf;$("annPdf").target=ncBloque()?"":"_blank";$("annPdf").textContent=ncBloque()?"🔒 PDF : reliez d'abord votre Nextcloud":"Télécharger l'annuaire (PDF)"}
   $("annAdmin").hidden=!isAdmin();
+  const SECS=(ANN?annVue(ANN):[]).concat(annListesSecs());
   $("annMaj").textContent=ANN?"Mis à jour le "+new Date(ANN.le).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})+(ANN.source?" · "+ANN.source:""):"";
-  const chips=$("annChips");chips.textContent="";$("annEmpty").hidden=!!ANN;$("annQ").hidden=!ANN;chips.hidden=!ANN;
-  const L=$("annList");L.textContent="";if(!ANN)return;
-  const SECS=annVue(ANN);if(annSec>=SECS.length)annSec=-1;
+  const chips=$("annChips");chips.textContent="";const vide=!SECS.length;$("annEmpty").hidden=!vide;$("annQ").hidden=vide;chips.hidden=vide;
+  const L=$("annList");L.textContent="";if(vide)return;
+  if(annSec>=SECS.length)annSec=-1;
   [["Tout",-1],...SECS.map((s,i)=>[s.title,i])].forEach(([t,i])=>{const b=mk("button",{type:"button",text:t,"aria-pressed":String(i===annSec)},chips);b.onclick=()=>{annSec=i;renderAnn()}});
   const q=normS($("annQ").value.trim());let n=0;
   SECS.forEach((s,si)=>{if(annSec>=0&&si!==annSec)return;
     const contact=s.cols.map(c=>ANN_CONTACT.test(c));const nameI=Math.max(0,s.cols.findIndex(c=>/nom|repr[ée]sentant/i.test(c)));
     const commun=s.cols.map((c,i)=>contact[i]&&s.rows.length>1&&s.rows.every(r=>r[i]&&r[i]===s.rows[0][i]));
     const rows=s.rows.filter(r=>!q||normS(r.join(" ")+" "+s.title).includes(q));if(!rows.length)return;
-    const h=mk("h3",{class:"annH",text:s.title},L);
+    const h=mk("h3",{class:"annH",text:s.title},L);if(s.prive)mk("p",{class:"note annPriv",text:"🔒 Liste interne, non visible par l'opposition"},L);
     s.cols.forEach((c,i)=>{if(commun[i]){const p=mk("p",{class:"note annCommun"},L);p.append(c+" : ");linkify(s.rows[0][i],p)}});
     const hue=AV_COL[si%AV_COL.length];
     rows.forEach(r=>{n++;const card=mk("div",{class:"card annCard"},L);const top=mk("div",{class:"annTop"},card);
@@ -1563,7 +1634,7 @@ function renderAnn(){
       s.cols.forEach((c,i)=>{if(!contact[i]||commun[i]||!r[i])return;const d=mk("div",{class:"annC"},more);mk("small",{text:c},d);const v=mk("span",{},d);linkify(r[i],v)});
       if(!more.children.length)more.remove()});
   });
-  $("annNone").hidden=!ANN||n>0;
+  $("annNone").hidden=vide||n>0;
 }
 $("annQ").oninput=renderAnn;
 $("annEdit").onclick=()=>{ANN_EDIT=!ANN_EDIT;$("annEdit").textContent=ANN_EDIT?"Terminer les photos":"Ajouter des photos";renderAnn();if(ANN_EDIT){toast("Touchez la pastille d'une personne");window.scrollTo({top:0,behavior:"smooth"})}};
@@ -1776,7 +1847,7 @@ $("afPlacer").onclick=()=>{affPlacer=!affPlacer;renderAffichage(false)};
 function renderOutil(id){const o=OUTILS[id],B=$("otBtns");B.textContent="";$("otTxt").textContent=o.texte;
   outilBtns(id).forEach(b=>{if(!b.href&&!isAdmin())return;
     const a=mk("a",b.href?{class:"otA",href:b.href,target:"_blank",rel:"noopener"}:{class:"otA off",href:"#/set"},B);
-    mk("span",{class:"otI",html:svg(I[b.ic]||I.link)},a);const t=mk("span",{class:"otT"},a);mk("b",{text:b.t},t);mk("small",{text:b.href?b.s:"Adresse à régler : Réglages, « Outils de la mairie »"},t);
+    mk("span",{class:"otI",html:svg(I[b.ic]||I.link)},a);const t=mk("span",{class:"otT"},a);mk("b",{text:b.t},t);mk("small",{text:b.href?b.s:"Adresse à régler : Administration, « Adresses du Backoffice »"},t);
     mk("span",{class:"otG","aria-hidden":"true",text:b.href?"↗":"⚙"},a)});
   if(!B.children.length)mk("p",{class:"note",text:"Pas encore disponible."},B);
   if(id==="intramuros"&&isAdmin()){const n=((EVTS&&EVTS.evenements)||[]);const p=mk("p",{class:"note",style:"overflow-wrap:anywhere"},B);
@@ -2149,7 +2220,6 @@ function listEditor(box,arr,fields){
 let draft;
 function setInit(){
   draft=structuredClone(D);
-  document.querySelectorAll(".adminOnly").forEach(el=>el.hidden=!isAdmin());
   $("stProfile").hidden=LIVE;$("stReset").hidden=LIVE;themeSeg();
   $("stWho").textContent=LIVE&&ME?"Connecté : "+(ME.nom||ME.email)+(ME.admin?" (administrateur)":""):"Mode démo";
   $("stName").value=draft.profile.name;$("stRole").value=draft.profile.role;
@@ -2160,11 +2230,12 @@ function setInit(){
   $("otAmetysA").checked=!!oa.ametys;$("otIntraA").checked=!!oa.intramuros;$("otLumiA").checked=!!oa.lumiplan;
   listEditor($("stLinks"),draft.links,[["name","Nom"],["desc","Sous-titre"],["url","Adresse","url"]]);
 }
+$("stName").onchange=$("stRole").onchange=()=>{D.profile.name=$("stName").value.trim()||"Prénom Nom";D.profile.role=$("stRole").value.trim();save();sigReady=false;toast("Profil enregistré")};
 $("stCalAdd").onclick=()=>{draft.cals.push({name:"",url:""});listEditor($("stCals"),draft.cals,[["name","Nom"],["url","Code d'intégration ou lien public","area"]])};
 $("stFaqAdd").onclick=()=>{draft.faq.push({q:"",a:"",tag:""});listEditor($("stFaq"),draft.faq,[["q","Question"],["a","Réponse","area"],["tag","Thème"]])};
 $("stLinkAdd").onclick=()=>{draft.links.push({name:"",desc:"",url:""});listEditor($("stLinks"),draft.links,[["name","Nom"],["desc","Sous-titre"],["url","Adresse","url"]])};
 $("stSave").onclick=async()=>{
-  draft.profile.name=$("stName").value.trim()||"Prénom Nom";draft.profile.role=$("stRole").value.trim();
+  draft.profile=structuredClone(D.profile);
   draft.mail={url:$("stMail").value.trim()||DEFAULTS.mail.url,server:$("stMailSrv").value.trim()};
   draft.cloud={url:$("stCloud").value.trim()||DEFAULTS.cloud.url};
   draft.annuaire={pdf:$("stAnnPdf").value.trim()};draft.nc={actif:$("stNcActif").checked,reserve:$("stNcReserve").checked};let dos=$("stAides").value.trim();try{const u=new URL(dos);dos=u.searchParams.get("dir")||dos}catch(e){}draft.aides={dossier:decodeURIComponent(dos).replace(/^\/+|\/+$/g,"")};
@@ -2179,7 +2250,7 @@ $("stSave").onclick=async()=>{
     try{await rpc("portail_config_maj",{p_data:data})}catch(e){toast("Enregistrement refusé : "+errTxt(e));return}
     draft.profile=D.profile;D=draft;LS.set(".cache",{me:ME,conf:data})}
   else{D=draft;save()}
-  sigReady=false;toast("Enregistré");location.hash="#/";
+  sigReady=false;toast("Enregistré");location.hash="#/adm";
 };
 
 /* Élus autorisés (admin, en ligne) */
@@ -2204,6 +2275,9 @@ function renderMembers(){
       b.onclick=async()=>{if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Confirmer ?";setTimeout(()=>{b.dataset.sure="";b.textContent="Retirer"},4000);return}
         try{await rpc("portail_appareil_retirer",{p_id:a.id})}catch(e){toast("Refusé : "+errTxt(e));return}toast("Appareil retiré : il est déconnecté");loadMembers()}})}
     const f=mk("input",{type:"text","aria-label":"Fonction de "+(m.nom||m.email),placeholder:"Fonction"},w);f.value=m.fonction||"";
+    {const gl=mk("label",{class:"chk"},w);gl.append("Groupe ");const gs=mk("select",{"aria-label":"Groupe de "+(m.nom||m.email)},gl);["Majorité","Opposition"].forEach(v=>mk("option",{value:v,text:v},gs));
+      gs.value=/oppos/i.test(m.groupe||"")?"Opposition":"Majorité";
+      gs.onchange=async()=>{try{await rpc("portail_membre_groupe",{p_email:m.email,p_groupe:gs.value})}catch(e){toast("Refusé : "+errTxt(e));loadMembers();return}m.groupe=gs.value;toast("Enregistré")}}
     const l=mk("label",{class:"chk"},w);const cb=mk("input",{type:"checkbox"},l);cb.checked=!!m.admin;l.append(" Admin global");
     const rw=mk("div",{class:"mbRo"},w);const roles=new Set(m.roles||[]);
     [["flyers","Admin Flyers"],["affichage","Admin Affichage"],["salle","Admin Salle des fêtes"],["permanences","Admin Permanences"]].forEach(([r,lib])=>{const lr=mk("label",{class:"chk"},rw);const c=mk("input",{type:"checkbox"},lr);c.checked=roles.has(r);c.disabled=!!m.admin;lr.append(" "+lib);
@@ -2236,7 +2310,7 @@ $("mbAdd").onsubmit=async e=>{e.preventDefault();const email=$("mbMail").value.t
   if(MB.some(m=>m.email.toLowerCase()===email)){toast("Cette adresse est déjà dans la liste");return}
   try{await rpc("portail_membre_maj",{p_email:email,p_nom:$("mbNom").value.trim(),p_fonction:$("mbFct").value.trim(),p_admin:false})}catch(e){toast("Refusé : "+errTxt(e));return}
   $("mbAdd").reset();toast("Ajouté : générez-lui un code");loadMembers()};
-$("stReset").onclick=()=>{D=structuredClone(DEFAULTS);save();sigReady=false;setInit();toast("Exemples remis")};
+$("stReset").onclick=()=>{D=structuredClone(DEFAULTS);save();sigReady=false;setInit();toast("Exemples remis");location.hash="#/adm"};
 
 /* ---------- Connexion par code personnel (donné par un administrateur) ---------- */
 const session=()=>LIVE?ME:LS.get(".session");
