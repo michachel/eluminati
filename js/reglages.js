@@ -16,7 +16,7 @@ function listEditor(box,arr,fields){
 let draft;
 function setInit(){
   draft=structuredClone(D);
-  $("stProfile").hidden=LIVE;$("stReset").hidden=LIVE;themeSeg();
+  $("stProfile").hidden=LIVE;$("stReset").hidden=LIVE;themeSeg();saisonSeg();
   $("stWho").textContent=LIVE&&ME?"Connecté : "+(ME.nom||ME.email)+(ME.admin?" (administrateur)":""):"Mode démo";
   $("stName").value=draft.profile.name;$("stRole").value=draft.profile.role;
     $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;$("stAnnPdf").value=(draft.annuaire||{}).pdf||"";const dn=draft.nc||{};$("stNcActif").checked=!!dn.actif;$("stNcReserve").checked=dn.reserve!==false;$("stAides").value=(draft.aides||{}).dossier||"";const da=draft.affichage||{};$("stAffF").value=da.fichier||"";$("stAffY").value=da.annee||"";

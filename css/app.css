@@ -32,6 +32,33 @@ header.top img{width:34px;height:auto;flex:none;filter:drop-shadow(0 1px 2px rgb
 header.top .t{flex:1;min-width:0}
 header.top h1{font-size:1.45rem;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.top small{display:block;opacity:.85;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Bandeau de saison (js/saison.js) */
+header.top>*:not(.saisonDeco){position:relative;z-index:1}
+.saisonDeco{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:0}
+.saisonDeco .sz{position:absolute;display:block}
+header.top[data-saison=noel]{background:linear-gradient(135deg,#7d1420 0%,#a82a2a 48%,#0e5a43 100%);box-shadow:0 8px 24px rgba(125,20,32,.28)}
+header.top[data-saison=hiver]{background:linear-gradient(135deg,#173f66 0%,#245f8f 50%,#4f8fb8 100%);box-shadow:0 8px 24px rgba(23,63,102,.28)}
+header.top[data-saison=printemps]{background:linear-gradient(135deg,#1d6b45 0%,#3f8f4c 50%,#7aa83f 100%);box-shadow:0 8px 24px rgba(29,107,69,.25)}
+header.top[data-saison=ete]{background:linear-gradient(135deg,#0b5e8c 0%,#1287a8 50%,#1aa6a0 100%);box-shadow:0 8px 24px rgba(11,94,140,.25)}
+header.top[data-saison=automne]{background:linear-gradient(135deg,#6b2e12 0%,#a1481b 50%,#c77a22 100%);box-shadow:0 8px 24px rgba(107,46,18,.28)}
+.saisonDeco .flo{top:-8px;border-radius:50%;background:#fff;animation:szTombe linear infinite}
+.saisonDeco .petale{top:-10px;width:7px;height:10px;border-radius:70% 0 70% 0;background:#ffd6e6;opacity:.9;animation:szVole linear infinite}
+.saisonDeco .feuille{top:-18px;height:auto;opacity:.9;animation:szFeuille linear infinite}
+.saisonDeco .colline{left:35%;right:0;bottom:0;width:65%;height:38%}
+.saisonDeco .guirlande{left:0;right:0;bottom:2px;width:100%;height:16px}
+.saisonDeco .lum{width:6px;height:6px;border-radius:50%;box-shadow:0 0 6px currentColor;animation:szBrille 1.8s ease-in-out infinite alternate}
+.saisonDeco .etoile{right:62px;top:calc(8px + env(safe-area-inset-top,0px));width:16px;height:16px;animation:szBrille 2.4s ease-in-out infinite alternate}
+.saisonDeco .branche{right:0;top:0;height:100%;width:62%}
+.saisonDeco .soleil{right:-26px;top:-34px;width:120px;height:120px;opacity:.9}
+.saisonDeco .soleil .rayons{animation:szTourne 40s linear infinite;transform-origin:0 0}
+.saisonDeco .vague{left:0;bottom:0;width:200%;height:12px;animation:szVague 12s linear infinite}
+@keyframes szTombe{to{transform:translate(12px,110px)}}
+@keyframes szVole{50%{transform:translate(-30px,50px) rotate(160deg)}to{transform:translate(-70px,110px) rotate(320deg)}}
+@keyframes szFeuille{25%{transform:translate(14px,28px) rotate(70deg)}50%{transform:translate(-6px,56px) rotate(150deg)}75%{transform:translate(12px,84px) rotate(230deg)}to{transform:translate(-4px,120px) rotate(330deg)}}
+@keyframes szBrille{from{opacity:.45}to{opacity:1}}
+@keyframes szTourne{to{transform:rotate(360deg)}}
+@keyframes szVague{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.saisonDeco *{animation:none!important}.saisonDeco .flo,.saisonDeco .petale,.saisonDeco .feuille{transform:translateY(30px)}}
 .iconbtn{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;padding:0}
 .iconbtn svg{width:22px;height:22px}
 

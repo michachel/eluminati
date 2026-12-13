@@ -2,6 +2,10 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.19", date: "13 décembre 2026", titre: "Un bandeau aux couleurs de la saison", points: [
+    "Le haut de l'appli change de couleurs et de petit décor selon la période : Noël (guirlande et neige), hiver, printemps, été et automne.",
+    "Vous préférez le bandeau habituel ? Roue dentée › Apparence › Bandeau de saison › Désactivé."
+  ]},
   { v: "3.18", date: "13 décembre 2026", titre: "Prochain événement toujours visible", points: [
     "La grande tuile « Prochain événement » montre l'événement à venir, sinon celui qui est en cours (« Événement en cours »), sinon « Pas d'événement prévu pour le moment ».",
     "Elle ne disparaît plus de l'accueil au bout de quelques secondes.",

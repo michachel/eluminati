@@ -441,6 +441,11 @@
           <button type="button" data-t="auto">Automatique</button><button type="button" data-t="light">Clair</button><button type="button" data-t="dark">Sombre</button>
         </div>
         <p class="note">« Automatique » suit le réglage du téléphone.</p>
+        <h3>Bandeau de saison</h3>
+        <div class="seg" id="stSaison" role="group" aria-label="Bandeau de saison">
+          <button type="button" data-s="oui">Activé</button><button type="button" data-s="non">Désactivé</button>
+        </div>
+        <p class="note">Le haut de l'appli change de couleur et de décor selon la période (en ce moment : <b id="stSaisonNom"></b>). Réglage propre à cet appareil.</p>
       </div>
       <div class="card" id="stProfile">
         <h3>Mon profil</h3>
@@ -459,6 +464,7 @@
 <script src="version.js"></script>
 <script src="nouveautes.js"></script>
 <script src="js/base.js"></script>
+<script src="js/saison.js"></script>
 <script src="js/accueil.js"></script>
 <script src="js/agendas.js"></script>
 <script src="js/permanences.js"></script>

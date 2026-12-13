@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.19.0 — 13 décembre 2026
+- Bandeau de saison (demande Micha) : js/saison.js, dégradé et décor animé dans l'en-tête selon la date (Noël 1/12-6/1, hiver jusqu'au 19/3, printemps jusqu'au 20/6, été jusqu'au 22/9, automne ensuite). Désactivable par appareil (Réglages › Apparence, LS .saison = "non"). Animations coupées si « réduire les animations ». Aperçu forcé : ?saison=noel|hiver|printemps|ete|automne.
+
 3.18.0 — 13 décembre 2026
 - Prochain événement (demande Micha) : prochain à venir, sinon le premier en cours (titre « Événement en cours »), sinon cadre « Pas d'événement prévu pour le moment ». Correction : la tuile était effacée par un redessin tardif de l'accueil (pmVeille) ; tiles() la remet désormais à chaque fois.
 - Nettoyage (go Micha, 3 étapes) :
