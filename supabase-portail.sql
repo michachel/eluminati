@@ -679,7 +679,7 @@ AS $function$
 declare me public.portail_membres := portail_admin(p_code);
 begin
   if me.email is null then return 'CODE_INCONNU'; end if;
-  if exists (select 1 from unnest(coalesce(p_roles, '{}')) r where r not in ('flyers', 'affichage', 'salle', 'permanences')) then raise exception 'Rôle inconnu'; end if;
+  if exists (select 1 from unnest(coalesce(p_roles, '{}')) r where r not in ('flyers', 'affichage', 'salle', 'permanences', 'annuaire')) then raise exception 'Rôle inconnu'; end if;
   update portail_membres set roles = (select coalesce(array_agg(distinct r order by r), '{}') from unnest(coalesce(p_roles, '{}')) r) where email = lower(trim(p_email))::citext;
   if not found then raise exception 'Élu inconnu'; end if;
   return 'ok';
@@ -824,18 +824,18 @@ CREATE OR REPLACE FUNCTION public.portail_ann_liste_maj(p_code text, p_id uuid, 
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-declare me public.portail_membres := portail_admin(p_code); v uuid; t text := left(trim(coalesce(p_titre, '')), 80);
+declare me public.portail_membres := portail_role(p_code, 'annuaire'); v uuid; t text := left(trim(coalesce(p_titre, '')), 80);
 begin
   if me.email is null then raise exception 'CODE_INCONNU'; end if;
   if t = '' then raise exception 'Donnez un nom à la liste'; end if;
   if jsonb_typeof(p_lignes) <> 'array' or jsonb_array_length(p_lignes) > 500 or length(p_lignes::text) > 200000 then raise exception 'Liste invalide'; end if;
   if p_id is null then
     insert into portail_ann_listes(titre, prive, lignes, maj_par) values (t, coalesce(p_prive, true), p_lignes, me.email) returning id into v;
-    perform portail_journal_ecrire('annuaire', 'Liste créée', t || ' · ' || jsonb_array_length(p_lignes) || ' pers.' || case when coalesce(p_prive, true) then ' · cachée à l''opposition' else '' end);
+    perform portail_journal_ecrire('annuaire', 'Liste créée', t || ' · ' || coalesce(p_lignes->0->>'mail', '') || case when coalesce(p_prive, true) then ' · cachée à l''opposition' else '' end);
   else
     update portail_ann_listes set titre = t, prive = coalesce(p_prive, true), lignes = p_lignes, maj_le = now(), maj_par = me.email where id = p_id returning id into v;
     if v is null then raise exception 'Liste introuvable'; end if;
-    perform portail_journal_ecrire('annuaire', 'Liste modifiée', t || ' · ' || jsonb_array_length(p_lignes) || ' pers.' || case when coalesce(p_prive, true) then ' · cachée à l''opposition' else '' end);
+    perform portail_journal_ecrire('annuaire', 'Liste modifiée', t || ' · ' || coalesce(p_lignes->0->>'mail', '') || case when coalesce(p_prive, true) then ' · cachée à l''opposition' else '' end);
   end if;
   return v;
 end $function$;
@@ -848,7 +848,7 @@ CREATE OR REPLACE FUNCTION public.portail_ann_liste_retirer(p_code text, p_id uu
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-declare me public.portail_membres := portail_admin(p_code); t text;
+declare me public.portail_membres := portail_role(p_code, 'annuaire'); t text;
 begin
   if me.email is null then return 'CODE_INCONNU'; end if;
   delete from portail_ann_listes where id = p_id returning titre into t;

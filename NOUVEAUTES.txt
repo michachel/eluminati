@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.19.5 — 13 décembre 2026
+- Rôle « Admin Annuaire » (demande Micha) : gère les listes de diffusion comme l'admin global (carte séparée dans la tuile Annuaire ; import Word et photos restent admin global). Migration eluminati_v3195_role_annuaire (portail_membre_roles + portail_ann_liste_maj/_retirer via portail_role(…,'annuaire') ; journal = nom · adresse). 6 listes de la majorité saisies (cachées à l'opposition).
+
 3.19.4 — 13 décembre 2026
 - Précision de Micha : les listes saisies dans l'appli sont des LISTES DE DIFFUSION = un nom + une adresse mail (plus de personnes). Une rubrique « Listes de diffusion » dans l'annuaire, 🔒 sur celles cachées à l'opposition. Stockage inchangé (titre = nom, lignes = [{mail}]). Remplace 3.19.3.
 

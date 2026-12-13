@@ -116,7 +116,7 @@ function annVue(a){
 }
 function renderAnn(){
   const pdf=annPdfUrl();$("annPdf").hidden=!pdf;if(pdf){$("annPdf").href=ncBloque()?"#/cloud":pdf;$("annPdf").target=ncBloque()?"":"_blank";$("annPdf").textContent=ncBloque()?"🔒 PDF : reliez d'abord votre Nextcloud":"Télécharger l'annuaire (PDF)"}
-  $("annAdmin").hidden=!isAdmin();
+  $("annAdmin").hidden=!isAdmin();$("alCard").hidden=!aRole("annuaire");
   const SECS=(ANN?annVue(ANN):[]).concat(annListesSecs());
   $("annMaj").textContent=ANN?"Mis à jour le "+new Date(ANN.le).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})+(ANN.source?" · "+ANN.source:""):"";
   const chips=$("annChips");chips.textContent="";const vide=!SECS.length;$("annEmpty").hidden=!vide;$("annQ").hidden=vide;chips.hidden=vide;

@@ -76,7 +76,7 @@ function renderMembers(){
       gs.onchange=async()=>{try{await rpc("portail_membre_groupe",{p_email:m.email,p_groupe:gs.value})}catch(e){toast("Refusé : "+errTxt(e));loadMembers();return}m.groupe=gs.value;toast("Enregistré")}}
     const l=mk("label",{class:"chk"},w);const cb=mk("input",{type:"checkbox"},l);cb.checked=!!m.admin;l.append(" Admin global");
     const rw=mk("div",{class:"mbRo"},w);const roles=new Set(m.roles||[]);
-    [["flyers","Admin Flyers"],["affichage","Admin Affichage"],["salle","Admin Salle des fêtes"],["permanences","Admin Permanences"]].forEach(([r,lib])=>{const lr=mk("label",{class:"chk"},rw);const c=mk("input",{type:"checkbox"},lr);c.checked=roles.has(r);c.disabled=!!m.admin;lr.append(" "+lib);
+    [["flyers","Admin Flyers"],["affichage","Admin Affichage"],["salle","Admin Salle des fêtes"],["permanences","Admin Permanences"],["annuaire","Admin Annuaire"]].forEach(([r,lib])=>{const lr=mk("label",{class:"chk"},rw);const c=mk("input",{type:"checkbox"},lr);c.checked=roles.has(r);c.disabled=!!m.admin;lr.append(" "+lib);
       c.onchange=async()=>{c.checked?roles.add(r):roles.delete(r);try{await rpc("portail_membre_roles",{p_email:m.email,p_roles:[...roles]})}catch(e){toast("Refusé : "+errTxt(e));loadMembers();return}m.roles=[...roles];toast("Enregistré")}});
     if(m.admin)mk("span",{class:"note",text:"(l'admin global a déjà tous les droits)"},rw);
     const gen=mk("button",{class:"btn mini",type:"button",text:m.a_code?"Nouveau code":"Générer un code"},w);
