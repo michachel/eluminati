@@ -2,8 +2,8 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
-  { v: "3.20", date: "16 décembre 2026", titre: "Deux blasons pour parler d'argent", points: [
-    "Signature : « Billets », des billets qui tombent autour du blason, et « Pièce d'or », une pièce qui brille puis qu'on lance dans un bocal plein de pièces."
+  { v: "3.20", date: "16 décembre 2026", titre: "Quatre blasons pour parler d'argent", points: [
+    "Signature : Jackpot (une pluie de pièces d'or), Tirelire (un cochon qui sautille à chaque pièce), Pièce d'or (le blason devient une pièce qui tourne) et Trésor (un coffre qui s'ouvre et lâche ses pièces)."
   ]},
   { v: "3.19", date: "13 décembre 2026", titre: "Un bandeau aux couleurs de la saison", points: [
     "Le haut de l'appli change de couleurs et de petit décor selon la période : Noël (guirlande et neige), hiver, printemps, été et automne.",

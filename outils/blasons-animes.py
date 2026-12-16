@@ -6,7 +6,7 @@ import math, random, sys, os
 from PIL import Image, ImageDraw, ImageChops
 
 SRC, DOSSIER = sys.argv[1], sys.argv[2]
-QUOI = sys.argv[3:] or ["flocons", "cigogne", "feu", "papillon", "reflet", "noel", "ete", "automne", "cargo", "rugby", "billets", "tresor"]
+QUOI = sys.argv[3:] or ["flocons", "cigogne", "feu", "papillon", "reflet", "noel", "ete", "automne", "cargo", "rugby", "jackpot", "tirelire", "piece", "coffre"]
 W, H, S = 210, 150, 4
 FOND = (255, 255, 255)
 BLEU, ROUGE, OR = (14, 105, 189), (198, 13, 13), (230, 180, 0)
@@ -607,5 +607,196 @@ def tresor():
     ajout(lambda d, im: bocal(d, 25), 500)
     ajout(lambda d, im: (bocal(d, 24), piece(d, PX, PY, 8, 1, True)), 300)
     sauver("tresor", frames, durees, 128, cles=[OR1, OR2, OR3, VERRE, VERRE_F])
+
+# ================================================================ argent, 2e série
+OR1, OR2, OR3, OR4 = (245, 200, 40), (190, 140, 15), (255, 236, 150), (255, 250, 225)
+def piece_or(d, x, y, r, tour=1.0, eclat=True, plat=1.0):
+    """Pièce d'or ; tour = cos de la rotation (1 = de face), plat < 1 = vue couchée."""
+    rx, ry = r * max(abs(tour), .14), r * plat
+    d.ellipse(((x - rx) * S, (y - ry) * S, (x + rx) * S, (y + ry) * S), fill=OR1, outline=OR2, width=max(1, S // 2))
+    if abs(tour) > .45 and plat > .7:
+        d.ellipse(((x - rx * .72) * S, (y - ry * .72) * S, (x + rx * .72) * S, (y + ry * .72) * S), outline=OR2, width=max(1, S // 3))
+        if r >= 4.5: _euro(d, x, y + .3, r * 1.15 * abs(tour) + r * .05, OR2)
+    if eclat and abs(tour) > .3:
+        d.ellipse(((x - rx * .55) * S, (y - ry * .65) * S, (x - rx * .2) * S, (y - ry * .3) * S), fill=OR3)
+
+def scintille(d, x, y, t, taille=4.0):
+    r = taille * math.sin(max(0, min(1, t)) * math.pi)
+    if r <= .3: return
+    w = r * .22
+    d.polygon([((x - r) * S, y * S), ((x - w) * S, (y - w) * S), (x * S, (y - r) * S), ((x + w) * S, (y - w) * S),
+               ((x + r) * S, y * S), ((x + w) * S, (y + w) * S), (x * S, (y + r) * S), ((x - w) * S, (y + w) * S)], fill=OR4, outline=OR3)
+
+def jackpot():
+    random.seed(21)
+    def tas(cx):
+        sl = []
+        for row, n in enumerate((6, 5, 4, 3, 2, 1)):
+            for j in range(n):
+                sl.append((cx - (n - 1) / 2 * 8.4 + j * 8.4 + random.uniform(-.8, .8), 143 - row * 4))
+        return sl
+    G, D = tas(27), tas(183)
+    base = G[:11] + D[:11]
+    chute = []
+    for k, (tx, ty) in enumerate([p for pair in zip(G[11:], D[11:]) for p in pair]):
+        chute.append((tx, ty, 3 + k * 1.9, random.uniform(-14, 14), random.uniform(0, 6)))
+    F = 46
+    def pose(d, pts):
+        for (x, y) in sorted(pts, key=lambda p: -p[1]): piece_or(d, x, y, 5, 1, False, .5)
+    def dessin(f):
+        def apres(d, im):
+            poses = list(base); vol = []
+            for (tx, ty, t0, dx, ph) in chute:
+                t = f - t0
+                if t < 0: continue
+                y = -8 + 0.55 * t * t * 1.0 + 4 * t
+                if y < ty:
+                    vol.append((tx + dx * max(0, 1 - y / ty), y, math.cos(t * .9 + ph)))
+                else:
+                    tb = (y - ty) / 6
+                    if tb < 1: vol.append((tx, ty - 4 * math.sin(tb * math.pi), .6))     # petit rebond
+                    else: poses.append((tx, ty))
+            pose(d, poses)
+            for (x, y, tr) in vol: piece_or(d, x, y, 6, tr)
+            if f > F - 12:
+                for k, (sx, sy) in enumerate(((20, 124), (36, 130), (176, 123), (192, 129), (28, 136), (186, 136))):
+                    scintille(d, sx, sy, ((f - (F - 12)) / 6 + k * .37) % 1, 3.5)
+        return apres
+    frames = [image(apres=dessin(f)) for f in range(F)]
+    sauver("jackpot", frames, [1500] + [60] * (F - 2) + [1200], 128, cles=[OR1, OR2, OR3, OR4])
+
+def tirelire():
+    ROSE, ROSE_F, ROSE_C = (246, 170, 190), (205, 110, 140), (252, 205, 215)
+    PX, PY = 181, 122
+    def cochon(d, saut=0.0, joie=False):
+        y = PY - saut
+        poly, ell, ligne = outil(d, PX, y, e=1.25)
+        for lx in (-10, -4, 5, 11):                                         # pattes
+            poly([(lx - 2.2, 8), (lx + 2.2, 8), (lx + 2.2, 16 + saut * .3), (lx - 2.2, 16 + saut * .3)], ROSE_F)
+        ell(0, 0, 18, 12.5, ROSE, ROSE_F)                                   # corps
+        d.arc(((PX + 20) * S, (y - 7.5) * S, (PX + 28) * S, (y + 1) * S), 200, 520, fill=ROSE_F, width=int(.9 * S))  # queue
+        ell(-17.5, 1, 4.2, 5, ROSE_C, ROSE_F)                               # groin
+        ell(-18.5, -.6, .9, 1.3, ROSE_F); ell(-16.6, 2.6, .9, 1.3, ROSE_F)
+        poly([(-11, -9.5), (-6, -11.5), (-10, -16.5)], ROSE, ROSE_F)         # oreille
+        if joie: d.arc(((PX - 15.6) * S, (y - 8) * S, (PX - 10.6) * S, (y - 3.8) * S), 200, 340, fill=(30, 30, 30), width=int(.8 * S))
+        else: ell(-10.5, -4.5, 1.3, 1.3, (30, 30, 30))
+        ell(-5, 3, 2.3, 1.4, ROSE_C)                                        # joue
+        poly([(-2, -12.6), (7, -12.6), (7, -11.2), (-2, -11.2)], (120, 60, 80))   # fente
+    frames, durees = [image(apres=lambda d, im: cochon(d))], [2200]
+    for n in range(4):                                                      # quatre pièces, une par une
+        x0 = PX + 3
+        for i in range(9):
+            y = -10 + (PY - 16 + 10) * (i / 8) ** 1.6
+            frames.append(image(apres=lambda d, im, y=y, i=i: (cochon(d), piece_or(d, x0, y, 6.5, math.cos(i * .8 + n))))); durees.append(45)
+        for k, sa in enumerate((3, 5, 2, 0)):                               # le cochon sautille
+            frames.append(image(apres=lambda d, im, sa=sa, k=k: (cochon(d, sa, True), scintille(d, PX - 2, PY - 22, (k + 1) / 5, 3.5)))); durees.append(70)
+    for k in range(6):
+        frames.append(image(apres=lambda d, im, k=k: (cochon(d, 0, True), scintille(d, PX - 14, PY - 18, (k + 1) / 7, 4), scintille(d, PX + 12, PY - 20, (k + 3) / 7 % 1, 3)))); durees.append(80)
+    frames.append(image(apres=lambda d, im: cochon(d))); durees.append(400)
+    sauver("tirelire", frames, durees, 128, cles=[ROSE, ROSE_F, ROSE_C, OR1, OR2, OR3])
+
+def piece():
+    from PIL import ImageFont
+    R = 66; CX, CY = W / 2, 78
+    face = Image.new("RGBA", (2 * R * S, 2 * R * S), (0, 0, 0, 0))
+    df = ImageDraw.Draw(face)
+    df.ellipse((0, 0, 2 * R * S - 1, 2 * R * S - 1), fill=OR2)
+    df.ellipse((3 * S, 3 * S, (2 * R - 3) * S, (2 * R - 3) * S), fill=OR1)
+    df.ellipse((7 * S, 7 * S, (2 * R - 7) * S, (2 * R - 7) * S), outline=OR2, width=S)
+    for k in range(48):                                                     # crénelage du bord
+        t = k * 2 * math.pi / 48
+        df.line(((R + (R - 5) * math.cos(t)) * S, (R + (R - 5) * math.sin(t)) * S, (R + (R - 2) * math.cos(t)) * S, (R + (R - 2) * math.sin(t)) * S), fill=OR2, width=max(1, S // 2))
+    dos = face.copy(); dd = ImageDraw.Draw(dos)
+    f = ImageFont.truetype(POLICE, int(70 * S))
+    dd.text((R * S, (R + 2) * S), "€", font=f, fill=OR2, anchor="mm")
+    f2 = ImageFont.truetype(POLICE, int(11 * S))
+    dd.text((R * S, (R + 42) * S), "CÉPET", font=f2, fill=OR2, anchor="mm")
+    bl = logo.resize((int(lw * .78) * S, int(lh * .78) * S), Image.LANCZOS)
+    face.paste(bl, (R * S - bl.width // 2, R * S - bl.height // 2), bl)
+    def frame_piece(ang, aura=0.0, brille=None):
+        im = toile(); d = ImageDraw.Draw(im)
+        c = math.cos(ang)
+        if aura:
+            for k, a in ((14, .15), (9, .3)):
+                rr = (R + k * aura)
+                d.ellipse(((CX - rr) * S, (CY - rr) * S, (CX + rr) * S, (CY + rr) * S), fill=melange(OR3, a * aura))
+        w = max(2, int(2 * R * S * abs(c)))
+        cote = (face if c >= 0 else dos).resize((w, 2 * R * S), Image.BICUBIC)
+        ep = int(5 * S * (1 - abs(c)) ** .5)                                # épaisseur de la tranche
+        if ep > 1:
+            d.rounded_rectangle((CX * S - w / 2 - ep / 2, (CY - R) * S, CX * S + w / 2 + ep / 2, (CY + R) * S), radius=w / 2 + ep, fill=OR2)
+        im.paste(cote, (int(CX * S - w / 2), int((CY - R) * S)), cote)
+        if brille is not None:                                              # reflet qui balaie la pièce
+            bande = Image.new("L", im.size, 0); db = ImageDraw.Draw(bande)
+            x = (CX - R - 20 + (2 * R + 40) * brille) * S
+            db.polygon([(x - 8 * S, (CY - R) * S), (x + 8 * S, (CY - R) * S), (x - 22 * S, (CY + R) * S), (x - 38 * S, (CY + R) * S)], fill=150)
+            m = Image.new("L", im.size, 0); mm = ImageDraw.Draw(m)
+            mm.ellipse(((CX - R) * S, (CY - R) * S, (CX + R) * S, (CY + R) * S), fill=255)
+            im.paste((255, 255, 255), (0, 0), ImageChops.multiply(m, bande))
+        return im.resize((W, H), Image.LANCZOS)
+    frames, durees = [image()], [2400]
+    for k in (1, 3, 5):                                                     # le blason se pose sur une pièce
+        frames.append(frame_piece(0, k / 5)); durees.append(70)
+    N = 15
+    for i in range(1, N + 1):                                               # deux tours, en ralentissant
+        u = i / N
+        frames.append(frame_piece(4 * math.pi * (1 - (1 - u) ** 2), 1)); durees.append(65)
+    for k in range(7):
+        frames.append(frame_piece(0, 1, k / 6)); durees.append(60)
+    frames.append(frame_piece(0, 1)); durees.append(500)
+    for k in (3, 1):
+        frames.append(frame_piece(0, k / 5)); durees.append(70)
+    frames.append(image()); durees.append(300)
+    sauver("piece", frames, durees, 48, cles=[OR1, OR2, OR3])
+
+def coffre():
+    BOIS, BOIS_F, INT = (150, 92, 45), (100, 58, 25), (70, 40, 20)
+    CX, BAS = 183, 144
+    random.seed(8)
+    def caisse(d, o):
+        """o = ouverture du couvercle, de 0 à 1."""
+        if o > 0:                                                           # lueur dorée
+            for k, a in ((30, .18), (22, .3), (14, .5)):
+                rr = k * o
+                d.ellipse(((CX - rr * 1.3) * S, (BAS - 26 - rr) * S, (CX + rr * 1.3) * S, (BAS - 26 + rr * .6) * S), fill=melange(OR3, a))
+        poly, ell, ligne = outil(d, CX, BAS)
+        if o > 0:
+            poly([(-20, -26), (20, -26), (19, -26 - 22 * o), (-19, -26 - 22 * o)], INT, BOIS_F)    # dessous du couvercle
+            poly([(-20, -26 - 22 * o), (20, -26 - 22 * o), (20, -26 - 22 * o - 3), (-20, -26 - 22 * o - 3)], OR2)
+            for k in range(9): piece_or(d, CX - 15 + k * 3.8, BAS - 26.5 - (2 if k % 2 else 0), 3.3, 1, False, .55)
+        poly([(-22, -26), (22, -26), (22, 0), (-22, 0)], BOIS, BOIS_F)      # caisse
+        for yy in (-17, -8): ligne((-22, yy), (22, yy), BOIS_F, .4)
+        for bx in (-16, 16): poly([(bx - 2, -26), (bx + 2, -26), (bx + 2, 0), (bx - 2, 0)], OR1, OR2)
+        if o < 1:                                                           # couvercle bombé qui se lève
+            h = 14 * (1 - o)
+            if h > .8:
+                d.chord(((CX - 22) * S, (BAS - 26 - 2 * h) * S, (CX + 22) * S, (BAS - 26 + .1) * S), 180, 360, fill=BOIS, outline=BOIS_F, width=S // 2)
+                for bx in (-16, 16): poly([(bx - 2, -26 - h * .95 * math.sqrt(max(0, 1 - (bx / 22) ** 2))), (bx + 2, -26 - h * .95 * math.sqrt(max(0, 1 - (bx / 22) ** 2))), (bx + 2, -26), (bx - 2, -26)], OR1, OR2)
+        poly([(-3.5, -27), (3.5, -27), (3.5, -19), (-3.5, -19)], OR1, OR2)  # serrure
+        ell(0, -23.5, 1, 1.2, INT)
+    sorties = [(random.uniform(8, 48), random.uniform(138, 144), random.uniform(-6, 6)) for _ in range(9)]
+    frames, durees = [image(apres=lambda d, im: caisse(d, 0))], [2200]
+    for k, o in enumerate((.1, .05, .15, .1)):                              # le couvercle tressaute
+        frames.append(image(apres=lambda d, im, o=o: caisse(d, o))); durees.append(80)
+    for k in range(1, 6):
+        frames.append(image(apres=lambda d, im, k=k: caisse(d, k / 5))); durees.append(60)
+    N = 30
+    for i in range(N):                                                      # les pièces jaillissent
+        def a(d, im, i=i):
+            caisse(d, 1)
+            for j, (tx, ty, dx) in enumerate(sorties):
+                t = (i - j * 2.2) / 14
+                if t <= 0: continue
+                if t >= 1: piece_or(d, tx, ty, 3.6, 1, False, .5); continue
+                x = CX + (tx - CX) * t
+                y = (BAS - 30) + (ty - BAS + 30) * t - 4 * 118 * t * (1 - t) * .9
+                piece_or(d, x, y, 4.6, math.cos(i * .9 + j))
+            scintille(d, CX - 10, BAS - 52, (i / 8) % 1, 3.5); scintille(d, CX + 12, BAS - 46, (i / 8 + .5) % 1, 3)
+        frames.append(image(apres=a)); durees.append(55)
+    def fin(d, im):
+        caisse(d, 1)
+        for (tx, ty, dx) in sorties: piece_or(d, tx, ty, 3.6, 1, False, .5)
+    frames.append(image(apres=fin)); durees.append(1200)
+    sauver("coffre", frames, durees, 128, cles=[BOIS, BOIS_F, INT, OR1, OR2, OR3])
 
 for q in QUOI: globals()[q]()
