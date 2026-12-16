@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.20.0 — 16 décembre 2026
+- Signature (demande relayée par Micha : « de l'argent qui tombe ») : blasons Billets (billets génériques verts et bleus marqués €, pas de vrais billets reproduits) et Pièce d'or (pièce € qui scintille, lancée par-dessus le blason dans un bocal ; idée générique, pas le personnage ni le sou fétiche de Disney). outils/blasons-animes.py.
+
 3.19.6 — 13 décembre 2026
 - Une seule rubrique « Liste de diffusion » (Micha) : les listes de l'appli sont fusionnées dans celle du Word (annFusion ; même adresse = version de l'appli, tri par nom) ; cette rubrique n'est jamais découpée par sa colonne Groupe.
 

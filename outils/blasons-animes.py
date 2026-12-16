@@ -6,7 +6,7 @@ import math, random, sys, os
 from PIL import Image, ImageDraw, ImageChops
 
 SRC, DOSSIER = sys.argv[1], sys.argv[2]
-QUOI = sys.argv[3:] or ["flocons", "cigogne", "feu", "papillon", "reflet", "noel", "ete", "automne", "cargo", "rugby"]
+QUOI = sys.argv[3:] or ["flocons", "cigogne", "feu", "papillon", "reflet", "noel", "ete", "automne", "cargo", "rugby", "billets", "tresor"]
 W, H, S = 210, 150, 4
 FOND = (255, 255, 255)
 BLEU, ROUGE, OR = (14, 105, 189), (198, 13, 13), (230, 180, 0)
@@ -520,5 +520,92 @@ def rugby():
         frames.append(image(apres=et)); durees.append(110 if k < 4 else 160)
     frames.append(image(apres=lambda d, im: (decor(d), joueur(d, 0), ballon(d, BX, 140, -0.5)))); durees.append(400)
     sauver("rugby", frames, durees, 128, cles=[POT_F, BALLON, HERBE, (110, 55, 25), ROUGE_T, NOIR_T, PEAU, (110, 62, 30), (205, 208, 214), (232, 234, 238)])
+
+# ---------------------------------------------------------------- argent : billets qui tombent
+def _euro(d, x, y, taille, coul):
+    from PIL import ImageFont
+    f = ImageFont.truetype(POLICE, max(8, int(taille * S)))
+    d.text((x * S, y * S), "€", font=f, fill=coul, anchor="mm")
+
+def billets():
+    random.seed(11)
+    VERT, VERT_F, VERT_C = (150, 200, 135), (70, 130, 70), (205, 232, 195)
+    BLEU_B, BLEU_BF = (150, 185, 225), (60, 100, 160)
+    def billet(d, x, y, rot, flip, c, cf):
+        lay = Image.new("RGBA", (30 * S, 20 * S), (0, 0, 0, 0))
+        dl = ImageDraw.Draw(lay)
+        dl.rounded_rectangle((3 * S, 4 * S, 27 * S, 16 * S), radius=S, fill=c, outline=cf, width=S // 2 + 1)
+        dl.rectangle((5 * S, 6 * S, 25 * S, 14 * S), outline=melange(cf, .5), width=max(1, S // 3))
+        dl.ellipse((11 * S, 6.5 * S, 19 * S, 13.5 * S), fill=melange(c, .55), outline=cf, width=max(1, S // 3))
+        _euro(dl, 15, 10.2, 7, cf)
+        lay = lay.resize((30 * S, max(2, int(20 * S * max(abs(flip), .12)))), Image.BICUBIC)
+        lay = lay.rotate(math.degrees(rot), resample=Image.BICUBIC, expand=True)
+        d._image.paste(lay, (round(x * S - lay.width / 2), round(y * S - lay.height / 2)), lay)
+    N, F = 9, 26
+    bl = []
+    for i in range(N):
+        c = (VERT, VERT_F) if i % 3 else (BLEU_B, BLEU_BF)
+        bl.append((random.uniform(5, 205), random.uniform(0, H), random.uniform(0, 6.28), random.choice([1, 1, 2]), c))
+    tas = [(random.uniform(8, 48) if i % 2 else random.uniform(162, 204), random.uniform(139, 145), random.uniform(-.4, .4),
+            (VERT, VERT_F) if i % 3 else (BLEU_B, BLEU_BF)) for i in range(6)]
+    def dessin(f):
+        def apres(d, im):
+            for (x, y, r, c) in tas: billet(d, x, y, r, .45, *c)
+            for (x0, y0, ph, v, c) in bl:
+                y = (y0 + f / F * (H + 20) * v) % (H + 20) - 10
+                x = x0 + 6 * math.sin(f / F * 2 * math.pi * v + ph)
+                billet(d, x, y, 0.5 * math.sin(f / F * 2 * math.pi * v + ph), math.cos(f / F * 4 * math.pi * v + ph), *c)
+        return apres
+    frames = [image(apres=dessin(f)) for f in range(F)]
+    sauver("billets", frames, [100] * F, 64, cles=[VERT, VERT_F, VERT_C, BLEU_B, BLEU_BF])
+
+# ---------------------------------------------------------------- argent : pièce porte-bonheur lancée dans le bocal
+def tresor():
+    OR1, OR2, OR3 = (245, 200, 40), (200, 150, 20), (255, 235, 150)
+    VERRE, VERRE_F = (225, 240, 250), (140, 175, 205)
+    JX, JY = 182, 144                       # bas du bocal
+    random.seed(5)
+    pieces = [(JX - 11 + (k % 5) * 5.5 + random.uniform(-1, 1), JY - 4 - (k // 5) * 3.6) for k in range(25)]
+    def piece(d, x, y, r, tour=1.0, eclat=False):
+        rx = r * max(abs(tour), .15)
+        d.ellipse(((x - rx) * S, (y - r) * S, (x + rx) * S, (y + r) * S), fill=OR1, outline=OR2, width=max(1, S // 2))
+        if abs(tour) > .5:
+            d.ellipse(((x - rx * .7) * S, (y - r * .7) * S, (x + rx * .7) * S, (y + r * .7) * S), outline=OR2, width=max(1, S // 3))
+            _euro(d, x, y + .3, r * 1.2, OR2)
+        if eclat:
+            d.ellipse(((x - rx * .55) * S, (y - r * .7) * S, (x - rx * .15) * S, (y - r * .3) * S), fill=OR3)
+    def scintille(d, x, y, t):
+        r = 4 * math.sin(t * math.pi)
+        if r <= .3: return
+        for (dx, dy) in ((1, 0), (0, 1)):
+            d.polygon([((x - r * dx - .6 * dy) * S, (y - r * dy - .6 * dx) * S), ((x + .6 * dy) * S, (y + .6 * dx) * S),
+                       ((x + r * dx - .6 * dy) * S, (y + r * dy - .6 * dx) * S), ((x - .6 * dy) * S, (y - .6 * dx) * S)], fill=OR3)
+            d.line(((x - r * dx) * S, (y - r * dy) * S, (x + r * dx) * S, (y + r * dy) * S), fill=(255, 250, 220), width=max(1, S // 2))
+    def bocal(d, n_pieces, reflet=0.0):
+        poly, ell, ligne = outil(d, JX, JY)
+        poly([(-16, -40), (16, -40), (16, 0), (-16, 0)], VERRE)
+        for k, (x, y) in enumerate(pieces[:n_pieces]):
+            d.ellipse(((x - 3.4) * S, (y - 1.9) * S, (x + 3.4) * S, (y + 1.9) * S), fill=OR1 if k % 3 else OR3, outline=OR2, width=max(1, S // 3))
+        d.rounded_rectangle(((JX - 16) * S, (JY - 40) * S, (JX + 16) * S, JY * S), radius=4 * S, outline=VERRE_F, width=int(.8 * S))
+        d.rounded_rectangle(((JX - 13) * S, (JY - 45) * S, (JX + 13) * S, (JY - 40) * S), radius=S, fill=VERRE, outline=VERRE_F, width=int(.7 * S))
+        d.line(((JX - 11) * S, (JY - 35) * S, (JX - 11) * S, (JY - 8) * S), fill=(255, 255, 255), width=int(1.2 * S))
+        if reflet: scintille(d, JX + 8, JY - 30, reflet)
+    PX, PY = 26, 134                        # la pièce, posée à gauche
+    frames, durees = [], []
+    def ajout(fn, ms): frames.append(image(apres=fn)); durees.append(ms)
+    ajout(lambda d, im: (bocal(d, 24), piece(d, PX, PY, 8, 1, True)), 1800)
+    for k in range(6):                                           # la pièce brille
+        ajout(lambda d, im, k=k: (bocal(d, 24), piece(d, PX, PY, 8, 1, True), scintille(d, PX + 5, PY - 6, (k + 1) / 7)), 90)
+    N = 26
+    for i in range(1, N + 1):                                    # lancée en tournant, par-dessus le blason
+        t = i / N
+        x = PX + (JX - PX) * t
+        y = PY - 4 * 112 * t * (1 - t) + (JY - 46 - PY) * t * t
+        ajout(lambda d, im, x=x, y=y, i=i: (bocal(d, 24), piece(d, x, y, 7, math.cos(i * .9), True)), 55)
+    for k in range(7):                                           # elle tombe dans le bocal, qui scintille
+        ajout(lambda d, im, k=k: (bocal(d, 25, (k + 1) / 8)), 80)
+    ajout(lambda d, im: bocal(d, 25), 500)
+    ajout(lambda d, im: (bocal(d, 24), piece(d, PX, PY, 8, 1, True)), 300)
+    sauver("tresor", frames, durees, 128, cles=[OR1, OR2, OR3, VERRE, VERRE_F])
 
 for q in QUOI: globals()[q]()
