@@ -51,3 +51,25 @@ async function copyRich(html){const box=$("sgPrev");
 $("sgCopy").onclick=async()=>toast(await copyRich(sigHtml())?"Signature copiée":"Copie impossible : sélectionnez-la à la main");
 $("sgCopyHtml").onclick=async()=>{try{await navigator.clipboard.writeText(sigHtml());toast("Code HTML copié")}catch(e){toast("Copie impossible")}};
 
+
+/* 3.21.1 (Micha) : la signature en une seule image PNG (2x, sans animation), même mise en page que le HTML */
+const sigImg=src=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=src});
+async function sigPng(){
+  const K=2,c=sigCoul(),F="Arial, Helvetica, sans-serif";
+  const lignes=[[$("sgName").value||"Prénom Nom","bold 15px",sigFonce(c,.85),0],[$("sgRole").value,"13px","#222",0],["Mairie de Cépet","13px","#555",0],
+    [$("sgTel").value?"Tél. "+$("sgTel").value:"","13px","#222",4],[$("sgMail").value,"13px",c,0],[sigSite()?"www.cepet.fr":"","13px",c,0]].filter(l=>l[0]);
+  const logo=await sigImg(LOGO_URL()),band=sigBand()?await sigImg("bandeau-"+sigBand()+".png"):null;
+  const lw=sigAnim()?105:48,lh=sigAnim()?75:Math.round(48*logo.naturalHeight/logo.naturalWidth);
+  const m=document.createElement("canvas").getContext("2d");let tw=0,th=0;
+  lignes.forEach(([t,f,,mt])=>{m.font=f+" "+F;tw=Math.max(tw,m.measureText(t).width);th+=mt+parseInt(f.match(/\d+/))*1.4});
+  const P=10,xT=P+lw+14+3+14,xB=xT+Math.ceil(tw)+18,W=Math.ceil(band?xB+220+P:xT+tw+P),H=Math.ceil(Math.max(th,lh,band?85:0)+2*P);
+  const cv=document.createElement("canvas");cv.width=W*K;cv.height=H*K;const g=cv.getContext("2d");g.scale(K,K);
+  g.fillStyle="#fff";g.fillRect(0,0,W,H);g.drawImage(logo,P,P,lw,lh);
+  g.fillStyle=c;g.fillRect(P+lw+14,P,3,Math.max(th,lh));
+  let y=P;g.textBaseline="middle";lignes.forEach(([t,f,col,mt])=>{const s=parseInt(f.match(/\d+/))*1.4;y+=mt;g.font=f+" "+F;g.fillStyle=col;g.fillText(t,xT,y+s/2);y+=s});
+  if(band){const by=(H-85)/2;g.save();g.beginPath();g.roundRect?g.roundRect(xB,by,220,85,6):g.rect(xB,by,220,85);g.clip();g.drawImage(band,xB,by,220,85);g.restore()}
+  return new Promise(ok=>cv.toBlob(ok,"image/png"));
+}
+$("sgPng").onclick=async()=>{try{const b=await sigPng();const n="signature-"+normS($("sgName").value||"cepet").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+".png";
+  const a=mk("a",{href:URL.createObjectURL(b),download:n},document.body);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast("Image téléchargée")}
+  catch(e){toast("Image impossible : "+(e&&e.message||"erreur"))}};
