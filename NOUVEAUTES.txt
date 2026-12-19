@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.21.3 — 19 décembre 2026
+- Signature : le trait vertical est une cellule colorée de 3 px au lieu d'un border-right (Outlook Android affichait une grande barre bleue à droite de la signature collée, capture de Micha). Au passage : Outlook Android AFFICHE bien les images collées (blason, bandeau).
+
 3.21.2 — 19 décembre 2026
 - Blason Noël refait (Micha : « les lumières autour ça va pas ») : guirlande retirée, bonhomme de neige gardé, le père Noël passe dans le ciel avec son traîneau, deux rennes et une traînée d'étoiles, devant le haut du blason, « Ho ho ho ! » léger qui s'écrit mot à mot (gauche -> droite, 40 images).
 

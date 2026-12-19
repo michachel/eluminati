@@ -18,8 +18,10 @@ const sigSite=()=>LS.get(".sigSite")!==false;
 function sigHtmlDe(p){
   const n=esc(p.name||"Prénom Nom"),r=esc(p.role||""),t=esc(p.tel||""),m=esc(p.mail||""),c=sigCoul();
   return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#222;line-height:1.4">'+
-   '<tr><td style="padding-right:14px;border-right:3px solid '+c+';vertical-align:top"><img src="'+esc(LOGO_URL())+'" width="'+(sigAnim()?105:48)+'"'+(sigAnim()?' height="75"':'')+' alt="Blason de Cépet" style="display:block;border:0"></td>'+
-   '<td style="padding-left:14px;vertical-align:top"><div style="font-size:15px;font-weight:bold;color:'+sigFonce(c,.85)+'">'+n+'</div>'+
+   '<tr><td valign="top" style="padding-right:14px;vertical-align:top"><img src="'+esc(LOGO_URL())+'" width="'+(sigAnim()?105:48)+'"'+(sigAnim()?' height="75"':'')+' alt="Blason de Cépet" style="display:block;border:0"></td>'+
+   /* 3.21.3 : trait vertical = cellule colorée (plus de border-right, mal recopiée par Outlook sur Android : grande barre à droite) */
+   '<td width="3" bgcolor="'+c+'" style="width:3px;min-width:3px;background-color:'+c+';font-size:1px;line-height:1px">&nbsp;</td>'+
+   '<td valign="top" style="padding-left:14px;vertical-align:top"><div style="font-size:15px;font-weight:bold;color:'+sigFonce(c,.85)+'">'+n+'</div>'+
    (r?'<div>'+r+'</div>':'')+'<div style="color:#555">Mairie de Cépet</div>'+
    (t?'<div style="margin-top:4px">Tél. '+t+'</div>':'')+(m?'<div><a href="mailto:'+m+'" style="color:'+c+';text-decoration:none">'+m+'</a></div>':'')+
    (sigSite()?'<div><a href="https://www.cepet.fr" style="color:'+c+';text-decoration:none">www.cepet.fr</a></div>':'')+
