@@ -59,7 +59,7 @@ def sauver(nom, frames, durees, couleurs=128, cles=()):
     pal.putpalette(pv)
     q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
     out = os.path.join(DOSSIER, "logo-" + nom + ".gif")
-    q[0].save(out, save_all=True, append_images=q[1:], duration=durees, loop=2, optimize=True, disposal=1)
+    q[0].save(out, save_all=True, append_images=q[1:], duration=durees, loop=0, optimize=True, disposal=1)
     print(out, len(frames), "images", os.path.getsize(out) // 1024, "Ko")
 
 # ---------------------------------------------------------------- flocons

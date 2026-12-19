@@ -108,7 +108,7 @@ function gifLzw(px){ // codes LZW du GIF, taille minimale 8 bits
 function gifEcrire(W,H,frames,pal){
   const b=[],u16=v=>b.push(v&255,(v>>8)&255),txt=t=>{for(const ch of t)b.push(ch.charCodeAt(0))};
   txt("GIF89a");u16(W);u16(H);b.push(0xF7,0,0);pal.forEach(p=>b.push(p[0],p[1],p[2]));
-  b.push(0x21,0xFF,11);txt("NETSCAPE2.0");b.push(3,1);u16(2);b.push(0);           // 3 passages puis arrêt
+  b.push(0x21,0xFF,11);txt("NETSCAPE2.0");b.push(3,1);u16(0);b.push(0);           // en boucle (3.21.4, demande Micha)
   const parts=[new Uint8Array(b)];
   frames.forEach(f=>{const h=[0x21,0xF9,4,f.tr?5:4,f.cs&255,(f.cs>>8)&255,255,0,0x2C,0,0,0,0,W&255,W>>8,H&255,H>>8,0];parts.push(new Uint8Array(h),new Uint8Array(gifLzw(f.px)))});
   parts.push(new Uint8Array([0x3B]));return new Blob(parts,{type:"image/gif"});

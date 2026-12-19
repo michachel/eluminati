@@ -76,5 +76,5 @@ for i in range(0, len(pv), 3):
     if min(pv[i:i + 3]) >= 244: pv[i:i + 3] = [255, 255, 255]
 pal.putpalette(pv)
 q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
-q[0].save(OUT, save_all=True, append_images=q[1:], duration=durees, loop=2, optimize=True, disposal=1)
+q[0].save(OUT, save_all=True, append_images=q[1:], duration=durees, loop=0, optimize=True, disposal=1)
 print(OUT, len(frames), "images")

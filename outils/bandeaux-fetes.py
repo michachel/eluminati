@@ -91,7 +91,7 @@ def sauver(nom, frames, duree=90):
     q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in small]
     out = os.path.join(DOSSIER, nom + ".gif")
     q[0].save(out, save_all=True, append_images=q[1:], duration=[1400] + [duree] * (len(q) - 1),
-              loop=2, optimize=True, disposal=1)
+              loop=0, optimize=True, disposal=1)
     small[0].save(os.path.join(DOSSIER, nom + ".png"))
     print(out, len(q), "images", os.path.getsize(out) // 1024, "Ko")
 

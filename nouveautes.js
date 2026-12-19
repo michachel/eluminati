@@ -5,6 +5,7 @@ window.NOUVEAUTES = [
   { v: "3.21", date: "19 décembre 2026", titre: "Signatures de fêtes", points: [
     "Signature : choisissez un bandeau « Joyeuses fêtes » ou « Meilleurs vœux 2027 », un petit dessin animé à droite de votre signature.",
     "Le site www.cepet.fr peut être ajouté à la signature.",
+    "Les blasons et bandeaux animés tournent maintenant en boucle, sans s'arrêter.",
     "Blason Noël refait : le père Noël passe en traîneau au-dessus du blason, le bonhomme de neige reste.",
     "Nouveaux boutons « Télécharger en image » et « Télécharger en GIF animé » : la signature en un seul fichier, à glisser où vous voulez."
   ]},
