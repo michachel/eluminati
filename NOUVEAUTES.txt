@@ -2,7 +2,7 @@
 
 3.21.0 — 19 décembre 2026
 - Signature (demande Micha, d'après une demande d'agent) : bandeau de fêtes à droite (bandeau-fetes.gif « Joyeuses fêtes », bandeau-voeux.gif « Meilleurs vœux 2027 », 220x85, 1re image complète pour Outlook, générés par outils/bandeaux-fetes.py, police AlexBrush OFL) ; ligne www.cepet.fr (case, cochée par défaut).
-- Signatures de toute la mairie (admin) : reprises AUTOMATIQUEMENT de l'annuaire, toutes les rubriques cochées par défaut sauf opposition, bâtiments et comptes partagés ; une personne par nom + boîte mail (Patricia ELLIOT urbanisme ET associations) ; adresses hors @cepet.fr décochées par défaut (école, police intercommunale) ; ajout à la main par collage Excel ; zip (page « Toutes les signatures » + un .htm par personne pour Outlook).
+- Bandeau choisi AU-DESSUS du blason (Micha : la page doit rester simple). La génération pour tous les agents est sortie du portail : elle sera faite dans la page HTML des agents de Micha (brouillon dans /mnt/project-files/signature-mail/fetes/brouillon-generation-en-lot/).
 
 3.20.0 — 16 décembre 2026
 - Signature (demande relayée par Micha : « de l'argent qui tombe ») : blason Tirelire (cochon rose, 4 pièces dans la fente, il sautille). DÉCISION Micha : seul Tirelire gardé ; Billets, bocal, Jackpot, Pièce d'or et Trésor écartés (fonctions encore dans outils/blasons-animes.py).

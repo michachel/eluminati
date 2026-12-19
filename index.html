@@ -337,11 +337,11 @@
         <label class="f">Adresse mail<input type="email" id="sgMail" autocomplete="email"></label>
       </div>
       <div class="card"><h3>Couleur</h3><div class="sgCols" id="sgCols"></div><p class="note">Bleu Cépet par défaut. Le rond arc-en-ciel permet de choisir n'importe quelle couleur.</p></div>
-      <div class="card"><h3>Blason</h3><div class="sgAnims" id="sgAnim" role="group" aria-label="Blason"></div>
-        <p class="note">Touchez un blason : il s'anime dans l'aperçu en dessous. L'animation passe trois fois puis s'arrête. Outlook sur ordinateur ne montre que le blason, sans animation : rien n'est perdu.</p></div>
       <div class="card"><h3>Bandeau de fêtes</h3><div class="sgAnims sgBands" id="sgBand" role="group" aria-label="Bandeau de fêtes"></div>
         <p class="note">Un petit dessin animé à droite de la signature (la neige tombe). Pensez à remettre « Aucun » après les fêtes.</p>
         <label class="chk"><input type="checkbox" id="sgSite"> Ajouter le site www.cepet.fr</label></div>
+      <div class="card"><h3>Blason</h3><div class="sgAnims" id="sgAnim" role="group" aria-label="Blason"></div>
+        <p class="note">Touchez un blason : il s'anime dans l'aperçu en dessous. L'animation passe trois fois puis s'arrête. Outlook sur ordinateur ne montre que le blason, sans animation : rien n'est perdu.</p></div>
       <div class="sigprev" id="sgPrev"></div>
       <div class="row">
         <button class="btn primary" id="sgCopy" type="button">Copier la signature</button>
@@ -352,16 +352,6 @@
         <li><b>Thunderbird</b> : Paramètres des comptes, cochez « Utiliser HTML », collez le code HTML.</li>
         <li><b>iPhone</b> : Réglages, Mail, Signature, puis collez (le blason n'y apparaît pas toujours).</li></ol>
         <p class="note">« Copier la signature » copie le texte mis en forme avec le blason (l'image est chargée depuis Élu'minati), pas une simple image : on peut donc cliquer sur l'adresse mail. Si la messagerie n'accepte que du texte, elle garde seulement le texte.</p></div>
-      <div class="card" id="sgLotCard" hidden><h3>Signatures de toute la mairie</h3>
-        <p class="note">Réservé aux administrateurs. Les signatures sont faites toutes seules à partir de l'annuaire, avec la couleur, le blason et le bandeau choisis plus haut. Décochez une rubrique pour la retirer.</p>
-        <div class="sgLotRub" id="sgLotRub"></div>
-        <p class="note" id="sgLotVide" hidden>L'annuaire n'est pas encore importé : ouvrez la tuile Annuaire, ou ajoutez des personnes ci-dessous.</p>
-        <details><summary>Ajouter d'autres personnes</summary>
-        <label class="f">Collez depuis Excel, une personne par ligne : nom, fonction ou service, téléphone, mail<textarea id="sgLotTxt" rows="4" placeholder="Patricia ELLIOT&#9;Service Urbanisme&#9;05 61 37 22 36&#9;urbanisme@cepet.fr"></textarea></label></details>
-        <p class="note" id="sgLotNb"></p>
-        <div class="row"><button class="btn primary" id="sgLotZip" type="button">Tout télécharger (.zip)</button></div>
-        <div id="sgLotList" class="sgLot"></div>
-        <p class="note">Le zip contient une page « Toutes les signatures » à ouvrir ou à envoyer, et un fichier .htm par personne. Pour Outlook sur ordinateur, ce fichier se dépose dans le dossier des signatures (touches Windows + R, tapez %APPDATA%\Microsoft\Signatures).</p></div>
     </section>
 
     <!-- ÉVÉNEMENT INTRAMUROS -->
