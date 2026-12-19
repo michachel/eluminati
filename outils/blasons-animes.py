@@ -3,7 +3,7 @@ Usage : python3 blasons.py logo.png dossier_sortie [nom ...]
 Images en 2x (210 x 150), à afficher en 105 x 75. 1re image = blason propre (Outlook classique
 n'affiche que la première image), trois passages puis arrêt."""
 import math, random, sys, os
-from PIL import Image, ImageDraw, ImageChops
+from PIL import Image, ImageDraw, ImageChops, ImageFont
 
 SRC, DOSSIER = sys.argv[1], sys.argv[2]
 QUOI = sys.argv[3:] or ["flocons", "cigogne", "feu", "papillon", "reflet", "noel", "ete", "automne", "cargo", "rugby", "jackpot", "tirelire", "piece", "coffre"]
@@ -305,6 +305,13 @@ def noel():
             for (u, v) in ((15, -6), (33, -7)):                                       # rênes
                 x1, y1 = P(13, -9); x2, y2 = P(u + 10, v - 1)
                 d.line((x1 * S, y1 * S, x2 * S, y2 * S), fill=(110, 70, 35), width=int(.6 * S))
+            n = int((t - .12) / .14) + 1                                              # « Ho ho ho ! » s'écrit mot à mot, très léger
+            if 0 < n and t < .9:
+                mots = ["Ho", "ho", "ho !"][:min(3, n)]
+                fh = ImageFont.truetype(os.path.join(os.path.dirname(os.path.abspath(__file__)), "BarlowCondensed-Bold.ttf"), int(13 * S))
+                tx, ty = P(-16, -17)
+                a = .55 if t < .82 else .55 * (.9 - t) / .08
+                d.text((tx * S, ty * S), " ".join(mots), font=fh, fill=melange(ROUGE_N, a), anchor="ls")
             traineau(d, x, y, rot, Z)
             rx, ry = P(26, -4); renne(d, rx, ry, rot, .95 * Z, f, False)
             rx, ry = P(44, -6); renne(d, rx, ry, rot, .95 * Z, f + 1, True)
