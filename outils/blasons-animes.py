@@ -236,9 +236,8 @@ def contour(ecart=4.0, pas=10.0):
 
 # ---------------------------------------------------------------- Noël
 def noel():
-    FIL = (30, 90, 40)
-    COUL = [(230, 30, 30), (250, 190, 0), (40, 160, 60), (30, 110, 230)]
-    fil, ampoules = contour()
+    """19/12/2026 (Micha) : plus de guirlande autour du blason ; on garde le bonhomme de neige
+    et le père Noël passe dans le ciel avec son traîneau et deux rennes, au-dessus du blason."""
     def bonhomme(d):
         poly, ell, ligne = outil(d, 182, 0)
         NEIGE, BORD = (255, 255, 255), (165, 190, 215)
@@ -254,23 +253,66 @@ def noel():
         for by in (107, 112, 124, 131): ell(0, by, 1, 1, (25, 25, 25))
         ligne((-9, 108), (-19, 101), (110, 75, 40), .8); ligne((-16, 103), (-19, 106), (110, 75, 40), .6)
         ligne((9, 108), (19, 100), (110, 75, 40), .8); ligne((16, 102), (20, 104), (110, 75, 40), .6)
+    ROUGE_N, BLANC_N, PEAU, BRUN, OR_N = (205, 25, 30), (255, 255, 255), (240, 195, 160), (135, 85, 45), (225, 180, 20)
+    def renne(d, x, y, rot, e, f, nez):
+        poly, ell, ligne = outil(d, x, y, rot=rot, e=e)
+        g = 1 if f % 2 else -1                                                        # pattes au galop
+        ligne((-5, 2), (-8 - 2 * g, 7), BRUN, .9); ligne((-3, 2), (-5 + 2 * g, 7), BRUN, .9)
+        ligne((4, 2), (7 + 2 * g, 6.5), BRUN, .9); ligne((5.5, 1.5), (9 - 2 * g, 6), BRUN, .9)
+        ell(0, 0, 8, 3.8, BRUN)
+        poly([(5, -1), (9, -7), (11.5, -6), (8, 1)], BRUN)                            # cou
+        ell(11.5, -7.5, 3.4, 2.4, BRUN)
+        ell(14.6, -7, 1.3 if nez else 1, 1.3 if nez else 1, (235, 20, 20) if nez else (60, 35, 20))
+        ligne((10.5, -9.5), (9, -14), (110, 70, 35), .7); ligne((9.6, -12), (7.5, -13), (110, 70, 35), .6)
+        ligne((12, -9.5), (12.5, -14), (110, 70, 35), .7); ligne((12.3, -12), (14.3, -13.2), (110, 70, 35), .6)
+        ligne((-8, -1), (-10.5, -2.5), BRUN, .8)                                       # queue
+    def traineau(d, x, y, rot, e):
+        poly, ell, ligne = outil(d, x, y, rot=rot, e=e)
+        ell(-6, -7, 6, 6, (40, 120, 60))                                              # hotte de cadeaux
+        poly([(-8, -12), (-4, -12), (-6, -15)], OR_N)
+        ell(2, -7, 4.6, 5, ROUGE_N)                                                   # père Noël
+        ell(2, -2.5, 4.8, 1.2, BLANC_N)
+        ell(4, -13, 2.7, 2.7, PEAU)
+        poly([(1.3, -12.5), (6.8, -12.5), (5.5, -8.5), (3, -8)], BLANC_N)             # barbe
+        poly([(1.2, -14.5), (6.8, -14.5), (2, -19.5)], ROUGE_N)                       # bonnet
+        poly([(1, -15.2), (7, -15.2), (7, -14), (1, -14)], BLANC_N)
+        ell(1.6, -19.8, 1.1, 1.1, BLANC_N)
+        poly([(-11, -6), (10, -6), (13, -10), (15, -9), (12, -1), (-9, -1), (-12, -4)], ROUGE_N)   # caisse
+        ligne((-10, -3.5), (11, -3.5), OR_N, .7)
+        ligne((-11, 2.5), (13, 2.5), OR_N, 1.1); ligne((13, 2.5), (16, 0), OR_N, 1.1)  # patin
+        ligne((-6, -1), (-6, 2.5), OR_N, .8); ligne((7, -1), (7, 2.5), OR_N, .8)
+    F, Z = 40, 1.35
+    def pos(t):                                                                       # t de 0 à 1 : traversée gauche -> droite
+        x = -80 + 360 * t
+        y = 72 - 34 * math.sin(math.pi * min(1, max(0, t)))
+        dy = -34 * math.pi * math.cos(math.pi * t) / 360
+        return x, y, math.atan(dy)
     def dessin(f):
         def apres(d, im):
             bonhomme(d)
-            d.line([(x * S, y * S) for x, y in fil], fill=FIL, width=int(1.1 * S), joint="curve")
-            for i, (x, y) in enumerate(ampoules):
-                c = COUL[i % 4]
-                allume = f == 0 or ((i + f) % 3 != 0 if f % 8 < 4 else (i % 2 == f % 2))
-                if allume:
-                    d.ellipse(((x - 5) * S, (y - 5) * S, (x + 5) * S, (y + 5) * S), fill=melange(c, .25))
-                    d.ellipse(((x - 2.8) * S, (y - 2.8) * S, (x + 2.8) * S, (y + 2.8) * S), fill=c)
-                    d.ellipse(((x - 1.8) * S, (y - 1.9) * S, (x - .4) * S, (y - .6) * S), fill=melange(c, .35))
-                else:
-                    d.ellipse(((x - 2.4) * S, (y - 2.4) * S, (x + 2.4) * S, (y + 2.4) * S), fill=tuple(v // 2 + 40 for v in c))
+            if f == 0: return                                                         # 1re image : blason + bonhomme
+            t = (f - 1) / (F - 2)
+            for k in range(1, 9):                                                     # traînée d'étoiles dorées
+                xs, ys, _ = pos(t - k * .022)
+                r = (2.2 - k * .2) * Z
+                if r > .3:
+                    a = 1 - k / 10
+                    c = melange(OR_N, a)
+                    d.ellipse(((xs - 13 * Z - r) * S, (ys + 2 * Z - r) * S, (xs - 13 * Z + r) * S, (ys + 2 * Z + r) * S), fill=c)
+            x, y, rot = pos(t)
+            ca, sa = math.cos(rot), math.sin(rot)
+            P = lambda u, v: (x + Z * (u * ca - v * sa), y + Z * (u * sa + v * ca))
+            for (u, v) in ((15, -6), (33, -7)):                                       # rênes
+                x1, y1 = P(13, -9); x2, y2 = P(u + 10, v - 1)
+                d.line((x1 * S, y1 * S, x2 * S, y2 * S), fill=(110, 70, 35), width=int(.6 * S))
+            traineau(d, x, y, rot, Z)
+            rx, ry = P(26, -4); renne(d, rx, ry, rot, .95 * Z, f, False)
+            rx, ry = P(44, -6); renne(d, rx, ry, rot, .95 * Z, f + 1, True)
         return apres
-    F = 16
     frames = [image(apres=dessin(f)) for f in range(F)]
-    sauver("noel", frames, [1200] + [260] * (F - 1), 128, cles=COUL + [FIL, (200, 30, 30), (240, 120, 20), (165, 190, 215)])
+    sauver("noel", frames, [1200] + [70] * (F - 1), 128, cles=[ROUGE_N, BRUN, OR_N, PEAU, (40, 120, 60), (235, 20, 20), (165, 190, 215), (240, 120, 20)])
+    vign = frames[F // 2].resize((168, 120), Image.LANCZOS)
+    vign.save(os.path.join(DOSSIER, "mini-noel.png"))
 
 # ---------------------------------------------------------------- été
 def ete():
