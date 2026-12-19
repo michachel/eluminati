@@ -1,7 +1,7 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
 3.21.1 — 19 décembre 2026
-- Signature (Micha) : bouton « Télécharger en image » (PNG 2x, dessiné en canvas, même mise en page que le HTML, bandeau en PNG fixe) EN PLUS des deux copies. Note « Outlook sur téléphone » : l'appli Android/iOS refuse les images dans la signature (sauf OneDrive M365).
+- Signature (Micha) : bouton « Télécharger en GIF animé » (ImageDecoder pour lire blason + bandeau, GIF écrit à la main : palette commune 255 couleurs, pixels inchangés transparents, 3 passages ; ~100-120 Ko ; Chrome/Edge/Android). Bouton « Télécharger en image » (PNG 2x, dessiné en canvas, même mise en page que le HTML, bandeau en PNG fixe) EN PLUS des deux copies. Note « Outlook sur téléphone » : l'appli Android/iOS refuse les images dans la signature (sauf OneDrive M365).
 
 3.21.0 — 19 décembre 2026
 - Signature (demande Micha, d'après une demande d'agent) : bandeau de fêtes à droite (bandeau-fetes.gif « Joyeuses fêtes », bandeau-voeux.gif « Meilleurs vœux 2027 », 220x85, 1re image complète pour Outlook, générés par outils/bandeaux-fetes.py, police AlexBrush OFL) ; ligne www.cepet.fr (case, cochée par défaut).

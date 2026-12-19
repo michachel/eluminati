@@ -5,7 +5,7 @@ window.NOUVEAUTES = [
   { v: "3.21", date: "19 décembre 2026", titre: "Signatures de fêtes", points: [
     "Signature : choisissez un bandeau « Joyeuses fêtes » ou « Meilleurs vœux 2027 », un petit dessin animé à droite de votre signature.",
     "Le site www.cepet.fr peut être ajouté à la signature.",
-    "Nouveau bouton « Télécharger en image » : la signature en une seule image, à glisser où vous voulez."
+    "Nouveaux boutons « Télécharger en image » et « Télécharger en GIF animé » : la signature en un seul fichier, à glisser où vous voulez."
   ]},
   { v: "3.20", date: "16 décembre 2026", titre: "Un blason Tirelire", points: [
     "Signature : nouveau blason Tirelire, un cochon rose avale des pièces d'or et sautille de joie à chacune."
