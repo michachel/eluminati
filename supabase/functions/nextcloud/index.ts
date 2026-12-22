@@ -9,6 +9,13 @@
 const env = (k: string, d = "") => (globalThis as any).Deno?.env.get(k) ?? d;
 const NC = () => env("NC_URL", "https://espace-frontonnais.atd31.fr").replace(/\/+$/, "");
 const UA = "Eluminati (Cepet)"; // sans accents : Nextcloud renvoie une erreur 500 sinon
+// Depuis la mise à jour de décembre 2026 (Nextcloud 35), le serveur de l'ATD n'envoie plus son certificat intermédiaire :
+// les navigateurs le retrouvent seuls, pas ce relais (« invalid peer certificate: UnknownIssuer »). On le fournit ici
+// (GlobalSign GCC R46 OV TLS CA 2025, signé par GlobalSign Root R46, valable jusqu'au 23/06/2029), EN PLUS des autorités habituelles.
+const GS_R46_OV_2025 = "-----BEGIN CERTIFICATE-----\nMIIFfDCCA2SgAwIBAgIRAIRDWJCDb2c5QYLLnJpdyZ8wDQYJKoZIhvcNAQELBQAw\nRjELMAkGA1UEBhMCQkUxGTAXBgNVBAoTEEdsb2JhbFNpZ24gbnYtc2ExHDAaBgNV\nBAMTE0dsb2JhbFNpZ24gUm9vdCBSNDYwHhcNMjUwOTE3MDI1NTU2WhcNMjkwNjIz\nMDAwMDAwWjBUMQswCQYDVQQGEwJCRTEZMBcGA1UEChMQR2xvYmFsU2lnbiBudi1z\nYTEqMCgGA1UEAxMhR2xvYmFsU2lnbiBHQ0MgUjQ2IE9WIFRMUyBDQSAyMDI1MIIB\nIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1JyrGiv+210Lw4LTp9qxx9WC\no6w8HnxcTKr5XwR6WwtKidGXriLqGXtBINGTi4HUZ1Vl3FUIvscLwNcq2DRLwjWs\ncYFNClVnuSw4CtwAcfa7Iltz+0FmFeh/KOWv5BfgCxAo9FaeXRG725b2eedo/7fb\n0zBc6M/XcfQREVteZ6GovnLE96+T8RzRImvX38Y8vZoulp/XWv3p09C1pgp/53+1\nitDl7xbrM4sglGNkeJ5LBN2dOR1sqWCMZ/V4a4cPQwopBtZis1vVh7/k4S6Ysgk0\nCTi5vei0RSEIhxoFk48BHSXzTA4FJxqjfauYCZ4M5tmZ/R5VgXOZ4Ck/PifnXQID\nAQABo4IBVTCCAVEwDgYDVR0PAQH/BAQDAgGGMBMGA1UdJQQMMAoGCCsGAQUFBwMB\nMBIGA1UdEwEB/wQIMAYBAf8CAQAwHQYDVR0OBBYEFGl0Pq/DWwGVSe4UQVqT+rEw\nmNqiMB8GA1UdIwQYMBaAFANcq3OBh6jMsKbVlOI2lkn/BZksMHsGCCsGAQUFBwEB\nBG8wbTAuBggrBgEFBQcwAYYiaHR0cDovL29jc3AuZ2xvYmFsc2lnbi5jb20vcm9v\ndHI0NjA7BggrBgEFBQcwAoYvaHR0cDovL3NlY3VyZS5nbG9iYWxzaWduLmNvbS9j\nYWNlcnQvcm9vdHI0Ni5jcnQwNgYDVR0fBC8wLTAroCmgJ4YlaHR0cDovL2NybC5n\nbG9iYWxzaWduLmNvbS9yb290cjQ2LmNybDAhBgNVHSAEGjAYMAgGBmeBDAECAjAM\nBgorBgEEAaAyCgECMA0GCSqGSIb3DQEBCwUAA4ICAQBEUTiKxe5jEintARUvLBm9\nqWZtGiOSV9E+3bntbFFBDBAroqwB6Cj53Zp/W08HwgxaPXdkVaRNYHB/eAatEtSm\n1ldtoorfPc+mVlzbwCwfbpIs2uqW5rF78ne37qy2o+iVnJptq9AzPnlC03+zhhB9\nJwmjUXVtPuqQZ96tFl0fAT77xGSLzCO8yfEDrxCqdWz2wneShSbCCsC15JB07OgO\nStE+MsVBkwe5+PNzAlAr8NZ6f8mzeY/FzaBzlhYw5+c1yyzXJqp+gjRXWrLpD3Ho\nhGOvIXIvCBnyVrYI/HPe6DR5w7oteui9Rt0xfUUudaTkt0iz7fc23eGboZ+bpvgT\ngbd/kYK6JOrxawMyfBYxrR5zDHIJX0Mws99DNgACKBUfFadKAfwFw0+0airY5WAI\nXs8yhCb5XGwyzVpcB30BrQbWtqdI0PoE9usNvNbH3YFGfuS8oRmAJEgUUQnwOoGK\njMWtHacw0n8QESdRM274LJvLd9nwawYU4svJpf06FtKPqGH3nXefL741NO9KzDAG\nPM11YScyJVfYdBDXFM86HU1fBGTKlkLcG/qMJxOqppY4wydRI3koSH6A78nO2QaJ\nyqjTOQyCNHaSlmGjdiOvhJ8y1PiazHnuvWBx6z+7JJF2ukqqfjlSARwyfkfnRUIY\nla7ZYEqcc56eoPAiElhvrg==\n-----END CERTIFICATE-----\n";
+let CLIENT: any = undefined;
+try { CLIENT = (globalThis as any).Deno?.createHttpClient?.({ caCerts: [GS_R46_OV_2025] }); } catch (_) { /* sans client : autorités habituelles seules */ }
+const ncFetch = (url: string, init: RequestInit = {}) => fetch(url, CLIENT ? ({ ...init, client: CLIENT } as any) : init);
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -86,13 +93,13 @@ async function enregistrer(email: string, uid: string, d: any, ip: string) {
 }
 async function sonder(endpoint: string, token: string) { // Login Flow v2 : l'élu a-t-il cliqué « Autoriser » ?
   if (!String(endpoint).startsWith(NC() + "/")) throw new Error("Adresse de suivi inattendue");
-  const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": UA }, body: "token=" + encodeURIComponent(token) });
+  const r = await ncFetch(endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": UA }, body: "token=" + encodeURIComponent(token) });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error("Nextcloud : " + r.status);
   return await r.json();
 }
 async function loginFlow() {
-  const r = await fetch(NC() + "/index.php/login/v2", { method: "POST", headers: { "User-Agent": UA } });
+  const r = await ncFetch(NC() + "/index.php/login/v2", { method: "POST", headers: { "User-Agent": UA } });
   if (!r.ok) throw new Error("Nextcloud injoignable (" + r.status + ")");
   return await r.json();
 }
@@ -113,7 +120,7 @@ async function vraimentRefuse(uid: string, pass: string) {
 
 async function nc(path: string, login: string, pass: string, init: RequestInit = {}) {
   const user = LOGINS.get(login) || login;
-  return fetch(NC() + path, {
+  return ncFetch(NC() + path, {
     ...init,
     headers: {
       Authorization: "Basic " + btoa(unescape(encodeURIComponent(user + ":" + pass))),
@@ -440,7 +447,7 @@ export async function handle(req: Request): Promise<Response> {
     if (a === "agenda") { // agenda partagé par lien public (ex. Salle des fêtes) : export ICS, lu pour l'appli (pas de cadre)
       const u = String(body.url || ""), m = u.match(/\/apps\/calendar\/(?:p|embed)\/([A-Za-z0-9]{8,64})/);
       if (!m || !u.startsWith(NC() + "/")) return json({ erreur: "Adresse d'agenda invalide" }, 400);
-      const r = await fetch(NC() + "/remote.php/dav/public-calendars/" + m[1] + "?export", { headers: { "User-Agent": UA } });
+      const r = await ncFetch(NC() + "/remote.php/dav/public-calendars/" + m[1] + "?export", { headers: { "User-Agent": UA } });
       if (!r.ok) return json({ erreur: "Agenda illisible (" + r.status + ")" }, 502);
       return new Response(r.body, { headers: { ...CORS, "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "private, max-age=120" } });
     }
