@@ -9,6 +9,7 @@ function calEmbedUrl(raw){
 
 /* ---------- Icônes ---------- */
 const I={
+ battue:'<path d="M12 2l-5 7h3l-4 6h5v7h2v-7h5l-4-6h3z"/>',
  flyers:'<path d="M3 11l18-8-8 18-2-8-8-2z"/>',
  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
  cloud:'<path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.5 3.5 0 0 0 7 18z"/>',
@@ -50,6 +51,7 @@ function tiles(){
   ];
   if(ncActif()&&(D.aides||{}).dossier){const f=t.findIndex(x=>x.id==="faq");if(f>-1)t.splice(f,1,{id:NC.lie?"aides":"faq",k:"faq",title:"FAQ",desc:"Comment fait-on… ?",ic:I.faq,c:"#a07a12"})}
   if(ncActif()&&(D.affichage||{}).fichier)t.splice(5,0,{id:"affichage",title:"Affichage sur Cépet",desc:NC.lie?"Panneaux et affiches":"Relier Nextcloud d'abord",ic:I.affiche,c:"#0b7285",nc:1,need:1});
+  if(ncActif()&&(D.battues||{}).fichier)t.splice(5,0,{id:"battues",title:"Battues",desc:NC.lie?batResume():"Relier Nextcloud d'abord",ic:I.battue,c:"#8a4b00",nc:1,need:1,nouveau:NC.lie&&batAujourdhui()});
   if(ncActif())t.splice(5,0,{id:"deck",title:"Mes objectifs",desc:NC.lie?"Mes cartes Deck":"Relier Nextcloud d'abord",ic:I.deck,c:"#b5446e",nc:1});
   t.push({id:"journal",title:"Journal",desc:"Qui a fait quoi",ic:I.journal,c:"#475467"});
   if(isAdmin())t.push({id:"adm",title:"Administration",desc:"Élus, liens, agendas, FAQ…",ic:I.admin,c:"#8a3b5c",mini:admTuiles().map(x=>({ic:x.ic,c:x.c}))});
@@ -80,7 +82,7 @@ function tuileIc(x){return x.mini?'<div class="ic mini'+(x.mini.length>3?' serre
 function outilsTuiles(){return Object.keys(OUTILS).map(id=>{const v=outilVisible(id);if(!v)return null;const o=OUTILS[id];
   return {id:"outil/"+id,title:o.titre,court:o.court,desc:v.length?o.desc:"À régler (admin)",ic:I[o.ic],c:o.c}}).filter(Boolean)}
 /* Rubriques de la tuile Administration */
-const ADM={liens:["Nextcloud et liens","Webmail, Nextcloud, PDF, aides, affichage","cloud","#1b6fae"],agendas:["Agendas","Salle des fêtes…","cal","#7a4fb5"],
+const ADM={liens:["Nextcloud et liens","Webmail, Nextcloud, PDF, aides, affichage, battues","cloud","#1b6fae"],agendas:["Agendas","Salle des fêtes…","cal","#7a4fb5"],
   faq:["Questions de la FAQ","Questions de secours","faq","#a07a12"],outils:["Adresses du Backoffice","Site, IntraMuros, panneau","globe","#0e69bd"],tuiles:["Tuiles en plus","Liens ajoutés à l'accueil","link","#5e6b63"]};
 function admTuiles(){return [...(LIVE?[{id:"users",title:"Élus",desc:"Accès, codes, rôles, groupe",ic:I.users,c:"#8a3b5c"}]:[]),
   ...Object.entries(ADM).map(([k,a])=>({id:"adm/"+k,title:a[0],desc:a[1],ic:I[a[2]],c:a[3]}))]}
@@ -120,7 +122,7 @@ function ordreBarre(){const B=$("ordreBar");if(!B)return;B.textContent="";
   const rz=mk("button",{type:"button",class:"btn mini",text:"Ordre par défaut"},B);rz.onclick=()=>{LS.set(".ordre",null);tiles();toast("Ordre par défaut remis")}}
 
 /* ---------- Vues ---------- */
-const VIEWS=["first","evt","outil","dossier","adm","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","annuaire","perm","journal","faq","sig","link","set"];
+const VIEWS=["first","evt","outil","dossier","adm","login","users","home","flyers","mail","cloud","agenda","deck","dkcard","aides","fiche","news","affichage","battues","annuaire","perm","journal","faq","sig","link","set"];
 function show(v,title){VIEWS.forEach(n=>$("v-"+n).hidden=n!==v);$("back").hidden=v==="home";$("hlogo").hidden=v!=="home";$("gear").hidden=v==="set";
   $("htitle").textContent=title||"Élu'minati";$("hsub").textContent="Les élus de Cépet";window.scrollTo(0,0)}
 
@@ -140,6 +142,7 @@ function route(){
       const t=mk("table",{class:"mtab"},m);[["Exchange (conseillé)",srv+" · domaine vide · SSL"],["IMAP (entrant)",srv+" · port 993 · SSL"],["POP (entrant)",srv+" · port 995 · SSL"],["SMTP (sortant)",srv+" · port 587 · TLS (STARTTLS)"]].forEach(([a,b])=>{const r=mk("tr",{},t);mk("th",{text:a},r);mk("td",{text:b},r)})}}
   else if((v==="agenda"||v==="deck")&&ncBloque()){location.replace("#/cloud");return}
   else if(v==="affichage"){if(!ncActif()){location.hash="#/";return}if(!NC.lie){location.replace("#/cloud");return}show("affichage","Affichage sur Cépet");affI=-1;affGrille(false);if(!AFF)AFF=LS.get(".affichage");if(AFF)renderAffichage("vite");chargerAffichage()}
+  else if(v==="battues"){if(!ncActif()||!(D.battues||{}).fichier){location.hash="#/";return}if(!NC.lie){location.replace("#/cloud");return}show("battues","Battues");batFermer();if(!BAT)BAT=LS.get(".battues");if(BAT)batRendu();batCharger()}
   else if(v==="news"){show("news","Nouveautés");renderNews()}
   else if(v==="fiche"){if(!NC.lie){location.replace("#/cloud");return}const t=decodeURIComponent(p.slice(1).join("/"));show("fiche","Aide");if(!AD)AD=LS.get(".aides");renderFiche(t)}
   else if(v==="aides"){if(!ncActif()){location.hash="#/";return}if(!NC.lie){location.replace("#/faq");return}show("aides","FAQ");renderAides(true)}

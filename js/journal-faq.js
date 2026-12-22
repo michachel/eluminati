@@ -2,7 +2,7 @@
    Les fichiers js/ se partagent les mêmes variables : ils sont chargés dans l'ordre d'index.html. */
 /* ---------- Journal global (3.15, admins globaux) ---------- */
 const JN={f:"",d:null};
-const JN_APPS={permanences:["Permanences","#9a5b13"],elus:["Élus","#8a3b5c"],salle:["Salle des fêtes","#7a4fb5"],flyers:["Flyers","#16795a"],annuaire:["Annuaire","#2f6f4e"],affichage:["Affichage","#0b7285"],reglages:["Réglages","#5e6b63"]};
+const JN_APPS={permanences:["Permanences","#9a5b13"],elus:["Élus","#8a3b5c"],salle:["Salle des fêtes","#7a4fb5"],flyers:["Flyers","#16795a"],annuaire:["Annuaire","#2f6f4e"],affichage:["Affichage","#0b7285"],battues:["Battues","#8a4b00"],reglages:["Réglages","#5e6b63"]};
 async function renderJournal(){
   const S=$("jnSeg");S.textContent="";[["","Tout"],...Object.entries(JN_APPS).map(([k,v])=>[k,v[0]])].forEach(([k,t])=>{const b=mk("button",{type:"button",text:t,"aria-pressed":String(JN.f===k)},S);b.onclick=()=>{location.replace("#/journal"+(k?"/"+k:""))}});
   const L=$("jnL");if(!JN.d)L.textContent="Chargement…";

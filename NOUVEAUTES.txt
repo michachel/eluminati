@@ -1,7 +1,14 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
-3.21.4 — 19 décembre 2026
+3.22.1 — 22 décembre 2026
 - Blasons, bandeaux et GIF fabriqués dans l'appli tournent EN BOUCLE (Micha : l'animation s'arrêtait et Outlook affichait un bouton pause). Ancienne règle « 3 passages » abandonnée : loop=0 dans les scripts outils/, octets NETSCAPE2.0 des GIF passés à 0.
+
+3.22.0 — 22 décembre 2026
+- Tuile « Battues » (demande Micha) : calendrier lu dans le classeur Excel des battues (Nextcloud, onglet « Battues » : Date, Commune, Statut, Remarque) avec le compte Nextcloud de CHAQUE élu. Sélecteur Cépet / Villematier / Les deux, état du jour, prochaines battues, battues passées repliées.
+- Rôle « battues » = Admin Battues (tuile Élus) : ajouter une battue, modifier date / commune / statut / remarque (annuler = statut Annulée, pas de suppression). Le relais « nextcloud » (actions battues / battues_maj) réécrit seulement les cellules touchées dans le XML de la feuille (styles, listes déroulantes et macro gardés), contrôle d'ETag (409 si le classeur a changé entre-temps). Noté dans le Journal (appli battues).
+- Bouton « Télécharger battues.json » (même format que la macro ExporterBattuesJSON) + lien Ametys : le site de la mairie reste mis à jour à la main (DÉCISION Micha : le site ne dépend pas d'Élu'minati/Supabase).
+- Réglage Administration › Nextcloud et liens : chemin du classeur (.xlsx ou .xlsm). Migration eluminati_v322_battues (rôle battues, portail_nc_qui renvoie le classeur, portail_journal_noter accepte battues).
+- Relais nextcloud v15 : certificat intermédiaire GlobalSign fourni (v14, Nextcloud ATD 35 n'envoie plus la chaîne complète) + battues.
 
 3.21.3 — 19 décembre 2026
 - Signature : le trait vertical est une cellule colorée de 3 px au lieu d'un border-right (Outlook Android affichait une grande barre bleue à droite de la signature collée, capture de Micha). Au passage : Outlook Android AFFICHE bien les images collées (blason, bandeau).

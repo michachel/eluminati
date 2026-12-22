@@ -6,9 +6,18 @@
 //   NC_URL = https://espace-frontonnais.atd31.fr (facultatif, c'est la valeur par défaut).
 // SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont fournis automatiquement par Supabase.
 
+import { unzipSync, zipSync, strFromU8, strToU8 } from "npm:fflate@0.8.2";
+
 const env = (k: string, d = "") => (globalThis as any).Deno?.env.get(k) ?? d;
 const NC = () => env("NC_URL", "https://espace-frontonnais.atd31.fr").replace(/\/+$/, "");
 const UA = "Eluminati (Cepet)"; // sans accents : Nextcloud renvoie une erreur 500 sinon
+// Depuis la mise à jour de décembre 2026 (Nextcloud 35), le serveur de l'ATD n'envoie plus son certificat intermédiaire :
+// les navigateurs le retrouvent seuls, pas ce relais (« invalid peer certificate: UnknownIssuer »). On le fournit ici
+// (GlobalSign GCC R46 OV TLS CA 2025, signé par GlobalSign Root R46, valable jusqu'au 23/06/2029), EN PLUS des autorités habituelles.
+const GS_R46_OV_2025 = "-----BEGIN CERTIFICATE-----\nMIIFfDCCA2SgAwIBAgIRAIRDWJCDb2c5QYLLnJpdyZ8wDQYJKoZIhvcNAQELBQAw\nRjELMAkGA1UEBhMCQkUxGTAXBgNVBAoTEEdsb2JhbFNpZ24gbnYtc2ExHDAaBgNV\nBAMTE0dsb2JhbFNpZ24gUm9vdCBSNDYwHhcNMjUwOTE3MDI1NTU2WhcNMjkwNjIz\nMDAwMDAwWjBUMQswCQYDVQQGEwJCRTEZMBcGA1UEChMQR2xvYmFsU2lnbiBudi1z\nYTEqMCgGA1UEAxMhR2xvYmFsU2lnbiBHQ0MgUjQ2IE9WIFRMUyBDQSAyMDI1MIIB\nIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1JyrGiv+210Lw4LTp9qxx9WC\no6w8HnxcTKr5XwR6WwtKidGXriLqGXtBINGTi4HUZ1Vl3FUIvscLwNcq2DRLwjWs\ncYFNClVnuSw4CtwAcfa7Iltz+0FmFeh/KOWv5BfgCxAo9FaeXRG725b2eedo/7fb\n0zBc6M/XcfQREVteZ6GovnLE96+T8RzRImvX38Y8vZoulp/XWv3p09C1pgp/53+1\nitDl7xbrM4sglGNkeJ5LBN2dOR1sqWCMZ/V4a4cPQwopBtZis1vVh7/k4S6Ysgk0\nCTi5vei0RSEIhxoFk48BHSXzTA4FJxqjfauYCZ4M5tmZ/R5VgXOZ4Ck/PifnXQID\nAQABo4IBVTCCAVEwDgYDVR0PAQH/BAQDAgGGMBMGA1UdJQQMMAoGCCsGAQUFBwMB\nMBIGA1UdEwEB/wQIMAYBAf8CAQAwHQYDVR0OBBYEFGl0Pq/DWwGVSe4UQVqT+rEw\nmNqiMB8GA1UdIwQYMBaAFANcq3OBh6jMsKbVlOI2lkn/BZksMHsGCCsGAQUFBwEB\nBG8wbTAuBggrBgEFBQcwAYYiaHR0cDovL29jc3AuZ2xvYmFsc2lnbi5jb20vcm9v\ndHI0NjA7BggrBgEFBQcwAoYvaHR0cDovL3NlY3VyZS5nbG9iYWxzaWduLmNvbS9j\nYWNlcnQvcm9vdHI0Ni5jcnQwNgYDVR0fBC8wLTAroCmgJ4YlaHR0cDovL2NybC5n\nbG9iYWxzaWduLmNvbS9yb290cjQ2LmNybDAhBgNVHSAEGjAYMAgGBmeBDAECAjAM\nBgorBgEEAaAyCgECMA0GCSqGSIb3DQEBCwUAA4ICAQBEUTiKxe5jEintARUvLBm9\nqWZtGiOSV9E+3bntbFFBDBAroqwB6Cj53Zp/W08HwgxaPXdkVaRNYHB/eAatEtSm\n1ldtoorfPc+mVlzbwCwfbpIs2uqW5rF78ne37qy2o+iVnJptq9AzPnlC03+zhhB9\nJwmjUXVtPuqQZ96tFl0fAT77xGSLzCO8yfEDrxCqdWz2wneShSbCCsC15JB07OgO\nStE+MsVBkwe5+PNzAlAr8NZ6f8mzeY/FzaBzlhYw5+c1yyzXJqp+gjRXWrLpD3Ho\nhGOvIXIvCBnyVrYI/HPe6DR5w7oteui9Rt0xfUUudaTkt0iz7fc23eGboZ+bpvgT\ngbd/kYK6JOrxawMyfBYxrR5zDHIJX0Mws99DNgACKBUfFadKAfwFw0+0airY5WAI\nXs8yhCb5XGwyzVpcB30BrQbWtqdI0PoE9usNvNbH3YFGfuS8oRmAJEgUUQnwOoGK\njMWtHacw0n8QESdRM274LJvLd9nwawYU4svJpf06FtKPqGH3nXefL741NO9KzDAG\nPM11YScyJVfYdBDXFM86HU1fBGTKlkLcG/qMJxOqppY4wydRI3koSH6A78nO2QaJ\nyqjTOQyCNHaSlmGjdiOvhJ8y1PiazHnuvWBx6z+7JJF2ukqqfjlSARwyfkfnRUIY\nla7ZYEqcc56eoPAiElhvrg==\n-----END CERTIFICATE-----\n";
+let CLIENT: any = undefined;
+try { CLIENT = (globalThis as any).Deno?.createHttpClient?.({ caCerts: [GS_R46_OV_2025] }); } catch (_) { /* sans client : autorités habituelles seules */ }
+const ncFetch = (url: string, init: RequestInit = {}) => fetch(url, CLIENT ? ({ ...init, client: CLIENT } as any) : init);
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -86,13 +95,13 @@ async function enregistrer(email: string, uid: string, d: any, ip: string) {
 }
 async function sonder(endpoint: string, token: string) { // Login Flow v2 : l'élu a-t-il cliqué « Autoriser » ?
   if (!String(endpoint).startsWith(NC() + "/")) throw new Error("Adresse de suivi inattendue");
-  const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": UA }, body: "token=" + encodeURIComponent(token) });
+  const r = await ncFetch(endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": UA }, body: "token=" + encodeURIComponent(token) });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error("Nextcloud : " + r.status);
   return await r.json();
 }
 async function loginFlow() {
-  const r = await fetch(NC() + "/index.php/login/v2", { method: "POST", headers: { "User-Agent": UA } });
+  const r = await ncFetch(NC() + "/index.php/login/v2", { method: "POST", headers: { "User-Agent": UA } });
   if (!r.ok) throw new Error("Nextcloud injoignable (" + r.status + ")");
   return await r.json();
 }
@@ -113,7 +122,7 @@ async function vraimentRefuse(uid: string, pass: string) {
 
 async function nc(path: string, login: string, pass: string, init: RequestInit = {}) {
   const user = LOGINS.get(login) || login;
-  return fetch(NC() + path, {
+  return ncFetch(NC() + path, {
     ...init,
     headers: {
       Authorization: "Basic " + btoa(unescape(encodeURIComponent(user + ":" + pass))),
@@ -230,6 +239,109 @@ async function aides(uid: string, pass: string, dossier: string) {
   }));
   const liste = await Promise.all(out);
   return liste.sort((a: any, b: any) => (a.categorie || "~").localeCompare(b.categorie || "~", "fr") || a.titre.localeCompare(b.titre, "fr"));
+}
+
+// ---------- Battues (v3.22) : classeur Excel des battues (onglet « Battues » : Date, Commune, Statut, Remarque) ----------
+// Lecture et modification avec le compte Nextcloud de l'élu. On réécrit SEULEMENT les cellules touchées dans le XML de la feuille :
+// mise en forme, listes déroulantes et macro (.xlsm) restent intactes.
+const xEsc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const xDec = (t: string) => decode(t.replace(/<[^>]+>/g, ""));
+const BAT_COMMUNES = ["Cépet", "Villematier"], BAT_STATUTS = ["Confirmée", "Possible", "Annulée"];
+const isoJ = (d: Date) => d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
+function batDate(v: string): string | null {
+  const n = Number(v);
+  if (v !== "" && !isNaN(n) && n > 30000 && n < 80000) return isoJ(new Date(Math.round((n - 25569) * 864e5)));
+  let m;
+  if ((m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + "-" + m[2].padStart(2, "0") + "-" + m[3].padStart(2, "0");
+  if ((m = v.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/))) return (+m[3] < 100 ? 2000 + +m[3] : +m[3]) + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+  return null;
+}
+const serieExcel = (iso: string) => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 864e5) + 25569;
+const colDe = (ref: string) => (ref.match(/^[A-Z]+/) || [""])[0];
+function batOuvrir(buf: Uint8Array) {
+  const f = unzipSync(buf);
+  const txt = (n: string) => (f[n] ? strFromU8(f[n]) : "");
+  const wb = txt("xl/workbook.xml"), rels = txt("xl/_rels/workbook.xml.rels");
+  const feuilles = [...wb.matchAll(/<sheet\b[^>]*>/g)].map((m) => ({ nom: decode((m[0].match(/\bname="([^"]*)"/) || [])[1] || ""), rid: (m[0].match(/\br:id="([^"]*)"/) || [])[1] || "" }));
+  const fe = feuilles.find((x) => x.nom.trim().toLowerCase() === "battues") || feuilles[0];
+  if (!fe) throw new Error("Classeur des battues illisible");
+  const rel = [...rels.matchAll(/<Relationship\b[^>]*>/g)].map((m) => m[0]).find((r) => r.includes('Id="' + fe.rid + '"')) || "";
+  let cible = (rel.match(/\bTarget="([^"]*)"/) || [])[1] || "worksheets/sheet1.xml";
+  cible = cible.startsWith("/") ? cible.slice(1) : "xl/" + cible.replace(/^\.\//, "");
+  const ss = [...txt("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => [...m[1].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map((x) => decode(x[1])).join(""));
+  return { f, cible, xml: txt(cible), ss };
+}
+function batCellules(rowXml: string, ss: string[]) {
+  const out: Record<string, { v: string; s: string }> = {};
+  for (const m of rowXml.matchAll(/<c\b([^>]*?)(\/>|>([\s\S]*?)<\/c>)/g)) {
+    const at = m[1], ref = (at.match(/\br="([A-Z]+\d+)"/) || [])[1] || "", s = (at.match(/\bs="(\d+)"/) || [])[1] || "", ty = (at.match(/\bt="(\w+)"/) || [])[1] || "";
+    const corps = m[3] || "", v = (corps.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+    let val = "";
+    if (ty === "s") val = ss[+(v || 0)] || "";
+    else if (ty === "inlineStr") val = xDec((corps.match(/<is>([\s\S]*?)<\/is>/) || [])[1] || "");
+    else val = v !== undefined ? decode(v) : "";
+    out[colDe(ref)] = { v: val.trim(), s };
+  }
+  return out;
+}
+const RE_ROW = /<row\b([^>]*?)(\/>|>([\s\S]*?)<\/row>)/g;
+function batLignes(xml: string, ss: string[]) {
+  const rows = [...xml.matchAll(RE_ROW)].map((m) => ({ n: +((m[1].match(/\br="(\d+)"/) || [])[1] || 0), c: batCellules(m[3] || "", ss) }));
+  const tete = rows.find((r) => Object.values(r.c).some((x) => /^date$/i.test(x.v.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))));
+  const col: Record<string, string> = { date: "A", commune: "B", statut: "C", remarque: "D" };
+  if (tete) for (const [k, x] of Object.entries(tete.c)) { const nm = x.v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); for (const c of Object.keys(col)) if (nm.startsWith(c)) col[c] = k; }
+  const debut = tete ? tete.n : 1;
+  const lignes = rows.filter((r) => r.n > debut).map((r) => ({ l: r.n, date: batDate((r.c[col.date] || { v: "" }).v), commune: (r.c[col.commune] || { v: "" }).v, statut: (r.c[col.statut] || { v: "" }).v, remarque: (r.c[col.remarque] || { v: "" }).v }))
+    .filter((x) => x.date);
+  return { rows, col, debut, lignes };
+}
+function batCellXml(ref: string, s: string, val: string | number | null) {
+  const st = s ? ' s="' + s + '"' : "";
+  if (val === null || val === "") return '<c r="' + ref + '"' + st + "/>";
+  if (typeof val === "number") return '<c r="' + ref + '"' + st + "><v>" + val + "</v></c>";
+  return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xEsc(val) + "</t></is></c>";
+}
+const colNum = (c: string) => [...c].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+// Réécrit (ou ajoute) une ligne ; renvoie le nouveau fichier .xlsx/.xlsm
+function batEcrire(buf: Uint8Array, op: string, b: any) {
+  const o = batOuvrir(buf), L = batLignes(o.xml, o.ss);
+  const date = String(b.date || ""), commune = String(b.commune || ""), statut = String(b.statut || "");
+  const remarque = String(b.remarque || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date))) throw new Error("Date invalide");
+  if (!BAT_COMMUNES.includes(commune)) throw new Error("Commune inconnue");
+  if (!BAT_STATUTS.includes(statut)) throw new Error("Statut inconnu");
+  const valeurs: Record<string, string | number> = { [L.col.date]: serieExcel(date), [L.col.commune]: commune, [L.col.statut]: statut, [L.col.remarque]: remarque };
+  const modele = op === "modifier" ? L.rows.find((r) => r.n === +b.ligne) : [...L.rows].reverse().find((r) => r.n > L.debut && Object.keys(r.c).length) || L.rows.find((r) => r.n > L.debut);
+  if (op === "modifier" && (!modele || !L.lignes.some((x) => x.l === +b.ligne))) throw new Error("Battue introuvable : le fichier a peut-être changé, rechargez");
+  const style = (c: string) => (modele && modele.c[c] ? modele.c[c].s : "");
+  let xml = o.xml, n: number;
+  const cellules = (n: number, garder: string) => { // cellules A-D réécrites, les autres colonnes de la ligne gardées
+    const autres = [...garder.matchAll(/<c\b([^>]*?)(\/>|>([\s\S]*?)<\/c>)/g)].filter((m) => !(colDe((m[1].match(/\br="([A-Z]+\d+)"/) || [])[1] || "") in valeurs)).map((m) => m[0]);
+    const neuves = Object.keys(valeurs).map((c) => batCellXml(c + n, style(c), valeurs[c]));
+    return [...autres, ...neuves].sort((x, y) => colNum(colDe((x.match(/\br="([A-Z]+)/) || [])[1] || "")) - colNum(colDe((y.match(/\br="([A-Z]+)/) || [])[1] || ""))).join("");
+  };
+  if (op === "modifier") {
+    n = +b.ligne;
+    xml = xml.replace(RE_ROW, (tout, at, _f, corps) => (+((at.match(/\br="(\d+)"/) || [])[1] || 0) !== n ? tout : "<row" + at.replace(/\s*\/$/, "") + ">" + cellules(n, corps || "") + "</row>"));
+  } else {
+    n = Math.max(L.debut, ...L.rows.filter((r) => Object.values(r.c).some((x) => x.v !== "")).map((r) => r.n)) + 1;
+    const vide = L.rows.find((r) => r.n === n);
+    if (vide) xml = xml.replace(RE_ROW, (tout, at, _f, corps) => (+((at.match(/\br="(\d+)"/) || [])[1] || 0) !== n ? tout : "<row" + at.replace(/\s*\/$/, "") + ">" + cellules(n, corps || "") + "</row>"));
+    else if (/<sheetData\s*\/>/.test(xml)) xml = xml.replace(/<sheetData\s*\/>/, '<sheetData><row r="' + n + '">' + cellules(n, "") + "</row></sheetData>");
+    else xml = xml.replace("</sheetData>", '<row r="' + n + '">' + cellules(n, "") + "</row></sheetData>");
+    // zone utilisée, filtre et tableau Excel éventuels : agrandis jusqu'à la nouvelle ligne
+    const etendre = (s: string) => s.replace(/(<(?:dimension|autoFilter|table)\b[^>]*?\bref=")([A-Z]+\d+):([A-Z]+)(\d+)"/g, (m, a, d, c, f) => (+f < n && +f >= n - 1 ? a + d + ":" + c + n + '"' : m));
+    xml = etendre(xml);
+    for (const k of Object.keys(o.f)) if (/^xl\/tables\/table\d+\.xml$/.test(k)) o.f[k] = strToU8(etendre(strFromU8(o.f[k])));
+  }
+  o.f[o.cible] = strToU8(xml);
+  return { fichier: zipSync(o.f), ligne: n };
+}
+async function batLire(uid: string, pass: string, chemin: string) {
+  const r = await nc(davBase(uid) + "/" + encPath(chemin), uid, pass);
+  if (r.status === 401) throw new Error("NC_REFUSE");
+  if (!r.ok) throw new Error("Classeur des battues introuvable dans votre Nextcloud (" + r.status + ")");
+  return { buf: new Uint8Array(await r.arrayBuffer()), etag: r.headers.get("etag") || "" };
 }
 
 // ---------- Réservations (v3.10) : l'élu « Admin Salle des fêtes » modifie l'agenda avec SON compte Nextcloud (CalDAV) ----------
@@ -440,7 +552,7 @@ export async function handle(req: Request): Promise<Response> {
     if (a === "agenda") { // agenda partagé par lien public (ex. Salle des fêtes) : export ICS, lu pour l'appli (pas de cadre)
       const u = String(body.url || ""), m = u.match(/\/apps\/calendar\/(?:p|embed)\/([A-Za-z0-9]{8,64})/);
       if (!m || !u.startsWith(NC() + "/")) return json({ erreur: "Adresse d'agenda invalide" }, 400);
-      const r = await fetch(NC() + "/remote.php/dav/public-calendars/" + m[1] + "?export", { headers: { "User-Agent": UA } });
+      const r = await ncFetch(NC() + "/remote.php/dav/public-calendars/" + m[1] + "?export", { headers: { "User-Agent": UA } });
       if (!r.ok) return json({ erreur: "Agenda illisible (" + r.status + ")" }, 502);
       return new Response(r.body, { headers: { ...CORS, "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "private, max-age=120" } });
     }
@@ -488,6 +600,39 @@ export async function handle(req: Request): Promise<Response> {
         const ext = (chemin.match(/\.(\w+)$/) || [])[1].toLowerCase();
         const types: Record<string, string> = { md: "text/markdown; charset=utf-8", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
         return new Response(r.body, { headers: { ...CORS, "Content-Type": types[ext] || "application/octet-stream", "Cache-Control": "private, max-age=300" } });
+      } catch (e) {
+        if ((e as Error).message === "NC_REFUSE" && await vraimentRefuse(moi.login, pass)) { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "NON_LIE" }, 403); }
+        if ((e as Error).message === "NC_REFUSE") return json({ erreur: "Nextcloud refuse l'accès pour le moment, réessayez dans une minute" }, 503);
+        throw e;
+      }
+    }
+
+    if (a === "battues" || a === "battues_maj") { // battues (v3.22) : lecture pour tous les élus reliés, modification pour admin / « Admin Battues »
+      if (!moi.login) return json({ erreur: "NON_LIE" }, 403);
+      const f = normDossier(moi.battues);
+      if (!f || !/\.xls[xm]$/i.test(f)) return json({ erreur: "Le classeur des battues n'est pas encore réglé (Administration › Nextcloud et liens)" }, 400);
+      const pass = await secretDe(moi);
+      try {
+        const chemin = await resoudre(moi.login, pass, f);
+        let { buf, etag } = await batLire(moi.login, pass, chemin);
+        if (a === "battues_maj") {
+          if (!(moi.admin || (moi.roles || []).includes("battues"))) return json({ erreur: "Réservé aux administrateurs des battues" }, 403);
+          const op = String(body.op || "");
+          if (op !== "ajouter" && op !== "modifier") return json({ erreur: "Opération inconnue" }, 400);
+          if (body.etag && etag && body.etag !== etag) return json({ erreur: "Le classeur vient d'être modifié par quelqu'un d'autre : rechargez puis recommencez" }, 409);
+          let w;
+          try { w = batEcrire(buf, op, body); } catch (e) { return json({ erreur: (e as Error).message }, 400); }
+          const p = await nc(davBase(moi.login) + "/" + encPath(chemin), moi.login, pass, { method: "PUT", body: w.fichier,
+            headers: { "Content-Type": "application/octet-stream", ...(etag ? { "If-Match": etag } : {}) } });
+          if (p.status === 401) throw new Error("NC_REFUSE");
+          if (p.status === 412) return json({ erreur: "Le classeur vient d'être modifié par quelqu'un d'autre : rechargez puis recommencez" }, 409);
+          if (p.status === 403) return json({ erreur: "Votre compte Nextcloud n'a pas le droit de modifier ce classeur : demandez qu'on vous donne ce droit sur le dossier" }, 403);
+          if (p.status === 423) return json({ erreur: "Le classeur est ouvert par quelqu'un en ce moment : réessayez dans quelques minutes" }, 409);
+          if (!p.ok) return json({ erreur: "Nextcloud a refusé l'enregistrement (" + p.status + ")" }, 502);
+          buf = w.fichier; etag = p.headers.get("etag") || p.headers.get("oc-etag") || "";
+        }
+        const o = batOuvrir(buf);
+        return json({ lignes: batLignes(o.xml, o.ss).lignes, etag, fid: await fichierId(moi.login, pass, chemin) });
       } catch (e) {
         if ((e as Error).message === "NC_REFUSE" && await vraimentRefuse(moi.login, pass)) { await rpc("portail_nc_delier", { p_email: moi.email }, ip); return json({ erreur: "NON_LIE" }, 403); }
         if ((e as Error).message === "NC_REFUSE") return json({ erreur: "Nextcloud refuse l'accès pour le moment, réessayez dans une minute" }, 503);

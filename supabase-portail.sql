@@ -679,7 +679,7 @@ AS $function$
 declare me public.portail_membres := portail_admin(p_code);
 begin
   if me.email is null then return 'CODE_INCONNU'; end if;
-  if exists (select 1 from unnest(coalesce(p_roles, '{}')) r where r not in ('flyers', 'affichage', 'salle', 'permanences', 'annuaire')) then raise exception 'Rôle inconnu'; end if;
+  if exists (select 1 from unnest(coalesce(p_roles, '{}')) r where r not in ('flyers', 'affichage', 'salle', 'permanences', 'annuaire', 'battues')) then raise exception 'Rôle inconnu'; end if;
   update portail_membres set roles = (select coalesce(array_agg(distinct r order by r), '{}') from unnest(coalesce(p_roles, '{}')) r) where email = lower(trim(p_email))::citext;
   if not found then raise exception 'Élu inconnu'; end if;
   return 'ok';
@@ -1083,6 +1083,7 @@ begin
     'admin', m.admin, 'roles', to_jsonb(m.roles), 'cals', (select data->'cals' from portail_config where id = 1),
     'aides', (select data->'aides'->>'dossier' from portail_config where id = 1),
     'affichage', (select data->'affichage'->>'fichier' from portail_config where id = 1),
+    'battues', (select data->'battues'->>'fichier' from portail_config where id = 1),
     'flux_token', case when n.flux_le > now() - interval '20 minutes' then n.flux_token end, 'flux_endpoint', n.flux_endpoint);
 end $function$;
 revoke all on function public.portail_nc_qui(p_code text) from public;
@@ -1444,9 +1445,9 @@ AS $function$
 declare me public.portail_membres := portail_qui(p_code);
 begin
   if me.email is null then return 'CODE_INCONNU'; end if;
-  if p_appli <> 'salle' then raise exception 'Appli inconnue'; end if;
-  if not (me.admin or 'salle' = any(me.roles)) then raise exception 'Réservé aux administrateurs' using errcode = 'P0003'; end if;
-  perform portail_journal_ecrire('salle', left(coalesce(p_action, ''), 80), left(coalesce(p_detail, ''), 300));
+  if p_appli not in ('salle', 'battues') then raise exception 'Appli inconnue'; end if;
+  if not (me.admin or p_appli = any(me.roles)) then raise exception 'Réservé aux administrateurs' using errcode = 'P0003'; end if;
+  perform portail_journal_ecrire(p_appli, left(coalesce(p_action, ''), 80), left(coalesce(p_detail, ''), 300));
   return 'ok';
 end $function$;
 revoke all on function public.portail_journal_noter(p_code text, p_appli text, p_action text, p_detail text) from public;
