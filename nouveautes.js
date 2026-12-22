@@ -2,6 +2,11 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.22", date: "22 décembre 2026", titre: "Les battues", points: [
+    "Nouvelle tuile Battues : les jours de battue à Cépet et à Villematier, avec l'état du jour (battue ou pas aujourd'hui).",
+    "Les « Admin Battues » ajoutent une date, la passent en possible ou annulée, ajoutent une remarque, directement depuis le téléphone.",
+    "Ils téléchargent ensuite battues.json pour mettre à jour le site de la mairie : plus besoin de la macro Excel."
+  ]},
   { v: "3.21", date: "19 décembre 2026", titre: "Signatures de fêtes", points: [
     "Signature : choisissez un bandeau « Joyeuses fêtes » ou « Meilleurs vœux 2027 », un petit dessin animé à droite de votre signature.",
     "Le site www.cepet.fr peut être ajouté à la signature.",

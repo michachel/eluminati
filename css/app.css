@@ -377,3 +377,23 @@ body.live .demo{display:none}
 .foot{text-align:center;color:var(--muted);font-size:.78rem;padding:4px var(--padx) calc(14px + env(safe-area-inset-bottom,0px))}
 .sgBands{grid-template-columns:repeat(3,minmax(0,1fr))}.sgBands img{width:100%;max-width:130px;height:auto;aspect-ratio:220/85;object-fit:cover;border-radius:4px}.sgBands button span:last-child{text-align:center;line-height:1.2}
 .sgSans{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:220/85;max-height:50px;font-size:1.4rem;color:#999}
+/* Battues (v3.22) */
+.batEtat{display:flex;flex-direction:column;gap:2px;border:2px solid var(--line);border-left-width:6px}
+.batEtat .batJr{font-size:.85rem;color:var(--muted,#667)}
+.batEtat b{font-size:1.15rem;line-height:1.25}
+.batEtat.ok{border-color:#9bd3a6;background:color-mix(in srgb,#2e7d32 9%,var(--surface))}.batEtat.ok b{color:#1d6b2b}
+.batEtat.al{border-color:#e9a3a3;background:color-mix(in srgb,#c62828 10%,var(--surface))}.batEtat.al b{color:#a50b0b}
+.batEtat.po{border-color:#f0c080;background:color-mix(in srgb,#e8590c 10%,var(--surface))}.batEtat.po b{color:#8a4b00}
+.card.batL{display:flex;flex-direction:row;gap:12px;align-items:center;justify-content:flex-start;text-align:left;width:100%;font:inherit;color:inherit;padding:10px 12px}
+button.batL{cursor:pointer}button.batL:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.batCal{flex:none;width:50px;text-align:center;border-radius:8px;background:#0e69bd;color:#fff;padding:4px 0;border-bottom:4px solid #e2c21b}
+.batCal b{display:block;font-size:1.3rem;line-height:1.1}.batCal span{font-size:.72rem;text-transform:uppercase}
+.batL.vil .batCal{background:#5b6573}
+.batT{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left}.batT>span{font-size:.86rem;color:var(--muted,#667)}
+.batL.annulee .batT>b{text-decoration:line-through}.batL.annulee{opacity:.75}
+.batTag{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;font-size:.72rem;font-weight:700;vertical-align:2px;text-decoration:none}
+.batTag.possible{background:#fff3e0;color:#8a4b00}.batTag.annulee{background:#eef0f3;color:#4b5563}
+.batEd{flex:none;color:var(--accent);font-size:1.1rem}
+.batPasse summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+.batPasse[open] summary{margin-bottom:8px}
+.batEtapes{margin:0 0 10px;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}

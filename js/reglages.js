@@ -19,7 +19,7 @@ function setInit(){
   $("stProfile").hidden=LIVE;$("stReset").hidden=LIVE;themeSeg();saisonSeg();
   $("stWho").textContent=LIVE&&ME?"Connecté : "+(ME.nom||ME.email)+(ME.admin?" (administrateur)":""):"Mode démo";
   $("stName").value=draft.profile.name;$("stRole").value=draft.profile.role;
-    $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;$("stAnnPdf").value=(draft.annuaire||{}).pdf||"";const dn=draft.nc||{};$("stNcActif").checked=!!dn.actif;$("stNcReserve").checked=dn.reserve!==false;$("stAides").value=(draft.aides||{}).dossier||"";const da=draft.affichage||{};$("stAffF").value=da.fichier||"";$("stAffY").value=da.annee||"";
+    $("stMail").value=draft.mail.url;$("stMailSrv").value=draft.mail.server;$("stCloud").value=draft.cloud.url;$("stAnnPdf").value=(draft.annuaire||{}).pdf||"";const dn=draft.nc||{};$("stNcActif").checked=!!dn.actif;$("stNcReserve").checked=dn.reserve!==false;$("stAides").value=(draft.aides||{}).dossier||"";const da=draft.affichage||{};$("stAffF").value=da.fichier||"";$("stAffY").value=da.annee||"";const db=draft.battues||{};$("stBatF").value=db.fichier||"";
   listEditor($("stCals"),draft.cals,[["name","Nom"],["url","Code d'intégration ou lien public","area"]]);
   listEditor($("stFaq"),draft.faq,[["q","Question"],["a","Réponse","area"],["tag","Thème"]]);
   const ot=Object.assign({},DEFAULTS.outils,draft.outils||{}),oa=ot.admin||{};$("otSite").value=ot.site||"";$("otAmetys").value=ot.ametys||"";$("otIntra").value=ot.intramuros||"";$("otLumi").value=ot.lumiplan||"";
@@ -38,6 +38,9 @@ $("stSave").onclick=async()=>{
   let af=$("stAffF").value.trim();try{const u=new URL(af);af=(u.searchParams.get("dir")||"")+"/"+(u.searchParams.get("openfile")&&u.searchParams.get("scrollto")||"")||af}catch(e){}
   af=decodeURIComponent(af).replace(/^\/+|\/+$/g,"");if(af&&!/\.xlsx$/i.test(af)){toast("Le planning doit être un fichier .xlsx (chemin complet, avec le nom du fichier)");return}
   draft.affichage=Object.assign({},draft.affichage,{fichier:af,annee:+$("stAffY").value||null});if(draft.annuaire.pdf&&!/^https:\/\//.test(draft.annuaire.pdf)){toast("Le lien du PDF doit commencer par https://");return}
+  {let bf=$("stBatF").value.trim();try{const u=new URL(bf);bf=(u.searchParams.get("dir")||"")+"/"+(u.searchParams.get("openfile")&&u.searchParams.get("scrollto")||"")||bf}catch(e){}
+    bf=decodeURIComponent(bf).replace(/^\/+|\/+$/g,"");if(bf&&!/\.xls[xm]$/i.test(bf)){toast("Le classeur des battues doit être un fichier .xlsx ou .xlsm (chemin complet, avec le nom du fichier)");return}
+    draft.battues={fichier:bf}}
   draft.outils={site:$("otSite").value.trim(),ametys:$("otAmetys").value.trim(),intramuros:$("otIntra").value.trim(),lumiplan:$("otLumi").value.trim(),admin:{ametys:$("otAmetysA").checked,intramuros:$("otIntraA").checked,lumiplan:$("otLumiA").checked}};
   {const b=["site","ametys","intramuros","lumiplan"].find(k=>draft.outils[k]&&!/^https:\/\//i.test(draft.outils[k]));if(b){toast("Les adresses des outils doivent commencer par https://");return}}
   draft.cals=draft.cals.filter(c=>c.name||c.url);draft.faq=draft.faq.filter(f=>f.q);draft.links=draft.links.filter(l=>l.url);
@@ -76,7 +79,7 @@ function renderMembers(){
       gs.onchange=async()=>{try{await rpc("portail_membre_groupe",{p_email:m.email,p_groupe:gs.value})}catch(e){toast("Refusé : "+errTxt(e));loadMembers();return}m.groupe=gs.value;toast("Enregistré")}}
     const l=mk("label",{class:"chk"},w);const cb=mk("input",{type:"checkbox"},l);cb.checked=!!m.admin;l.append(" Admin global");
     const rw=mk("div",{class:"mbRo"},w);const roles=new Set(m.roles||[]);
-    [["flyers","Admin Flyers"],["affichage","Admin Affichage"],["salle","Admin Salle des fêtes"],["permanences","Admin Permanences"],["annuaire","Admin Annuaire"]].forEach(([r,lib])=>{const lr=mk("label",{class:"chk"},rw);const c=mk("input",{type:"checkbox"},lr);c.checked=roles.has(r);c.disabled=!!m.admin;lr.append(" "+lib);
+    [["flyers","Admin Flyers"],["affichage","Admin Affichage"],["salle","Admin Salle des fêtes"],["permanences","Admin Permanences"],["annuaire","Admin Annuaire"],["battues","Admin Battues"]].forEach(([r,lib])=>{const lr=mk("label",{class:"chk"},rw);const c=mk("input",{type:"checkbox"},lr);c.checked=roles.has(r);c.disabled=!!m.admin;lr.append(" "+lib);
       c.onchange=async()=>{c.checked?roles.add(r):roles.delete(r);try{await rpc("portail_membre_roles",{p_email:m.email,p_roles:[...roles]})}catch(e){toast("Refusé : "+errTxt(e));loadMembers();return}m.roles=[...roles];toast("Enregistré")}});
     if(m.admin)mk("span",{class:"note",text:"(l'admin global a déjà tous les droits)"},rw);
     const gen=mk("button",{class:"btn mini",type:"button",text:m.a_code?"Nouveau code":"Générer un code"},w);

@@ -16,6 +16,7 @@ const DEFAULTS={
   annuaire:{pdf:""},
   aides:{dossier:""},
   affichage:{fichier:"",annee:null,positions:{}},
+  battues:{fichier:""},
   nc:{actif:false,reserve:true},
   cals:[{name:"Salle des fêtes",url:""}],
   faq:[
@@ -57,7 +58,7 @@ const sb=LIVE?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{
 if(LIVE){document.body.classList.add("live");Object.assign(DEFAULTS,{faq:[],links:[]});DEFAULTS.profile={name:"",role:"",tel:"",mail:""}}
 const LS={get:k=>{try{return JSON.parse(localStorage.getItem(KEY+k)||"null")}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(KEY+k):localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
 let D,ME=null;
-const SHARED=["flyers","mail","cloud","annuaire","nc","aides","affichage","cals","faq","links","outils"];
+const SHARED=["flyers","mail","cloud","annuaire","nc","aides","affichage","battues","cals","faq","links","outils"];
 function load(){try{D=Object.assign(structuredClone(DEFAULTS),JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){D=structuredClone(DEFAULTS)}}
 function save(){
   if(!LIVE){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}return}
@@ -80,7 +81,7 @@ async function rpc(fn,args,re){
   if(c&&!re&&(c==="SESSION_EXPIREE"||c==="CODE_INCONNU")&&String(CODE()||"").startsWith("S-")&&await ouvrir(true).catch(()=>false))return rpc(fn,args,true);
   if(c)throw errCode(c);if(r.error)throw r.error;return r.data}
 const errTxt=e=>(e&&e.message||"").replace(/^.*?:\s*/,"")||"erreur";
-function oublierLocal(){[".code",".exp",".cache",".annu",".annl",".photos",".deck",".aides",".affichage",".perm",".session",".lien"].forEach(k=>LS.set(k,null));try{Object.keys(localStorage).filter(k=>k.startsWith(KEY+".cal")).forEach(k=>localStorage.removeItem(k))}catch(e){}ME=null;ACCES=null;AP=undefined;cleOublier()}
+function oublierLocal(){[".code",".exp",".cache",".annu",".annl",".photos",".deck",".aides",".affichage",".battues",".perm",".session",".lien"].forEach(k=>LS.set(k,null));try{Object.keys(localStorage).filter(k=>k.startsWith(KEY+".cal")).forEach(k=>localStorage.removeItem(k))}catch(e){}ME=null;ACCES=null;AP=undefined;cleOublier()}
 async function loadLive(fromLogin){
   try{await ouvrir()}catch(e){if(e.code==="APPAREIL_RETIRE"){oublierLocal();toast("Cet appareil n'a plus accès : reconnectez-vous");return}}
   if(!CODE()){ME=null;return}

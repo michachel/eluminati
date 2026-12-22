@@ -211,6 +211,35 @@
         <p class="note">Le planning se modifie dans le fichier Excel (il faut avoir le droit de modifier ce fichier dans Nextcloud). Les positions des panneaux sont enregistrées pour tout le monde.</p></div>
     </section>
 
+    <!-- BATTUES (v3.22) -->
+    <section class="view" id="v-battues" hidden>
+      <div class="seg" id="batSeg" role="group" aria-label="Commune"></div>
+      <div class="card batEtat" id="batEtat" role="status"></div>
+      <h3 class="pmMois" id="batH">Prochaines battues</h3>
+      <div id="batList" class="view" style="gap:8px"></div>
+      <details class="card batPasse" id="batPasseW" hidden><summary>Battues passées</summary><div id="batPasse" class="view" style="gap:8px"></div></details>
+      <p class="note" id="batInfo">Lecture du classeur…</p>
+      <button class="btn cgAdd" id="batAdd" type="button" hidden>+ Ajouter une battue</button>
+      <form class="card cgForm" id="batForm" hidden>
+        <h3 id="batFT">Nouvelle battue</h3>
+        <label class="f">Date<input type="date" id="batFD" required></label>
+        <div class="f"><span>Commune</span><div class="seg" id="batFC" role="group" aria-label="Commune"></div></div>
+        <div class="f"><span>Statut</span><div class="seg" id="batFS" role="group" aria-label="Statut"></div></div>
+        <label class="f">Remarque (facultatif, affichée sur le site)<input type="text" id="batFR" maxlength="200" placeholder="Ex. secteur bois de …"></label>
+        <p class="note" id="batFMsg" hidden></p>
+        <div class="cgB"><button class="btn primary" type="submit" id="batFOk">Enregistrer</button><button class="btn" type="button" id="batFNon">Annuler</button></div>
+        <p class="note">Pour annuler une battue, mettez le statut « Annulée » : elle reste visible, barrée, pour prévenir les habitants. Ensuite, mettez le site à jour (encadré ci-dessous).</p>
+      </form>
+      <div class="card batSite" id="batSite" hidden>
+        <h3>Mettre le site de la mairie à jour</h3>
+        <p class="note" id="batSiteMsg" hidden></p>
+        <ol class="batEtapes"><li>Téléchargez le fichier <b>battues.json</b>.</li><li>Dans Ametys, ouvrez l'<b>Explorateur de ressources</b>, dossier <b>« battues »</b>.</li><li>Remplacez <b>battues.json</b> par le fichier téléchargé (même nom).</li></ol>
+        <div class="pmBtns"><button class="btn primary" id="batJson" type="button">Télécharger battues.json</button><a class="btn" id="batAmetys" href="#" target="_blank" rel="noopener" hidden>Ouvrir Ametys</a></div>
+        <p class="note">Plus besoin de la macro Excel : le fichier est fabriqué ici à partir du classeur.</p>
+      </div>
+      <div class="pmBtns" id="batAdmin" hidden><a class="btn mini" id="batEdit" href="#" target="_blank" rel="noopener" hidden>Ouvrir le classeur dans Nextcloud</a><a class="btn mini" href="#/journal/battues">Journal des modifications</a></div>
+    </section>
+
     <!-- NOUVEAUTÉS -->
     <section class="view" id="v-news" hidden>
       <div id="nwList" class="view" style="gap:10px"></div>
@@ -405,6 +434,8 @@
         <label class="ck"><input type="checkbox" id="stNcReserve"> Réserver les agendas et le PDF de l'annuaire aux élus qui ont relié leur Nextcloud</label>
         <div class="setrow"><label class="f">Planning d'affichage Atria : fichier Excel dans Nextcloud (chemin ou lien)<input type="text" id="stAffF" placeholder="MAIRIE/…/Affichage/cepet.xlsx"></label>
           <label class="f">Année du planning<input type="number" id="stAffY" min="2024" max="2100" placeholder="2027"></label></div>
+        <div class="setrow"><label class="f">Battues : classeur Excel dans Nextcloud (chemin ou lien)<input type="text" id="stBatF" placeholder="MAIRIE/17-SUPPORT-INFORMATIQUE/Paramétrage site web/Chasse/battues.xlsm"></label></div>
+        <p class="note">Classeur des battues (onglet « Battues » : Date, Commune, Statut, Remarque). Chaque élu le lit avec son propre compte Nextcloud ; les Admin Battues doivent avoir le droit de le modifier dans Nextcloud.</p>
         <div class="setrow"><label class="f">Dossier des aides dans Nextcloud (ex. Mairie/Aides)<input type="text" id="stAides" placeholder="MAIRIE/00-RESSOURCES-TRANSVERSES/Aides (ou collez le lien Nextcloud)"></label></div>
         <p class="note">Une fois le relais installé, chaque élu peut relier son compte Nextcloud depuis la tuile Nextcloud et voit ses cartes Deck dans « Mes objectifs ».</p>
       </div>
@@ -481,6 +512,7 @@
 <script src="js/annuaire.js"></script>
 <script src="js/nextcloud.js"></script>
 <script src="js/affichage.js"></script>
+<script src="js/battues.js"></script>
 <script src="js/evenements.js"></script>
 <script src="js/aides.js"></script>
 <script src="js/objectifs.js"></script>
