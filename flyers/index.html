@@ -116,6 +116,14 @@ body.mapfull .toast{bottom:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) +
 .fullbar span{flex:1;min-width:0;line-height:1.25}
 .fullbar button{flex:none;padding:6px 10px}
 .mapbox.small{height:min(45vh,340px)}
+.posbtn{position:absolute;left:8px;bottom:8px;z-index:3;display:flex;align-items:center;gap:6px;min-height:40px;padding:8px 12px;border-radius:999px;font-weight:700;font-size:.9rem;box-shadow:0 1px 4px rgba(0,0,0,.25);background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.posbtn.on{background:#1a73e8;color:#fff;border-color:#1a73e8}
+.posbtn.on::before{content:"";width:9px;height:9px;border-radius:50%;background:#fff;animation:posPulse 1.6s ease-in-out infinite}
+.mapbox.full .posbtn{bottom:max(28px,calc(env(safe-area-inset-bottom,0px) + 22px))}
+.mapbox.full .fullconf:not([hidden])~.posbtn{display:none}
+@keyframes posPulse{0%,100%{opacity:1}50%{opacity:.3}}
+.posme{animation:posPulse 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.posbtn.on::before,.posme{animation:none}}
 .mapbox svg{width:100%;height:100%;display:block;cursor:grab}
 .mapctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
 .mapctl button{width:36px;height:36px;padding:0;font-size:1.1rem;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.15)}
@@ -405,7 +413,7 @@ function MapView(box,onTap,onContext){
   const at=mk("div",{class:"attrib",text:"© les contributeurs d'OpenStreetMap"},box);
   let vb=null;
   const upp=()=>{const r=svg.getBoundingClientRect();return r.width&&vb?Math.max(vb[2]/r.width,vb[3]/r.height):1};
-  function scale(){const u=upp();layer.querySelectorAll("[data-r]").forEach(c=>c.setAttribute("r",c.dataset.r*u))}
+  function scale(){const u=upp();svg.querySelectorAll("[data-r]").forEach(c=>c.setAttribute("r",c.dataset.r*u));svg.querySelectorAll("[data-fs]").forEach(t=>{t.setAttribute("font-size",t.dataset.fs*u);t.setAttribute("stroke-width",3*u);if(t.dataset.dy)t.setAttribute("y",+t.dataset.y0-t.dataset.dy*u)})}
   function set(v){vb=v;svg.setAttribute("viewBox",v.join(" "));scale()}
   function fitTo(b){const r=svg.getBoundingClientRect();if(!r.width)return false;const asp=r.width/r.height;let [x,y,w,h]=b;
     if(w/h>asp){const nh=w/asp;y-=(nh-h)/2;h=nh}else{const nw=h*asp;x-=(nw-w)/2;w=nw}set([x,y,w,h]);return true}
@@ -431,7 +439,7 @@ function MapView(box,onTap,onContext){
     else if(pts.size===1){const [p]=[...pts.values()];start={x:p[0],y:p[1],vb:vb.slice()};pinch=null}});
   svg.addEventListener("pointercancel",e=>{clearTimeout(lp);pts.delete(e.pointerId);start=null;pinch=null});
   let fitBox=null;
-  const api={layer,scale,btn,box,
+  const api={layer,svg,scale,btn,box,
     fit(){const b=fitBox&&fitBox()||[0,0,MAP.w,MAP.h];if(!fitTo(b))requestAnimationFrame(()=>fitTo(b))},
     ensure(){if(!vb)api.fit();else{scale()}},
     show(b){if(b)fitTo(b)},
@@ -479,7 +487,7 @@ function drawHome(){
   const gb=sv("g",{},L);[].forEach(b=>{const st=stById(b.street);if(!st)return;const g=gById(groupOf(b.street));const p=ll2px(b.lat,b.lon);
     const c=sv("circle",{cx:p[0],cy:p[1],"data-r":5,r:5,fill:"#fff",stroke:g?g.color:"#555","stroke-width":2.5,"vector-effect":"non-scaling-stroke","data-bid":b.id,"data-sid":b.street,style:"cursor:pointer"},gb);
     sv("title",{},c).textContent="Boîte aux lettres · "+st.n+(b.label?" · "+b.label:"")});
-  home.ensure();updFullBar();updConfirm();
+  home.ensure();updFullBar();updConfirm();posUi();
   const lg=$("homeLegend");lg.textContent="";const add=(c,t)=>{const s=mk("span",{},lg);const i=mk("i",{},s);i.style.background=c;s.appendChild(document.createTextNode(t))};
   mk("span",{text:"Trait plein : rue faite · pointillés : à faire · couleur : groupe · tirets violets : limite de la commune"},lg);
   if(GEO){const miss=S.streets.filter(s=>!geoOf(s.id)&&!boxesOf(s.id).length).length;if(miss)mk("span",{text:plural(miss,"rue")+" introuvable"+(miss>1?"s":"")+" sur la carte (vérifiez le nom dans Réglages)"},lg)}
@@ -623,6 +631,61 @@ function removeStreet(sid){S.streets=S.streets.filter(s=>s.id!==sid);delete S.zo
 // bouton en deux temps : premier appui « Sûr ? », second appui exécute
 function confirmBtn(label,aria,fn){const b=mk("button",{class:"sm",text:label,"aria-label":aria});b.onclick=()=>{if(b.dataset.c){fn()}else{b.dataset.c="1";b.textContent="Sûr ?";setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent=label}},3000)}};return b}
 
+
+/* ---------- positions partagées pendant la tournée (seulement depuis Élu'minati, campagne en cours) ---------- */
+const POS={on:false,watch:null,me:null,others:[],lastSent:0,lastRead:0,since:0,lock:null,layer:null,btn:null,ctr:null,busy:false,camp:null};
+const POS_MAX=3*3600e3,M_PX=40075016*Math.cos(43.75*Math.PI/180)/MAP.n;// mètres par pixel de la carte
+const posCode=()=>window.__portailCode||null;
+function posAvail(){return !!(posCode()&&window.__sb&&S.campId&&!campDone())}
+async function posRpc(fn,args){const {data,error}=await window.__sb.rpc(fn,Object.assign({p_code:posCode(),p_camp:POS.camp||S.campId},args||{}));if(error)throw error;if(data&&data.erreur)throw new Error(data.erreur);return data||{}}
+function posGot(d){POS.others=Array.isArray(d.autres)?d.autres:[];if(d.hors_zone&&POS.on&&!POS.warned){POS.warned=1;toast("Vous semblez hors de Cépet : position non partagée")}posUi()}
+async function posSend(force){if(!POS.on||!POS.me||POS.busy)return;const now=Date.now();if(!force&&now-POS.lastSent<15000)return;
+  POS.busy=true;try{posGot(await posRpc("portail_flyers_position",{p_lat:POS.me.lat,p_lon:POS.me.lon,p_prec:Math.round(POS.me.prec||0),p_group:S.group||""}));POS.lastSent=now;POS.lastRead=now}
+  catch(e){if(/terminée/.test(e.message||"")){posStop(true);toast("Campagne terminée : partage arrêté")}}finally{POS.busy=false}}
+async function posRead(){if(!posCode()||!S.campId||POS.busy)return;POS.busy=true;try{posGot(await posRpc("portail_flyers_positions"));POS.lastRead=Date.now()}catch(e){}finally{POS.busy=false}}
+async function posLock(){try{if(POS.on&&navigator.wakeLock&&!document.hidden&&!POS.lock){POS.lock=await navigator.wakeLock.request("screen");POS.lock.addEventListener("release",()=>POS.lock=null)}}catch(e){}}
+function posStart(){
+  if(!navigator.geolocation){toast("Ce téléphone ne donne pas sa position");return}
+  if(!posAvail()){toast("Partage possible seulement pendant une campagne en cours");return}
+  POS.on=true;POS.camp=S.campId;POS.since=POS.since||Date.now();POS.warned=0;ls.set("pos",JSON.stringify({camp:POS.camp,since:POS.since}));
+  POS.watch=navigator.geolocation.watchPosition(p=>{const first=!POS.me;const prev=POS.me;POS.me={lat:p.coords.latitude,lon:p.coords.longitude,prec:p.coords.accuracy,at:Date.now()};
+      posDraw();if(first||!prev||meters(prev,POS.me)>12)posSend(first);if(first)toast("📍 Votre position est partagée avec les élus de la campagne")},
+    e=>{if(e.code===1){posStop(true);toast("Position refusée : autorisez-la dans les réglages du navigateur")}else if(!POS.me)toast("Position introuvable pour l'instant, on continue d'essayer…")},
+    {enableHighAccuracy:true,maximumAge:10000,timeout:30000});
+  posLock();posUi();
+}
+function posStop(silent){if(POS.watch!=null)try{navigator.geolocation.clearWatch(POS.watch)}catch(e){}
+  const was=POS.on;POS.on=false;POS.watch=null;POS.me=null;POS.since=0;ls.set("pos","");try{if(POS.lock)POS.lock.release()}catch(e){}POS.lock=null;
+  if(was&&posCode())posRpc("portail_flyers_position",{p_lat:null,p_lon:null,p_prec:null,p_group:""}).catch(()=>{});
+  if(was&&!silent)toast("Partage de position arrêté");posUi();posDraw()}
+function posUi(){if(!home)return;const box=$("homeMap");
+  if(!POS.btn){POS.btn=mk("button",{type:"button",class:"posbtn",onclick:()=>POS.on?posStop():posStart()},box);
+    POS.ctr=home.btn("◎","Me centrer sur ma position",()=>{if(POS.me){const p=ll2px(POS.me.lat,POS.me.lon);home.show([p[0]-250,p[1]-250,500,500])}});
+    POS.layer=sv("g",{"aria-label":"Positions des élus"},home.svg)}
+  if(POS.on&&(!posAvail()||POS.camp!==S.campId))posStop(true);
+  const ok=posAvail();POS.btn.hidden=!ok&&!POS.on;POS.btn.classList.toggle("on",POS.on);
+  const n=POS.others.length;POS.btn.textContent=POS.on?"Je partage · Arrêter":"📍 Partager ma position"+(n?" ("+n+" en ligne)":"");
+  POS.btn.setAttribute("aria-pressed",POS.on?"true":"false");POS.ctr.hidden=!POS.me;
+  const lg=$("homeLegend");let sp=document.getElementById("posLeg");if(lg&&!sp)sp=mk("span",{id:"posLeg"},lg);
+  if(sp){sp.hidden=!(n||POS.on);sp.textContent=(POS.on?"Point bleu : vous · ":"")+(n?plural(n,"élu")+(n>1?" partagent leur":" partage sa")+" position (prénom sur la carte)":"personne d'autre ne partage sa position pour l'instant")}
+  posDraw()}
+function posDraw(){const L=POS.layer;if(!L)return;L.textContent="";
+  const lab=(p,txt,col)=>{const t=sv("text",{x:p[0],y:p[1],"data-y0":p[1],"data-dy":18,"data-fs":12,"text-anchor":"middle","font-weight":"700",fill:col,stroke:"#fff","stroke-width":3,"paint-order":"stroke","font-family":"system-ui,sans-serif"},L);t.textContent=txt};
+  if(S.campId)POS.others.forEach(o=>{const p=ll2px(o.lat,o.lon);const g=gById(o.groupe);const col=g?g.color:"#555";const old=o.age>60;
+    const c=sv("circle",{cx:p[0],cy:p[1],"data-r":8,r:8,fill:col,stroke:"#fff","stroke-width":3,"vector-effect":"non-scaling-stroke","fill-opacity":old?.45:1},L);
+    sv("title",{},c).textContent=o.nom+(g?" · "+g.name:"")+(old?" · il y a "+Math.round(o.age/60)+" min":"");lab(p,o.nom,col)});
+  if(POS.on&&POS.me){const p=ll2px(POS.me.lat,POS.me.lon);
+    if(POS.me.prec>15)sv("circle",{cx:p[0],cy:p[1],r:Math.min(POS.me.prec,500)/M_PX,fill:"#1a73e8","fill-opacity":.12,stroke:"#1a73e8","stroke-opacity":.35,"stroke-width":1,"vector-effect":"non-scaling-stroke"},L);
+    sv("circle",{cx:p[0],cy:p[1],"data-r":14,r:14,fill:"#1a73e8","fill-opacity":.25,class:"posme"},L);
+    const c=sv("circle",{cx:p[0],cy:p[1],"data-r":8,r:8,fill:"#1a73e8",stroke:"#fff","stroke-width":3,"vector-effect":"non-scaling-stroke"},L);sv("title",{},c).textContent="Vous";lab(p,"Vous","#1a73e8")}
+  if(home)home.scale()}
+setInterval(()=>{if(document.hidden||S.view!=="tour"||!posCode())return;
+  if(POS.on&&Date.now()-POS.since>POS_MAX){posStop(true);toast("Partage arrêté automatiquement après 3 h");return}
+  if(POS.on&&POS.me&&Date.now()-POS.lastSent>=15000){posSend(true);return}
+  if(Date.now()-POS.lastRead>=5000){if(S.campId)posRead();else if(POS.others.length){POS.others=[];posDraw()}}},2500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){posLock();if(POS.on)posSend(true);else posRead()}});
+window.addEventListener("pagehide",()=>{/* on garde le partage : il reprend au retour sur la page, et s'efface seul au bout de 3 min sans nouvelles */});
+function posResume(){try{const r=JSON.parse(ls.get("pos")||"null");if(r&&r.camp===S.campId&&Date.now()-r.since<POS_MAX&&posAvail()){POS.since=r.since;posStart()}}catch(e){}}
 /* ---------- rendu : tournée ---------- */
 let currentRoute=[];
 function progOf(list){const n=list.length,d=list.filter(s=>isDone(s.id)).length;return {n,d,pct:n?Math.round(d/n*100):0}}
@@ -838,7 +901,7 @@ async function start(){
   db.doc("config/zones").onSnapshot(snap=>{if(zSave.pending())return;const d=snap.exists?snap.data():null;const z=d?JSON.parse(JSON.stringify(d)):{};
     S.zones={groups:Array.isArray(z.groups)?z.groups:[],assign:z.assign||{},order:z.order||{}};if(S.group&&!gById(S.group))S.group=null;render()},()=>{});
   db.doc("config/boxes").onSnapshot(snap=>{if(bxSave.pending())return;const d=snap.exists?snap.data():null;S.boxes=d&&Array.isArray(d.list)?JSON.parse(JSON.stringify(d.list)).filter(b=>b&&isFinite(b.lat)&&isFinite(b.lon)):[];render()},()=>{});
-  db.collection("campaigns").onSnapshot(snap=>{S.campaigns=snap.docs.filter(d=>d.exists).map(d=>Object.assign({id:d.id},d.data()));
+  db.collection("campaigns").onSnapshot(snap=>{S.campaigns=snap.docs.filter(d=>d.exists).map(d=>Object.assign({id:d.id},d.data()));if(!POS.resumed){POS.resumed=1;setTimeout(posResume,300)}
     const act=S.campaigns.filter(c=>!c.archived).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
     if(!S.campId||!S.campaigns.find(c=>c.id===S.campId)){const nid=act[0]?act[0].id:(S.campaigns.slice().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))[0]||{}).id||null;if(nid!==S.campId||!S.unsubDone){S.campId=nid;subDone();return}}
     if(!S.unsubDone&&S.campId){subDone();return}render()},()=>{});

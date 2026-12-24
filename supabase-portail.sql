@@ -1480,4 +1480,85 @@ create policy kv_admin on public.kv to authenticated using (flyers_is_admin()) w
 alter table public.kv replica identity full;
 do $$ begin alter publication supabase_realtime add table public.kv; exception when duplicate_object or undefined_object then null; end $$;
 
+-- ----------------------------------------------------------------------
+-- Flyers : positions partagées pendant les tournées (v3.23, migration eluminati_v3230_positions_tournee)
+-- ----------------------------------------------------------------------
+create table if not exists public.portail_positions (
+  email   citext not null primary key,
+  camp    text not null,
+  lat     double precision not null,
+  lon     double precision not null,
+  prec    real,
+  groupe  text not null default '',
+  maj_le  timestamptz not null default now()
+);
+alter table public.portail_positions enable row level security;
+revoke all on public.portail_positions from anon, authenticated;
+
+-- Liste des autres élus qui partagent leur position sur la campagne (vue depuis la page Flyers)
+CREATE OR REPLACE FUNCTION public.portail__positions(p_moi citext, p_camp text)
+ RETURNS jsonb
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'nom', split_part(trim(m.nom), ' ', 1) || case when position(' ' in trim(m.nom)) > 0 then ' ' || left(trim(substr(trim(m.nom), position(' ' in trim(m.nom)) + 1)), 1) || '.' else '' end,
+      'groupe', p.groupe, 'lat', p.lat, 'lon', p.lon, 'prec', p.prec,
+      'age', extract(epoch from now() - p.maj_le)::int) order by m.nom), '[]'::jsonb)
+  from portail_positions p join portail_membres m on m.email = p.email
+  where p.camp = p_camp and p.email <> p_moi and p.maj_le > now() - interval '3 minutes';
+$function$;
+revoke all on function public.portail__positions(citext, text) from public, anon, authenticated;
+
+-- Envoie (ou retire, si p_lat est nul) ma position, et renvoie celles des autres
+CREATE OR REPLACE FUNCTION public.portail_flyers_position(p_code text, p_camp text, p_lat double precision, p_lon double precision, p_prec real, p_group text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare m public.portail_membres := portail_qui(p_code); c jsonb;
+begin
+  if m.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  if p_camp !~ '^[A-Za-z0-9_-]{1,80}$' then raise exception 'Campagne invalide'; end if;
+  delete from portail_positions where maj_le < now() - interval '1 hour';  -- rien n'est gardé après la tournée
+  if p_lat is null then
+    delete from portail_positions where email = m.email;
+  else
+    select data into c from kv where path = 'campaigns/' || p_camp;
+    if c is null then raise exception 'Campagne inconnue'; end if;
+    if coalesce((c->>'archived')::boolean, false) then
+      delete from portail_positions where email = m.email;
+      raise exception 'Campagne terminée : partage arrêté';
+    end if;
+    -- uniquement autour de Cépet (évite de diffuser une position prise ailleurs)
+    if p_lat not between 43.60 and 43.90 or p_lon not between 1.25 and 1.60 then
+      delete from portail_positions where email = m.email;
+      return jsonb_build_object('hors_zone', true, 'autres', portail__positions(m.email, p_camp));
+    end if;
+    insert into portail_positions(email, camp, lat, lon, prec, groupe, maj_le)
+    values (m.email, p_camp, round(p_lat::numeric, 5), round(p_lon::numeric, 5), least(coalesce(p_prec, 0), 5000), left(coalesce(p_group, ''), 40), now())
+    on conflict (email) do update set camp = excluded.camp, lat = excluded.lat, lon = excluded.lon, prec = excluded.prec, groupe = excluded.groupe, maj_le = now();
+  end if;
+  return jsonb_build_object('autres', portail__positions(m.email, p_camp));
+end $function$;
+revoke all on function public.portail_flyers_position(text, text, double precision, double precision, real, text) from public;
+grant execute on function public.portail_flyers_position(text, text, double precision, double precision, real, text) to anon, authenticated;
+
+-- Lecture seule (élu qui ne partage pas)
+CREATE OR REPLACE FUNCTION public.portail_flyers_positions(p_code text, p_camp text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare m public.portail_membres := portail_qui(p_code);
+begin
+  if m.email is null then return jsonb_build_object('erreur', 'CODE_INCONNU'); end if;
+  return jsonb_build_object('autres', portail__positions(m.email, coalesce(p_camp, '')));
+end $function$;
+revoke all on function public.portail_flyers_positions(text, text) from public;
+grant execute on function public.portail_flyers_positions(text, text) to anon, authenticated;
+
 -- Fin. Toute évolution : une migration nommée eluminati_vXYZ_… appliquée à la base, puis reportée ici.

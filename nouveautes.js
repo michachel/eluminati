@@ -2,6 +2,12 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.23", date: "24 décembre 2026", titre: "Se voir sur la carte pendant la tournée", points: [
+    "Dans Flyers, pendant une campagne en cours, le bouton « Partager ma position » montre aux autres élus où vous êtes sur la carte.",
+    "Vous voyez aussi ceux qui partagent : un point à la couleur de leur groupe, avec leur prénom.",
+    "Le partage s'arrête quand vous appuyez sur « Arrêter », à la fin de la campagne, ou tout seul au bout de 3 heures. Rien n'est gardé après la tournée.",
+    "L'écran reste allumé pendant le partage : le téléphone ne donne plus sa position quand il est en veille."
+  ]},
   { v: "3.22.1", date: "22 décembre 2026", titre: "Animations en boucle", points: [
     "Les blasons et bandeaux animés de la signature tournent maintenant en boucle, sans s'arrêter."
   ]},

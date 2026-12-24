@@ -1,6 +1,9 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
-3.22.1 — 22 décembre 2026
+3.23.0 — 24 décembre 2026
+- Flyers : partage de position pendant la tournée (demande Micha). Bouton « Partager ma position » sur la carte (aussi en plein écran), seulement depuis Élu'minati et pendant une campagne non archivée. Autres élus = point couleur du groupe + prénom et initiale (grisé au-delà d'1 min sans nouvelles, masqué au-delà de 3 min). Bouton ◎ pour se recentrer.
+- Envoi au plus toutes les 15 s (ou dès 12 m de déplacement), relecture des autres toutes les 5 s sur l'onglet Tournée. Écran maintenu allumé (Wake Lock) car la position n'est plus donnée écran éteint. Arrêt : bouton, campagne terminée, changement de campagne, 3 h max. Reprise auto au rechargement de la page.
+- Base : table portail_positions (une ligne par élu, effacée à l'arrêt, purge des positions de plus d'1 h), fonctions portail_flyers_position / portail_flyers_positions (code ou session de l'appareil), positions acceptées seulement autour de Cépet. Migration eluminati_v3230_positions_tournee. — 22 décembre 2026
 - Blasons, bandeaux et GIF fabriqués dans l'appli tournent EN BOUCLE (Micha : l'animation s'arrêtait et Outlook affichait un bouton pause). Ancienne règle « 3 passages » abandonnée : loop=0 dans les scripts outils/, octets NETSCAPE2.0 des GIF passés à 0.
 
 3.22.0 — 22 décembre 2026
