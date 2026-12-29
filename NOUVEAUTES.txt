@@ -1,5 +1,8 @@
 ÉLU'MINATI — historique des versions (X.Y.Z : X = gros changement, Y = nouvelle fonction, Z = correction)
 
+3.24.0 — 29 décembre 2026
+- Flyers : renommer une rue (demande Micha). Réglages › Rues et lotissements › « Renommer » sous le nom (admins). Affichage partout « Nouveau nom (nom d'origine) ». Stockage dans config/streets : n = affichage, o = nom d'origine, k figé sur la clé carte d'origine (la rue reste à sa place sur la carte). Nom vide ou égal à l'origine = retour au nom d'origine. Ajout à la main : le nom d'origine et le nouveau nom comptent comme déjà présents.
+
 3.23.0 — 24 décembre 2026
 - Flyers : partage de position pendant la tournée (demande Micha). Bouton « Partager ma position » sur la carte (aussi en plein écran), seulement depuis Élu'minati et pendant une campagne non archivée. Autres élus = point couleur du groupe + prénom et initiale (grisé au-delà d'1 min sans nouvelles, masqué au-delà de 3 min). Bouton ◎ pour se recentrer.
 - Envoi au plus toutes les 15 s (ou dès 12 m de déplacement), relecture des autres toutes les 5 s sur l'onglet Tournée. Écran maintenu allumé (Wake Lock) car la position n'est plus donnée écran éteint. Arrêt : bouton, campagne terminée, changement de campagne, 3 h max. Reprise auto au rechargement de la page.

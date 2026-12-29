@@ -2,6 +2,11 @@
 // À compléter à chaque version, en mots simples : ce que ça change pour l'élu, pas comment c'est fait.
 // Le détail technique reste dans NOUVEAUTES.txt.
 window.NOUVEAUTES = [
+  { v: "3.24", date: "29 décembre 2026", titre: "Renommer une rue", points: [
+    "Flyers : les administrateurs peuvent renommer une rue dans Réglages › Rues et lotissements, avec le lien « Renommer » sous son nom.",
+    "Le nouveau nom s'affiche partout, suivi du nom d'origine entre parenthèses, par exemple « Rue Jean Jaurès (Rue des Cerisiers) ». La rue reste au même endroit sur la carte.",
+    "Pour revenir au nom d'origine, videz la case et validez."
+  ]},
   { v: "3.23", date: "24 décembre 2026", titre: "Se voir sur la carte pendant la tournée", points: [
     "Dans Flyers, pendant une campagne en cours, le bouton « Partager ma position » montre aux autres élus où vous êtes sur la carte.",
     "Vous voyez aussi ceux qui partagent : un point à la couleur de leur groupe, avec leur prénom.",

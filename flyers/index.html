@@ -81,6 +81,8 @@ a{color:var(--accent)}
 .tbl{display:flex;flex-direction:column}
 .trow{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,160px) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .trow:first-child{border-top:0}
+.trow .lnk{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;font:inherit;cursor:pointer;min-height:0}
+.rnbox{display:flex;gap:6px;align-items:center}.rnbox input{flex:1;min-width:0}
 .trow .meta{font-size:.78rem;color:var(--muted);margin-top:2px}
 @media (max-width:460px){.trow{grid-template-columns:minmax(0,1fr) auto}.trow>div:first-child{grid-column:1/-1}.trow select{grid-column:1;grid-row:2}.trow>button{grid-column:2;grid-row:2}
   .grp{grid-template-columns:auto minmax(0,1fr)}.grp>.note,.grp>span:last-child,.grp>button{grid-row:2}.grp>.note{grid-column:1/2;align-self:center}.grp>span:last-child,.grp>button{grid-column:2;justify-self:end}
@@ -626,6 +628,19 @@ async function toggleDone(sid){if(campDone()){toast("Campagne terminée : consul
 function setGroup(sid,gid){const old=groupOf(sid);if(old&&S.zones.order[old])S.zones.order[old]=S.zones.order[old].filter(x=>x!==sid);
   if(gid){S.zones.assign[sid]=gid;if(S.zones.order[gid])S.zones.order[gid]=S.zones.order[gid].filter(x=>x!==sid).concat([sid])}else delete S.zones.assign[sid];zSave.save();render()}
 function moveStreet(gid,sid,delta){const ids=orderedStreets(gid).map(s=>s.id);const i=ids.indexOf(sid),j=i+delta;if(i<0||j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];S.zones.order[gid]=ids;zSave.save();render()}
+/* Renommer une rue : nouveau nom affiché partout, nom d'origine gardé entre parenthèses.
+   s.o = nom d'origine, s.k figé = la rue reste au même endroit sur la carte. Nom vide ou identique = retour au nom d'origine. */
+const bareName=s=>s.o&&s.n.endsWith(" ("+s.o+")")?s.n.slice(0,-(s.o.length+3)):s.n;
+function renameStreet(sid,v){const s=stById(sid);if(!s)return;v=(v||"").replace(/\s+/g," ").trim().slice(0,100);const orig=s.o||s.n;
+  if(!v||v.toLowerCase()===orig.toLowerCase()){if(!s.o)return;s.n=s.o;delete s.o;toast("Nom d'origine remis")}
+  else{if(!s.k)s.k=keyOf(s);s.o=orig;s.n=v+" ("+orig+")";toast("Rue renommée")}
+  stSave.save();render()}
+function editStreetName(s,box){box.textContent="";const f=mk("div",{class:"rnbox"},box);
+  const i=mk("input",{type:"text",id:"rni-"+s.id,"aria-label":"Nouveau nom de "+(s.o||s.n),placeholder:"Nouveau nom"},f);i.value=s.o?bareName(s):"";
+  mk("div",{class:"meta",text:"Nom d'origine, gardé entre parenthèses : "+(s.o||s.n)+(s.o?". Videz la case pour le remettre.":"")},box);
+  const ok=mk("button",{class:"sm",text:"OK"},f);ok.onclick=()=>renameStreet(s.id,i.value);
+  const no=mk("button",{class:"sm ghost",text:"Annuler"},f);no.onclick=()=>render();
+  i.onkeydown=e=>{if(e.key==="Enter")ok.click();if(e.key==="Escape")render()};i.focus()}
 function removeStreet(sid){S.streets=S.streets.filter(s=>s.id!==sid);delete S.zones.assign[sid];Object.keys(S.zones.order).forEach(g=>S.zones.order[g]=S.zones.order[g].filter(x=>x!==sid));
   const nb=S.boxes.length;S.boxes=S.boxes.filter(b=>b.street!==sid);zSave.save();stSave.save();if(nb!==S.boxes.length)bxSave.save();render();toast("Supprimée")}
 // bouton en deux temps : premier appui « Sûr ? », second appui exécute
@@ -769,8 +784,9 @@ function renderStreets(){
   const t=$("streetTable");t.textContent="";
   if(!list.length)mk("div",{class:"note",text:S.streets.length?"Aucune rue ne correspond.":"Aucune rue pour l'instant : ajoutez-les ci-dessus."},t);
   list.forEach(s=>{const r=mk("div",{class:"trow"},t);
-    const l=mk("div",{},r);mk("div",{class:"sname",id:"n-"+s.id,text:s.n},l).style.fontWeight="600";
-    if(GEO)mk("div",{class:"meta",text:geoOf(s.id)?"sur la carte":"introuvable sur la carte : vérifiez l'orthographe"},l);
+    const l=mk("div",{},r);const nl=mk("div",{class:"sname",id:"n-"+s.id,text:s.n},l);nl.style.fontWeight="600";
+    const mt=mk("div",{class:"meta"},l);if(GEO)mk("span",{text:(geoOf(s.id)?"sur la carte":"introuvable sur la carte : vérifiez l'orthographe")+" · "},mt);
+    const rb=mk("button",{class:"lnk",id:"rn-"+s.id,text:"Renommer","aria-label":"Renommer "+s.n},mt);rb.onclick=()=>editStreetName(s,l);
     const sel=mk("select",{id:"g-"+s.id,"aria-label":"Groupe de "+s.n},r);groupOptions(sel,true);sel.value=gById(groupOf(s.id))?groupOf(s.id):"";sel.onchange=()=>setGroup(s.id,sel.value||null);
     r.appendChild(confirmBtn("Supprimer","Supprimer "+s.n,()=>removeStreet(s.id)))});
 }
@@ -851,7 +867,7 @@ $("groupSel").addEventListener("change",()=>{if(home)home.fit()});
 $("streetSearch").oninput=()=>renderStreets();$("streetFilter").onchange=()=>renderStreets();$("boxFilter").onchange=()=>renderBoxes();
 $("addAll").onclick=()=>{if(!S.db||!GEO){toast("Partage indisponible");return}const ks=osmKeys().filter(k=>!streetByKey(k));ks.forEach(ensureStreet);stSave.save();render();toast(plural(ks.length,"rue")+" ajoutée"+(ks.length>1?"s":"")+", sans groupe")};
 $("addStreets").onclick=()=>{if(!S.db){toast("Partage indisponible");return}const gid=$("newStreetsGroup").value||null;
-  const existing=new Set(S.streets.map(s=>s.n.trim().toLowerCase()));const ids=new Set(S.streets.map(s=>s.id));
+  const existing=new Set(S.streets.flatMap(s=>[s.n,s.o||"",bareName(s)]).map(x=>x.trim().toLowerCase()).filter(Boolean));const ids=new Set(S.streets.map(s=>s.id));
   const lines=$("newStreets").value.split(/\r?\n/).map(t=>t.replace(/\s+/g," ").trim()).filter(Boolean);let added=0,skipped=0;
   const ord=gid?orderedStreets(gid).map(s=>s.id):null;
   lines.forEach(n=>{if(existing.has(n.toLowerCase())){skipped++;return}existing.add(n.toLowerCase());let id="m-"+slug(n);while(ids.has(id))id+="x";ids.add(id);
